@@ -76,7 +76,7 @@ export function FollowSellerButton({
     return (
       <Link
         href={`/login?next=/seller/${sellerId}`}
-        className="inline-flex h-9 items-center justify-center rounded-[var(--radius-pill)] border border-[#F98513] bg-[#F98513] px-3.5 text-sm font-extrabold text-white transition hover:brightness-95"
+        className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[var(--radius-pill)] border border-[#F98513] bg-[#F98513] px-3 text-xs font-extrabold text-white transition hover:brightness-95"
       >
         {t('دنبال کردن', 'Follow')}
       </Link>
@@ -121,7 +121,7 @@ export function FollowSellerButton({
         onClick={toggle}
         disabled={busy}
         aria-pressed={following}
-        className={`inline-flex h-9 items-center justify-center rounded-[var(--radius-pill)] border px-3.5 text-sm font-extrabold transition ${
+        className={`inline-flex h-9 items-center justify-center whitespace-nowrap rounded-[var(--radius-pill)] border px-3 text-xs font-extrabold transition ${
           following
             ? 'border-line bg-sunken/60 text-muted hover:text-ink dark:border-white/10 dark:bg-white/10 dark:text-slate-300'
             : 'border-[#F98513] bg-[#F98513] text-white hover:brightness-95'

@@ -434,7 +434,7 @@ export default async function ListingDetailPage({
   );
 
   return (
-    <article className="mx-auto max-w-6xl space-y-5">
+    <article className="mx-auto max-w-6xl space-y-3">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -500,26 +500,26 @@ export default async function ListingDetailPage({
           }).replace(/</g, '\\u003c'),
         }}
       />
-      {/* One control above the gallery: an icon-only back button. The old
-          breadcrumb bar and «بازگشت به آگهی‌ها» label stacked two dead rows
-          over the photos on both desktop and mobile. */}
-      <DetailBackButton fallbackHref="/" />
-
-      <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
+      <div className="grid items-start gap-3 lg:grid-cols-12 lg:gap-3">
         {/* Right column in RTL: the photographic evidence and the story. */}
-        <div className="min-w-0 space-y-4 lg:col-span-7">
-          <ListingGallery
-            photos={listing.photos.length > 0 ? listing.photos : listing.coverUrl ? [listing.coverUrl] : []}
-            alt={part ? displayTitle : `${translateListingContentToEn(listing.model)} ${listing.year}`}
-            sold={sold}
-          />
+        <div className="min-w-0 space-y-3 lg:col-span-7">
+          <div className="relative">
+            <ListingGallery
+              photos={listing.photos.length > 0 ? listing.photos : listing.coverUrl ? [listing.coverUrl] : []}
+              alt={part ? displayTitle : `${translateListingContentToEn(listing.model)} ${listing.year}`}
+              sold={sold}
+            />
+            <div className="absolute top-3 right-3 z-20">
+              <DetailBackButton fallbackHref="/" />
+            </div>
+          </div>
 
           <div className="hidden lg:block">{descriptionCard}</div>
 
         </div>
 
         {/* Left column in RTL: the decision block, sticky on desktop. */}
-        <aside className="flex flex-col gap-4 lg:col-span-5 lg:sticky lg:top-[7.75rem]">
+        <aside className="flex flex-col gap-3 lg:col-span-5 lg:sticky lg:top-[7.75rem]">
           <div className="rounded-card border border-line bg-card p-4 sm:p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex flex-wrap items-center gap-1.5">

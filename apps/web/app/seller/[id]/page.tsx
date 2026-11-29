@@ -88,17 +88,12 @@ export default async function SellerPage({
   const following = await isFollowing(session?.sub, profile.id);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
-      {/* One compact back control instead of a full white title strip: the
-          profile's own heading is two rows below and repeated it verbatim. */}
-      <div className="flex items-center justify-between gap-2">
-        <DetailBackButton fallbackHref="/" />
-      </div>
+    <div className="mx-auto max-w-4xl space-y-3">
       {/* Cover + identity */}
       <section className="overflow-hidden rounded-card border border-line bg-card">
         {/* Stable vehicle photograph chosen from the profile id — never a
             flat orange banner. */}
-        <div aria-hidden className="relative h-32 w-full overflow-hidden bg-sunken sm:h-44">
+        <div className="relative h-32 w-full overflow-hidden bg-sunken sm:h-44">
           <Image
             src={profile.coverUrl ?? coverForSeller(profile.id)}
             alt=""
@@ -107,51 +102,58 @@ export default async function SellerPage({
             priority
             className="object-cover"
           />
+          <div className="absolute top-3 right-3 z-20">
+            <DetailBackButton fallbackHref="/" />
+          </div>
         </div>
         <div className="px-4 pb-4">
-          {/* Only the avatar breaks the cover edge. The name, seal and city sit
-              on the solid card surface so nothing is ever printed on the photo. */}
-          <span
-            aria-hidden
-            className="relative z-10 -mt-10 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E5E7EB] text-2xl font-extrabold text-[#111144] shadow ring-4 ring-white dark:bg-white/15 dark:text-[#F4F1EC] dark:ring-[#111144]"
-          >
-            {profile.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={profile.avatarUrl} alt="" width={512} height={512} className="h-full w-full object-cover" />
-            ) : (
-              profile.initials
-            )}
-          </span>
-          {/* Identity row: name and city on the start edge, the two compact
-              actions in the empty end (left, in RTL) side of the same row — no
-              second full-width action row under it. */}
-          <div className="flex items-start justify-between gap-3 pt-2">
-            <div className="min-w-0">
+          {/* One balanced identity block: the avatar breaks the cover edge on
+              the start side, the name/city column sits beside it, and the two
+              compact actions share the name's line on the end side — no
+              second row and no empty band above the buttons. */}
+          <div className="flex items-start gap-3">
+            <span
+              aria-hidden
+              className="relative z-10 -mt-10 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E5E7EB] text-2xl font-extrabold text-[#111144] shadow ring-4 ring-white dark:bg-white/15 dark:text-[#F4F1EC] dark:ring-[#111144]"
+            >
+              {profile.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={profile.avatarUrl} alt="" width={512} height={512} className="h-full w-full object-cover" />
+              ) : (
+                profile.initials
+              )}
+            </span>
+            <div className="min-w-0 flex-1 pt-1">
               <h1 className="flex min-w-0 items-center gap-1.5 text-lg font-extrabold leading-tight">
                 <span className="truncate">{displayName}</span>
                 {profile.verified && <VerifiedStar label={t('تأییدشده توسط آلی سیلز', 'Verified by Ali Sales')} />}
               </h1>
-              <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs font-bold text-muted">
-                <span className="inline-flex items-center gap-1">
-                  <Icon name="pin" size={13} />
-                  {CITY_LABELS[profile.city] ?? profile.city}
-                </span>
-              </p>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              {!isOwner && (
-                <FollowSellerButton
-                  sellerId={profile.id}
-                  initialFollowing={following}
-                  authed={Boolean(session)}
-                  isOwner={isOwner}
-                />
-              )}
-              <SellerActions
-                sellerId={profile.id}
-                name={displayName}
-                isOwner={isOwner}
-              />
+              {/* City and the two compact actions share one line under the
+                  name, so the buttons sit against the identity instead of
+                  floating in an empty band of their own. */}
+              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
+                <p className="flex flex-wrap items-center gap-x-2 text-xs font-bold text-muted">
+                  <span className="inline-flex items-center gap-1">
+                    <Icon name="pin" size={13} />
+                    {CITY_LABELS[profile.city] ?? profile.city}
+                  </span>
+                </p>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {!isOwner && (
+                    <FollowSellerButton
+                      sellerId={profile.id}
+                      initialFollowing={following}
+                      authed={Boolean(session)}
+                      isOwner={isOwner}
+                    />
+                  )}
+                  <SellerActions
+                    sellerId={profile.id}
+                    name={displayName}
+                    isOwner={isOwner}
+                  />
+                </div>
+              </div>
             </div>
           </div>
 

@@ -11,7 +11,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from 'react';
-import { formatJalaliDate, postingAgeLabel } from '@alisales/schemas';
+import { formatJalaliDate, postingAgeLabel, toAsciiDigits } from '@alisales/schemas';
 import { useI18n } from '@/lib/i18n';
 import { postingAgeEnglish } from '@/lib/i18n/dictionary';
 import { Icon } from './Icon';
@@ -42,25 +42,21 @@ export interface ChatListingContext {
   sold: boolean;
 }
 
-/** Quick replies for the questions buyers actually open a chat with. */
-const QUICK_REPLIES = [
-  { fa: 'قیمت قابل مذاکره است؟', en: 'Is the price negotiable?' },
-  { fa: 'هنوز موجود است؟', en: 'Is it still available?' },
-  { fa: 'امکان بازدید هست؟', en: 'Can I see it in person?' },
-] as const;
-
 const POLL_MS = 6_000;
 const TYPING_THROTTLE_MS = 2_500;
 /** Distance from the bottom that still counts as «at the newest message». */
 const STICK_THRESHOLD = 48;
 
-function clock(iso: string, lang: 'fa' | 'en'): string {
+function clock(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleTimeString(lang === 'en' ? 'en-US' : 'fa-IR', {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return toAsciiDigits(
+    date.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }),
+  );
 }
 
 function dayKey(iso: string): string {
@@ -73,7 +69,7 @@ function dayLabel(iso: string, lang: 'fa' | 'en'): string {
   if (Number.isNaN(date.getTime())) return '';
   return lang === 'en'
     ? date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
-    : formatJalaliDate(date);
+    : toAsciiDigits(formatJalaliDate(date));
 }
 
 function relativeSeen(iso: string | null, lang: 'fa' | 'en'): string {
@@ -316,9 +312,9 @@ export function ChatThread({
   const blocks = useMemo(() => buildBlocks(messages, lang), [messages, lang]);
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-4rem)] max-h-[calc(100dvh-4rem)] max-w-2xl flex-col overflow-hidden overscroll-contain sm:h-[calc(100dvh-8rem)] sm:max-h-[calc(100dvh-8rem)]">
+    <div className="mx-auto flex h-[100dvh] w-full max-w-2xl flex-col overflow-hidden overscroll-contain pt-[calc(5rem+env(safe-area-inset-top))] sm:h-[calc(100dvh-8rem)] sm:max-h-[calc(100dvh-8rem)] sm:pt-0">
       {/* Messenger header: back, peer identity, presence. Nothing else. */}
-      <header className="flex shrink-0 items-center gap-2 border-b border-line bg-card/95 px-2 py-2 backdrop-blur">
+      <header className="flex shrink-0 items-center gap-2 border-b border-line bg-card/95 px-4 py-3 backdrop-blur">
         <Link
           href="/chats"
           aria-label={t('بازگشت به چت‌ها', 'Back to chats')}
@@ -334,27 +330,31 @@ export function ChatThread({
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-extrabold text-ink">{peer.name}</p>
-          <p className="flex items-center gap-1 text-[11px] font-bold text-muted">
-            {peerTyping ? (
-              <span className="text-cta">{t('در حال نوشتن…', 'Typing…')}</span>
-            ) : (
-              <>
-                <span
-                  aria-hidden
-                  className="inline-block h-1.5 w-1.5 rounded-full"
-                  style={{
-                    background:
-                      mounted && peer.lastActiveAt && Date.now() - Date.parse(peer.lastActiveAt) < 120_000
-                        ? '#22C55E'
-                        : '#94A3B8',
-                  }}
-                />
-                {mounted
-                  ? relativeSeen(peer.lastActiveAt, lang)
-                  : t('آخرین بازدید', 'Last seen')}
-              </>
-            )}
-          </p>
+          {/* Presence is only printed when we actually know it — an unknown
+              peer shows no «آخرین بازدید نامشخص» line at all. */}
+          {peerTyping || peer.lastActiveAt ? (
+            <p className="flex items-center gap-1 text-[11px] font-bold text-muted">
+              {peerTyping ? (
+                <span className="text-cta">{t('در حال نوشتن…', 'Typing…')}</span>
+              ) : (
+                <>
+                  <span
+                    aria-hidden
+                    className="inline-block h-1.5 w-1.5 rounded-full"
+                    style={{
+                      background:
+                        mounted && peer.lastActiveAt && Date.now() - Date.parse(peer.lastActiveAt) < 120_000
+                          ? '#22C55E'
+                          : '#94A3B8',
+                    }}
+                  />
+                  {mounted && peer.lastActiveAt
+                    ? relativeSeen(peer.lastActiveAt, lang)
+                    : t('آخرین بازدید', 'Last seen')}
+                </>
+              )}
+            </p>
+          ) : null}
         </div>
       </header>
 
@@ -363,7 +363,7 @@ export function ChatThread({
         <Link
           href={`/listing/${listing.slug}`}
           aria-label={t('مشاهده آگهی', 'View listing')}
-          className="mt-2 flex shrink-0 items-center gap-2.5 rounded-xl border border-line bg-card p-2 transition hover:border-line-strong active:scale-[0.99]"
+          className="mt-2 flex shrink-0 items-center gap-3 rounded-xl border border-[#111144]/10 bg-card px-3 py-2.5 transition hover:border-line-strong active:scale-[0.99] dark:border-white/10"
         >
           <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-sunken">
             {listing.coverUrl && (
@@ -405,8 +405,8 @@ export function ChatThread({
               </p>
               <p className="mt-1 text-xs leading-6 text-muted">
                 {t(
-                  'با یکی از پاسخ‌های آماده شروع کنید؛ فروشنده سریع‌تر جواب می‌دهد.',
-                  'Start with a quick reply; sellers usually answer faster.',
+                  'پیام خود را بنویسید تا گفتگو آغاز شود.',
+                  'Write a message to start the conversation.',
                 )}
               </p>
             </div>
@@ -457,7 +457,7 @@ export function ChatThread({
                           }`}
                         >
                           <time dateTime={message.createdAt}>
-                            {mounted ? clock(message.createdAt, lang) : ''}
+                            {mounted ? clock(message.createdAt) : ''}
                           </time>
                           {mine && (
                             <span
@@ -520,39 +520,21 @@ export function ChatThread({
 
       {/* Composer dock: this is the only fixed-height footer; the message log
           alone scrolls above it, so the input never rides up the viewport. */}
-      <div className="sticky bottom-0 shrink-0 border-t border-slate-200/80 bg-white pb-[env(safe-area-inset-bottom)] dark:border-white/10 dark:bg-[#111144]">
-      {/* Quick replies */}
-      <div className="flex gap-1.5 overflow-x-auto px-3 pt-2 pb-1">
-        {QUICK_REPLIES.map((reply) => {
-          const label = t(reply.fa, reply.en);
-          return (
-            <button
-              key={reply.fa}
-              type="button"
-              onClick={() => void send(label)}
-              disabled={busy}
-              className="shrink-0 whitespace-nowrap rounded-[var(--radius-pill)] border border-line bg-card px-3 py-1.5 text-[11px] font-bold text-muted transition hover:border-cta hover:text-ink active:scale-95 disabled:opacity-50"
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
-
+      <div className="sticky bottom-0 shrink-0 border-t border-slate-200/80 bg-white/95 pb-[calc(18px+env(safe-area-inset-bottom))] pt-3 px-4 backdrop-blur-md dark:border-white/10 dark:bg-[#111144]/95">
       {/* Composer — one pill anchored above the phone tab bar. */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void send(text);
         }}
-        className="m-2 flex items-end gap-2 rounded-full border border-line bg-card p-1.5 shadow-sm"
+        className="flex items-end gap-2 rounded-full border border-line bg-card p-1.5 shadow-sm"
       >
         <label htmlFor="message" className="sr-only">
           {t('متن پیام', 'Message text')}
         </label>
         <textarea
           id="message"
-          className="max-h-32 min-h-11 flex-1 resize-none rounded-full bg-transparent px-3 py-2 text-sm text-ink outline-none placeholder:text-faint"
+          className="max-h-32 min-h-11 flex-1 resize-none rounded-full bg-transparent px-3 py-2 text-[16px] text-ink outline-none placeholder:text-faint"
           rows={1}
           maxLength={2000}
           value={text}

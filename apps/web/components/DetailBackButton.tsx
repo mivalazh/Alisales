@@ -29,7 +29,7 @@ export function DetailBackButton({ fallbackHref = '/' }: { fallbackHref?: string
       onClick={goBack}
       aria-label={t('بازگشت', 'Back')}
       title={t('بازگشت', 'Back')}
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white/90 shadow-xs transition hover:border-line-strong active:scale-[0.96] dark:border-white/10 dark:bg-[#161A38]/90"
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/85 shadow-sm backdrop-blur-md border border-black/5 transition hover:border-line-strong active:scale-[0.96] dark:bg-[#111144]/85 dark:border-white/10"
     >
       <Icon
         name="arrowRight"

@@ -104,15 +104,18 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
     : null;
 
   return (
-    <div className="-mb-24 -mt-6 sm:-mb-6 lg:-mt-8">
+    // Full-bleed on phones: the shell's vertical padding is cancelled so the
+    // thread owns the whole viewport under the fixed header, with no page
+    // scroll and no clipped composer.
+    <div className="mb-[calc(-7rem-env(safe-area-inset-bottom))] mt-[calc(-5rem-env(safe-area-inset-top))] sm:-mb-6 sm:-mt-6 lg:-mt-8">
       <ChatThread
-      conversationId={conversation.id}
-      currentUserId={session.sub}
-      peer={{
-        name: peerName,
-        initials,
-        lastActiveAt: latest([peerMessages.at(-1)?.createdAt, otherReadAt]),
-      }}
+        conversationId={conversation.id}
+        currentUserId={session.sub}
+        peer={{
+          name: peerName,
+          initials,
+          lastActiveAt: latest([peerMessages.at(-1)?.createdAt, otherReadAt]),
+        }}
         listing={context}
         initialOtherReadAt={otherReadAt}
         initialMessages={messages.map((m) => ({

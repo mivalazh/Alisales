@@ -50,7 +50,7 @@ export function SellerActions({
           it lines up with the follow control. */}
       <div className="contents">
         {isOwner ? (
-          <a href="/profile" className="btn-ghost h-9 px-3.5 text-sm">
+          <a href="/profile" className="btn-ghost h-9 whitespace-nowrap px-3 text-xs">
             <Icon name="pencil" size={16} />
             {t('ویرایش پروفایل', 'Edit profile')}
           </a>
@@ -59,7 +59,7 @@ export function SellerActions({
             type="button"
             onClick={() => void share()}
             disabled={busy}
-            className="btn-ghost h-9 px-3.5 text-sm disabled:opacity-50"
+            className="btn-ghost h-9 whitespace-nowrap px-3 text-xs disabled:opacity-50"
           >
             <Icon name="share" size={16} />
             {t('اشتراک‌گذاری', 'Share')}
