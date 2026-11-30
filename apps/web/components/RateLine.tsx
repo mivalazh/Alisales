@@ -4,13 +4,13 @@ import {
   aedToToman,
   formatAedRateLine,
   formatJalali,
+  toAsciiDigits,
   toJalali,
-  toPersianDigits,
 } from '@alisales/schemas';
 import { useI18n } from '@/lib/i18n';
 import { useAedRate } from './RateProvider';
 
-/** «۱۴۰۵/۰۸/۱۳ · ۲۲:۴۵» — the moment the rate on screen was set, in Kish time. */
+/** «1405/08/13 · 22:45» — the moment the rate on screen was set, in Kish time. */
 function updatedLabel(iso: string, english: boolean): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
@@ -29,7 +29,7 @@ function updatedLabel(iso: string, english: boolean): string {
     return `${get('day')} ${new Intl.DateTimeFormat('en-GB', { month: 'short' }).format(date)} ${get('year')} · ${get('hour')}:${get('minute')}`;
   }
   const jalali = toJalali(Number(get('year')), Number(get('month')), Number(get('day')));
-  return `${formatJalali(jalali)} · ${toPersianDigits(`${get('hour')}:${get('minute')}`)}`;
+  return `${toAsciiDigits(formatJalali(jalali))} · ${get('hour')}:${get('minute')}`;
 }
 
 /**
@@ -46,7 +46,7 @@ export function RateLine({ compact = false }: { compact?: boolean }) {
   const english = lang === 'en';
   const rateLabel = english
     ? `1 AED ≈ ${new Intl.NumberFormat('en-US').format(aedToToman(rate.aedToIrr))} Toman`
-    : formatAedRateLine(rate);
+    : formatAedRateLine(rate).replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0)).replace(/\u066C/g, ',');
 
   return (
     <p className="text-[11px] leading-5 text-muted">

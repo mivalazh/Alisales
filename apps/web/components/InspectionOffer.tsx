@@ -39,7 +39,7 @@ export function InspectionOffer({
         </p>
         <p className="mt-2 text-xs leading-6 text-ink/80">
           {t('آفر ویژه کاربران سایت:', 'Special offer for site members:')}{' '}
-          <b className="font-extrabold text-[#B45309]">{t('۲۰٪ تخفیف', '20% off')}</b>{' '}
+          <b className="font-extrabold text-[#B45309]">{t('20٪ تخفیف', '20% off')}</b>{' '}
           {t(
             'کارشناسی کامل موتور، گیربکس، بدنه و دیاگ تخصصی پیش از خرید + صدور برگه ضمانت کارشناسی.',
             'A full pre-purchase inspection of the engine, gearbox and body with a specialist diagnostic, plus an inspection warranty sheet.',
@@ -76,11 +76,11 @@ export function InspectionOffer({
         <p className="mt-2 text-[10px] text-faint">
           {showWorkshopName
             ? t(
-                'پاسخ‌گویی شنبه تا پنجشنبه، ۹ تا ۱۸ — تعمیرگاه تخصصی شمس‌اله، کیش.',
+                'پاسخ‌گویی شنبه تا پنجشنبه، 9 تا 18 — تعمیرگاه تخصصی شمس‌اله، کیش.',
                 'Saturday to Thursday, 09:00–18:00 — Shamsollah Specialist Workshop, Kish.',
               )
             : t(
-                'پاسخ‌گویی شنبه تا پنجشنبه، ۹ تا ۱۸ — کیش.',
+                'پاسخ‌گویی شنبه تا پنجشنبه، 9 تا 18 — کیش.',
                 'Saturday to Thursday, 09:00–18:00 — Kish.',
               )}
         </p>
@@ -202,7 +202,7 @@ function BookingModal({
             </p>
             <p className="text-xs leading-6 text-muted">
               {t(
-                'آفر ۲۰٪ تخفیف روی همین نوبت اعمال می‌شود. برگه‌ی ضمانت کارشناسی پس از بازدید صادر می‌شود.',
+                'آفر 20٪ تخفیف روی همین نوبت اعمال می‌شود. برگه‌ی ضمانت کارشناسی پس از بازدید صادر می‌شود.',
                 'The 20% discount applies to this appointment. The inspection warranty sheet is issued after the visit.',
               )}
             </p>
@@ -245,7 +245,7 @@ function BookingModal({
             <input
               className="field"
               placeholder={t(
-                'خودروی مورد بررسی (مثلاً لندکروزر ۲۰۲۲)',
+                'خودروی مورد بررسی (مثلاً لندکروزر 2022)',
                 'Vehicle to inspect (e.g. Land Cruiser 2022)',
               )}
               value={form.vehicle}
@@ -275,7 +275,7 @@ function BookingModal({
             >
               {busy
                 ? t('در حال ثبت…', 'Booking...')
-                : t('ثبت نوبت با ۲۰٪ تخفیف', 'Book with 20% off')}
+                : t('ثبت نوبت با 20٪ تخفیف', 'Book with 20% off')}
             </button>
           </div>
         )}
