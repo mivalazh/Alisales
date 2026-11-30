@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { MAX_PHOTOS, toPersianDigits } from '@alisales/schemas';
+import { MAX_PHOTOS } from '@alisales/schemas';
 import { PhotoPipelineError, pickAndProcessPhotos, type ProcessedPhoto } from '@/lib/photos';
 import { colors, PHOTO_ASPECT, radius, spacing, touch, type } from '@/lib/theme';
 
@@ -52,7 +52,7 @@ export function PhotoStrip({ photos, onChange, onBusyChange, error }: Props) {
       <View style={styles.headRow}>
         <Text style={styles.label}>عکس‌های خودرو</Text>
         <Text style={styles.counter}>
-          {toPersianDigits(photos.length)} از {toPersianDigits(MAX_PHOTOS)}
+          {String(photos.length)} از {String(MAX_PHOTOS)}
         </Text>
       </View>
       <Text style={styles.hint}>
@@ -68,7 +68,7 @@ export function PhotoStrip({ photos, onChange, onBusyChange, error }: Props) {
               style={StyleSheet.absoluteFill}
               contentFit="cover"
               transition={120}
-              accessibilityLabel={`پیش‌نمایش عکس ${toPersianDigits(index + 1)}`}
+              accessibilityLabel={`پیش‌نمایش عکس ${String(index + 1)}`}
             />
             <Pressable
               onPress={() => makeCover(index)}
@@ -86,7 +86,7 @@ export function PhotoStrip({ photos, onChange, onBusyChange, error }: Props) {
               onPress={() => removeAt(index)}
               style={styles.removeBtn}
               accessibilityRole="button"
-              accessibilityLabel={`حذف عکس ${toPersianDigits(index + 1)}`}
+              accessibilityLabel={`حذف عکس ${String(index + 1)}`}
             >
               <Text style={styles.removeText}>✕</Text>
             </Pressable>

@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import { formatJalaliDate } from '@alisales/schemas';
+import { formatJalaliDate, toAsciiDigits } from '@alisales/schemas';
 import { Icon } from './Icon';
 import { AdminSupportPanel } from './AdminSupportPanel';
 import { AdminRateForm } from './AdminRateForm';
@@ -36,7 +36,7 @@ function toman(irr: number): string {
 
 function dateLabel(iso: string): string {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '' : formatJalaliDate(date);
+  return Number.isNaN(date.getTime()) ? '' : toAsciiDigits(formatJalaliDate(date));
 }
 
 const STATE_LABEL: Record<string, string> = {

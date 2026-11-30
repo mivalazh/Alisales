@@ -207,7 +207,7 @@ export function ListingGallery({
                 }}
                 className="rounded-full border border-white/25 px-3 py-1.5 text-[11px] font-bold"
               >
-                {zoomed ? t('بزرگ‌نمایی کمتر', 'Zoom out') : t('بزرگ‌نمایی ۲×', 'Zoom 2×')}
+                {zoomed ? t('بزرگ‌نمایی کمتر', 'Zoom out') : t('بزرگ‌نمایی 2×', 'Zoom 2×')}
               </button>
               <button
                 type="button"

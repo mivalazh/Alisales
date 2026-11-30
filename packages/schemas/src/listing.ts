@@ -102,7 +102,7 @@ function checkMediaSize(
     if (!isVideoMime(p.mime) && p.bytes > MAX_PHOTO_BYTES) {
       ctx.addIssue({
         code: 'custom',
-        message: 'حجم عکس بیش از ۸ مگابایت است.',
+        message: 'حجم عکس بیش از 8 مگابایت است.',
         path: ['photos', i, 'bytes'],
       });
     }

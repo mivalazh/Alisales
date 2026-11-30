@@ -87,7 +87,7 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
             className="field"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder={t('حداقل ۸ نویسه، حرف و رقم', 'At least 8 characters, letters and digits')}
+            placeholder={t('حداقل 8 نویسه، حرف و رقم', 'At least 8 characters, letters and digits')}
             required
           />
         </div>

@@ -51,7 +51,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   const video = isVideoMime(file.type);
   if (file.size > (video ? MAX_VIDEO_BYTES : MAX_PHOTO_BYTES)) {
     return NextResponse.json(
-      { error: video ? 'حجم ویدیو بیش از ۴۰ مگابایت است.' : 'حجم عکس بیش از حد مجاز است.' },
+      { error: video ? 'حجم ویدیو بیش از 40 مگابایت است.' : 'حجم عکس بیش از حد مجاز است.' },
       { status: 413 },
     );
   }

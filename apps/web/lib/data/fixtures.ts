@@ -106,7 +106,7 @@ const catalogListings: ListingCardData[] = [
     showroomVerified: true,
     allowPhoneReveal: true,
     description:
-      'Patrol پلاتینیوم ۲۰۲۱، پلاک کیش، تک‌برگ، صفر تا صد در حد صفر. صندلی برقی چرم، دوربین ۳۶۰، سانروف. آماده انتقال سند.',
+      'Patrol پلاتینیوم 2021، پلاک کیش، تک‌برگ، صفر تا صد در حد صفر. صندلی برقی چرم، دوربین 360، سانروف. آماده انتقال سند.',
   },
   {
     id: '00000000-0000-0000-0000-000000000063',
@@ -134,7 +134,7 @@ const catalogListings: ListingCardData[] = [
     showroomVerified: false,
     allowPhoneReveal: true,
     description:
-      'Mercedes S500 مدل ۲۰۲۰، گذر موقت، فول‌فول. سیستم صوتی Burmester، صندلی ماساژور عقب، رینگ ۲۰. کارکرد واقعی و مدارک کامل.',
+      'Mercedes S500 مدل 2020، گذر موقت، فول‌فول. سیستم صوتی Burmester، صندلی ماساژور عقب، رینگ 20. کارکرد واقعی و مدارک کامل.',
   },
   {
     id: '00000000-0000-0000-0000-000000000064',
@@ -190,7 +190,7 @@ const catalogListings: ListingCardData[] = [
     showroomVerified: false,
     allowPhoneReveal: true,
     description:
-      'Porsche کاین ۲۰۲۱، گذر موقت، کارکرد ۳۸ هزار کیلومتر. سرویس کامل Porsche کیش، بدون خط و خش، لاستیک ۹۰ درصد.',
+      'Porsche کاین 2021، گذر موقت، کارکرد 38 هزار کیلومتر. سرویس کامل Porsche کیش، بدون خط و خش، لاستیک 90 درصد.',
   },
   {
     id: '00000000-0000-0000-0000-000000000066',
@@ -218,7 +218,7 @@ const catalogListings: ListingCardData[] = [
     showroomVerified: true,
     allowPhoneReveal: true,
     description:
-      'Lexus RX 350 F Sport هیبرید، پلاک کیش، فول آپشن. صندلی برقی چرم، سانروف پانوراما، سیستم صوتی Mark Levinson و رینگ ۲۰ اینچ کارخانه. بدون رنگ.',
+      'Lexus RX 350 F Sport هیبرید، پلاک کیش، فول آپشن. صندلی برقی چرم، سانروف پانوراما، سیستم صوتی Mark Levinson و رینگ 20 اینچ کارخانه. بدون رنگ.',
   },
   {
     // Parts keep the same card shell; the category line replaces brand/model.
@@ -255,7 +255,7 @@ const catalogListings: ListingCardData[] = [
       partNumber: '35000-60E70',
       compatibility: 'Land Cruiser 300 / Lexus LX600',
       originCountry: 'ژاپن',
-      warranty: '۶ ماه گارانتی فروشگاه',
+      warranty: '6 ماه گارانتی فروشگاه',
     },
   },
   {
@@ -292,7 +292,7 @@ const catalogListings: ListingCardData[] = [
       partNumber: '28800-OL010',
       compatibility: 'Land Cruiser 300 / Land Cruiser VXR',
       originCountry: 'ژاپن',
-      warranty: '۱۲ ماه گارانتی شرکتی',
+      warranty: '12 ماه گارانتی شرکتی',
     },
   },
   {
@@ -370,7 +370,7 @@ const catalogListings: ListingCardData[] = [
       condition: 'new',
       partNumber: '95B-615-106-AC',
       compatibility: 'Porsche Cayenne 2020 to 2024',
-      warranty: '۱۲ ماه گارانتی بین‌المللی',
+      warranty: '12 ماه گارانتی بین‌المللی',
     },
   },
   {
@@ -410,7 +410,7 @@ const catalogListings: ListingCardData[] = [
       condition: 'new',
       partNumber: 'A222-880-0140',
       compatibility: 'Mercedes S-Class 2018 to 2021',
-      warranty: '۶ ماه گارانتی فروشگاه',
+      warranty: '6 ماه گارانتی فروشگاه',
     },
   },
   {
@@ -490,7 +490,7 @@ const catalogListings: ListingCardData[] = [
       condition: 'new',
       partNumber: null,
       compatibility: 'Nissan Patrol Y62',
-      warranty: '۳ ماه گارانتی نصب',
+      warranty: '3 ماه گارانتی نصب',
     },
   },
   {
@@ -777,7 +777,7 @@ const catalogListings: ListingCardData[] = [
     engineCc: 890,
     bikeType: 'sport',
     description:
-      'Yamaha MT-09 SP، سه سیلندر ۸۹۰ سی‌سی، پلاک کیش. بدون زمین‌خوردن، اگزوز آکراپوویچ اصل، سرویس کامل و لاستیک نو. مدارک کامل برای انتقال.',
+      'Yamaha MT-09 SP، سه سیلندر 890 سی‌سی، پلاک کیش. بدون زمین‌خوردن، اگزوز آکراپوویچ اصل، سرویس کامل و لاستیک نو. مدارک کامل برای انتقال.',
   },
   {
     id: '00000000-0000-0000-0000-000000000092',
@@ -812,7 +812,7 @@ const catalogListings: ListingCardData[] = [
     engineCc: 471,
     bikeType: 'sport',
     description:
-      'Honda CBR500R، دو سیلندر ۴۷۱ سی‌سی، مناسب شروع و استفاده روزمره. کارکرد واقعی، بیمه تا پایان سال، بدون تصادف. تحویل در کیش.',
+      'Honda CBR500R، دو سیلندر 471 سی‌سی، مناسب شروع و استفاده روزمره. کارکرد واقعی، بیمه تا پایان سال، بدون تصادف. تحویل در کیش.',
   },
   {
     id: '00000000-0000-0000-0000-000000000093',
@@ -847,7 +847,7 @@ const catalogListings: ListingCardData[] = [
     engineCc: 399,
     bikeType: 'sport',
     description:
-      'Kawasaki نینجا ۴۰۰ ABS، پلاک ملی، سند آزاد. فیلتر و روغن تازه، زنجیر و تسمه نو، بدون خط و خش. معاوضه با موتور بالاتر بررسی می‌شود.',
+      'Kawasaki نینجا 400 ABS، پلاک ملی، سند آزاد. فیلتر و روغن تازه، زنجیر و تسمه نو، بدون خط و خش. معاوضه با موتور بالاتر بررسی می‌شود.',
   },
   {
     id: '00000000-0000-0000-0000-000000000094',
@@ -882,7 +882,7 @@ const catalogListings: ListingCardData[] = [
     engineCc: 1252,
     bikeType: 'classic',
     description:
-      'هارلی دیویدسون اسپورستر S، ۱۲۵۲ سی‌سی، پلاک کیش، کارکرد ۳ هزار کیلومتر. رنگ خاکستری مات کارخانه، اگزوز استوک، بدون هیچ تغییری. آماده سند.',
+      'هارلی دیویدسون اسپورستر S، 1252 سی‌سی، پلاک کیش، کارکرد 3 هزار کیلومتر. رنگ خاکستری مات کارخانه، اگزوز استوک، بدون هیچ تغییری. آماده سند.',
   },
   // ── اسکوتر و موتور برقی ─────────────────────────────────────────────────
   // The Kish free zone runs on electric two-wheelers: these three seed the
@@ -922,7 +922,7 @@ const catalogListings: ListingCardData[] = [
     engineCc: null,
     bikeType: 'scooter',
     description:
-      'نیو NQi GT، اسکوتر برقی ۳۰۰۰ وات با دو باتری قابل جداشدن. مصرف تقریبی یک کیلووات‌ساعت برای ۶۰ کیلومتر، برد واقعی حدود ۹۰ کیلومتر در حالت اکو. پلاک کیش، شارژر اصلی و دو کلید. بدون تصادف و باتری سالم با تست ۹۴ درصد.',
+      'نیو NQi GT، اسکوتر برقی 3000 وات با دو باتری قابل جداشدن. مصرف تقریبی یک کیلووات‌ساعت برای 60 کیلومتر، برد واقعی حدود 90 کیلومتر در حالت اکو. پلاک کیش، شارژر اصلی و دو کلید. بدون تصادف و باتری سالم با تست 94 درصد.',
   },
   {
     id: '00000000-0000-0000-0000-000000000096',
@@ -957,7 +957,7 @@ const catalogListings: ListingCardData[] = [
     engineCc: null,
     bikeType: 'electric',
     description:
-      'سوپر سوکو TC Max با موتور ۳۹۰۰ وات و باتری ۷۲ ولت. شتاب ۰ تا ۵۰ در ۳.۵ ثانیه، سرعت نهایی ۸۵ کیلومتر بر ساعت، برد واقعی ۱۰۰ کیلومتر در شهر. پلاک کیش و مدارک کامل؛ شارژر سریع همراه دستگاه.',
+      'سوپر سوکو TC Max با موتور 3900 وات و باتری 72 ولت. شتاب 0 تا 50 در 3.5 ثانیه، سرعت نهایی 85 کیلومتر بر ساعت، برد واقعی 100 کیلومتر در شهر. پلاک کیش و مدارک کامل؛ شارژر سریع همراه دستگاه.',
   },
   {
     id: '00000000-0000-0000-0000-000000000097',
@@ -991,7 +991,7 @@ const catalogListings: ListingCardData[] = [
     engineCc: null,
     bikeType: 'scooter',
     description:
-      'اسکوتر برقی سگوی ناین‌بات F2 Pro، موتور ۴۰۰ وات و برد ۴۰ کیلومتر. تاشو و سبک برای جابه‌جایی داخل جزیره؛ ترمز دیسکی و چراغ LED. باتری سالم، بدون خط و خش، همراه با شارژر اصلی.',
+      'اسکوتر برقی سگوی ناین‌بات F2 Pro، موتور 400 وات و برد 40 کیلومتر. تاشو و سبک برای جابه‌جایی داخل جزیره؛ ترمز دیسکی و چراغ LED. باتری سالم، بدون خط و خش، همراه با شارژر اصلی.',
   },
   // ── ماشین‌آلات سنگین ───────────────────────────────────────────────────
   {
@@ -1027,7 +1027,7 @@ const catalogListings: ListingCardData[] = [
     heavyType: 'tractor',
     workingHours: 18_400,
     description:
-      'کشنده ولوو FH16 750، موتور ۱۶ لیتری، گیربکس I-Shift. سرویس کامل موتور و ترمز، لاستیک ۸۰ درصد، مدارک و پلاک ملی. آماده بارگیری.',
+      'کشنده ولوو FH16 750، موتور 16 لیتری، گیربکس I-Shift. سرویس کامل موتور و ترمز، لاستیک 80 درصد، مدارک و پلاک ملی. آماده بارگیری.',
   },
   {
     id: '00000000-0000-0000-0000-0000000000a2',
@@ -1097,7 +1097,7 @@ const catalogListings: ListingCardData[] = [
     heavyType: 'excavator',
     workingHours: 9_800,
     description:
-      'بیل مکانیکی کاترپیلار 320D، بازوی بلند، بکت ۱.۲ متر مکعب. گزارش بازرسی فنی دارد، بدون نشتی هیدرولیک، شاسی سالم. تحویل در بندر کیش.',
+      'بیل مکانیکی کاترپیلار 320D، بازوی بلند، بکت 1.2 متر مکعب. گزارش بازرسی فنی دارد، بدون نشتی هیدرولیک، شاسی سالم. تحویل در بندر کیش.',
   },
   {
     id: '00000000-0000-0000-0000-0000000000a4',
@@ -1132,7 +1132,7 @@ const catalogListings: ListingCardData[] = [
     heavyType: 'truck',
     workingHours: 7_200,
     description:
-      'کمپرسی هاوو A7 موتور ۳۷۱، اتاق کمپرسی ۲۰ متر مکعب. لاستیک نو، جک هیدرولیک سالم، مدارک کامل و پلاک ملی. مناسب کارگاه و راه‌سازی.',
+      'کمپرسی هاوو A7 موتور 371، اتاق کمپرسی 20 متر مکعب. لاستیک نو، جک هیدرولیک سالم، مدارک کامل و پلاک ملی. مناسب کارگاه و راه‌سازی.',
   },
 ];
 

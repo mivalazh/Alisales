@@ -46,7 +46,7 @@ export function RateLine({ compact = false }: { compact?: boolean }) {
   const english = lang === 'en';
   const rateLabel = english
     ? `1 AED ≈ ${new Intl.NumberFormat('en-US').format(aedToToman(rate.aedToIrr))} Toman`
-    : toAsciiDigits(formatAedRateLine(rate)).replace(/\u066C/g, ',');
+    : formatAedRateLine(rate);
 
   return (
     <p className="text-[11px] leading-5 text-muted">

@@ -53,7 +53,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   // cannot push an impossible number either.
   if (rial < 150_000 || rial > 600_000) {
     return NextResponse.json(
-      { error: 'نرخ باید بین ۱۵٬۰۰۰ و ۶۰٬۰۰۰ تومان برای هر درهم باشد.' },
+      { error: 'نرخ باید بین 15,000 و 60,000 تومان برای هر درهم باشد.' },
       { status: 400 },
     );
   }

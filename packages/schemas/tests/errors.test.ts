@@ -56,8 +56,8 @@ describe('Persian validation messages (Zod error map)', () => {
     expect(issueToPersian({ code: 'custom' })).toBeUndefined();
   });
 
-  it('formats numeric bounds with Persian digits', () => {
+  it('formats numeric bounds with Latin digits', () => {
     const r = z.number().max(2_000_000).safeParse(3_000_000);
-    expect(!r.success && r.error.issues[0]?.message).toContain('۲٬۰۰۰٬۰۰۰');
+    expect(!r.success && r.error.issues[0]?.message).toContain('2,000,000');
   });
 });

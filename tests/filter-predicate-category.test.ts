@@ -187,12 +187,12 @@ describe('AED rate conversion', () => {
     expect(isPlausibleAedRate('272000')).toBe(false);
   });
 
-  it('prints the rate line with Persian digits and separators', () => {
+  it('prints the rate line with Latin digits and commas', () => {
     expect(formatAedRateLine({ aedToIrr: 272_000, updatedAt: '', source: 'default' })).toBe(
-      '۱ درهم ≈ ۲۷٬۲۰۰ تومان',
+      '1 درهم ≈ 27,200 تومان',
     );
     expect(formatAedRateLine({ aedToIrr: 345_000, updatedAt: '', source: 'auto' })).toBe(
-      '۱ درهم ≈ ۳۴٬۵۰۰ تومان',
+      '1 درهم ≈ 34,500 تومان',
     );
   });
 });

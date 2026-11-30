@@ -35,7 +35,7 @@ const BOUND_UNIT_FA: Record<string, string> = {
 };
 
 function formatBound(value: unknown): string {
-  if (typeof value === 'number') return new Intl.NumberFormat('fa-IR').format(value);
+  if (typeof value === 'number') return new Intl.NumberFormat('en-US').format(value);
   return String(value);
 }
 

@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { canCreateListing, planFor, toPersianDigits } from '@alisales/schemas';
+import { canCreateListing, planFor } from '@alisales/schemas';
 import { ListingForm } from '@/components/ListingForm';
 import { createListing, fetchMyListings, usedSlots } from '@/lib/api';
 import { colors, radius, spacing, type } from '@/lib/theme';
@@ -31,9 +31,9 @@ export default function NewListingScreen() {
     return (
       <View style={styles.center}>
         <View style={styles.paywall} accessibilityRole="alert">
-          <Text style={styles.paywallTitle}>سقف ۲ آگهی رایگان تکمیل است</Text>
+          <Text style={styles.paywallTitle}>سقف 2 آگهی رایگان تکمیل است</Text>
           <Text style={styles.paywallBody}>
-            شما {toPersianDigits(used)} آگهی فعال یا پیش‌نویس دارید. برای ثبت آگهی
+            شما {String(used)} آگهی فعال یا پیش‌نویس دارید. برای ثبت آگهی
             بیشتر، یکی از طرح‌های پایه یا حرفه‌ای را فعال کنید.
           </Text>
         </View>

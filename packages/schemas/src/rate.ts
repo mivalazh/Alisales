@@ -1,5 +1,5 @@
 import { groupDigits } from './locale';
-import { toPersianDigits } from './locale';
+import { groupLatinDigits } from './digits';
 
 /**
  * The one AED → Toman reference rate.
@@ -99,12 +99,12 @@ export function isPlausibleAedRateToman(value: unknown): value is number {
 /** The dirham's long-standing peg to the dollar — used by the Tether fallback. */
 export const AED_PER_USD = 3.6725;
 
-/** «۱ درهم ≈ ۲۷٬۲۰۰ تومان» — Persian digits with the ٬ separator. */
+/** «1 درهم ≈ 27,200 تومان» — Latin digits with the , separator. */
 export function formatAedRateLine(rate: AedRate): string {
-  return `۱ درهم ≈ ${toPersianDigits(groupDigits(aedToToman(rate.aedToIrr)))} تومان`;
+  return `1 درهم ≈ ${groupLatinDigits(aedToToman(rate.aedToIrr))} تومان`;
 }
 
 /** The same number without the sentence, for chips and the form. */
 export function formatAedToman(rate: AedRate): string {
-  return `${toPersianDigits(groupDigits(aedToToman(rate.aedToIrr)))} تومان`;
+  return `${groupLatinDigits(aedToToman(rate.aedToIrr))} تومان`;
 }

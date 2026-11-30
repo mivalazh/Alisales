@@ -4,11 +4,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { badgeFor, type BadgeKey } from '@studio/design';
 import {
   canCreateListing,
-  formatIRR,
+  formatPriceLatin,
   formatJalaliDate,
   listingTransitions,
   planFor,
-  toPersianDigits,
   type ListingState,
 } from '@alisales/schemas';
 import {
@@ -44,7 +43,7 @@ function QuotaNotice({ used, limit }: { used: number; limit: number }) {
   return (
     <View style={styles.quotaBox}>
       <Text style={styles.quotaText}>
-        {toPersianDigits(used)} از {toPersianDigits(limit)} آگهی رایگان استفاده شده
+        {String(used)} از {String(limit)} آگهی رایگان استفاده شده
       </Text>
     </View>
   );
@@ -53,7 +52,7 @@ function QuotaNotice({ used, limit }: { used: number; limit: number }) {
 function PaywallNotice() {
   return (
     <View style={styles.paywall} accessibilityRole="alert">
-      <Text style={styles.paywallTitle}>سقف ۲ آگهی رایگان تکمیل است</Text>
+      <Text style={styles.paywallTitle}>سقف 2 آگهی رایگان تکمیل است</Text>
       <Text style={styles.paywallBody}>
         برای ثبت آگهی بیشتر، یکی از طرح‌های پایه یا حرفه‌ای را فعال کنید. خرید
         طرح در نسخه بعدی ارائه می‌شود.
@@ -84,7 +83,7 @@ function ListingCard({
     <View style={styles.card}>
       <View style={styles.cardHead}>
         <Text style={styles.title} numberOfLines={1}>
-          {listing.draft.vehicle.model} {toPersianDigits(listing.draft.vehicle.year)}
+          {listing.draft.vehicle.model} {String(listing.draft.vehicle.year)}
         </Text>
         <View
           style={[
@@ -96,7 +95,7 @@ function ListingCard({
         </View>
       </View>
 
-      <Text style={styles.price}>{formatIRR(listing.priceIRR)}</Text>
+      <Text style={styles.price}>{formatPriceLatin(listing.priceIRR)}</Text>
       {listing.publishedAt !== null && (
         <Text style={styles.muted}>
           تاریخ انتشار: {formatJalaliDate(new Date(listing.publishedAt))}

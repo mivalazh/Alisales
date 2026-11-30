@@ -138,7 +138,7 @@ export default async function ProfilePage() {
           hint:
             rating === null
               ? t('هنوز امتیازی ثبت نشده')
-              : t(`${rating} از ۵ · ${reviews.length} نظر`),
+              : t(`${rating} از 5 · ${reviews.length} نظر`),
           icon: 'sparkle',
         },
         settingsShortcut,

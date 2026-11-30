@@ -44,7 +44,7 @@ const SOURCE_LABEL: Record<string, string> = {
 };
 
 function faNumber(value: number, digits = 0): string {
-  return value.toLocaleString('fa-IR', {
+  return value.toLocaleString('fa-IR-u-nu-latn', {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
@@ -62,7 +62,7 @@ function metricValue(metric: string, value: number, count: number): string {
 function faDateTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('fa-IR', {
+  return new Intl.DateTimeFormat('fa-IR-u-nu-latn', {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
@@ -153,7 +153,7 @@ export default async function MonitoringPage() {
       <section className="space-y-3">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-sm font-extrabold">شاخص‌های وب حیاتی (p75)</h2>
-          <span className="text-[11px] text-faint">درصد ۷۵ کاربران سریع‌تر از این مقدار</span>
+          <span className="text-[11px] text-faint">درصد 75 کاربران سریع‌تر از این مقدار</span>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <MetricCard vital={vitalBy.get('LCP')} />
@@ -250,11 +250,11 @@ export default async function MonitoringPage() {
             <span className="font-bold text-ink" dir="ltr">
               /api/health
             </span>{' '}
-            — پاسخ ۲۰۰ یعنی کلید نشست، مسیر ورود و مسیر داده (یک ردیف رفت‌وبرگشت در Supabase و
-            یک شیء در باکت عکس‌ها) آماده‌اند؛ ۵۰۳ یعنی کاربردپذیری ناقص است.
+            — پاسخ 200 یعنی کلید نشست، مسیر ورود و مسیر داده (یک ردیف رفت‌وبرگشت در Supabase و
+            یک شیء در باکت عکس‌ها) آماده‌اند؛ 503 یعنی کاربردپذیری ناقص است.
           </li>
           <li>
-            گردش کار «Uptime» در GitHub Actions هر ۱۰ دقیقه همین مسیر را می‌سنجد و در صورت
+            گردش کار «Uptime» در GitHub Actions هر 10 دقیقه همین مسیر را می‌سنجد و در صورت
             خطا، اجرای ناموفق (و اعلان پیش‌فرض GitHub) ثبت می‌کند.
           </li>
           <li>

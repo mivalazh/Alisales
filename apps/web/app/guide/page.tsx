@@ -13,35 +13,35 @@ export default async function GuidePage() {
   const t = (fa: string, en?: string) => serverT(lang, fa, en);
   const guidance = [
     {
-      title: t('۱. نوع آگهی را انتخاب کنید', '1. Choose the listing type'),
+      title: t('1. نوع آگهی را انتخاب کنید', '1. Choose the listing type'),
       body: t(
         'خودرو یا قطعه و لوازم جانبی؛ هر کدام فرم مشخصات خودش را دارد.',
         'A vehicle or a part/accessory; each has its own specification form.',
       ),
     },
     {
-      title: t('۲. مشخصات را دقیق وارد کنید', '2. Enter accurate specifications'),
+      title: t('2. مشخصات را دقیق وارد کنید', '2. Enter accurate specifications'),
       body: t(
         'برند، مدل، سال، کارکرد، گیربکس و وضعیت پلاک؛ اطلاعات نادرست باعث حذف آگهی می‌شود.',
         'Brand, model, year, mileage, gearbox and plate status; inaccurate information can lead to the listing being removed.',
       ),
     },
     {
-      title: t('۳. عکس‌های واقعی بارگذاری کنید', '3. Upload real photos'),
+      title: t('3. عکس‌های واقعی بارگذاری کنید', '3. Upload real photos'),
       body: t(
         'حداقل یک عکس؛ اولین عکس کاور آگهی است. عکس‌ها به WebP تبدیل و اطلاعات مخفی آن‌ها حذف می‌شود.',
         'At least one photo; the first becomes the cover. Photos are converted to WebP and hidden metadata is removed.',
       ),
     },
     {
-      title: t('۴. قیمت و شماره تماس', '4. Price and contact number'),
+      title: t('4. قیمت و شماره تماس', '4. Price and contact number'),
       body: t(
         'قیمت به تومان یا درهم وارد می‌شود و در فهرست به تومان، همراه با معادل درهم نمایش داده می‌شود. نمایش شماره اختیاری است.',
         'Enter the price in Toman or AED; the catalogue shows it in Toman with the AED equivalent. Sharing your phone number is optional.',
       ),
     },
     {
-      title: t('۵. انتشار', '5. Publish'),
+      title: t('5. انتشار', '5. Publish'),
       body: t(
         'آگهی بلافاصله منتشر می‌شود و از «آگهی‌های من» قابل ویرایش، فروش یا بایگانی است.',
         'Your listing goes live immediately and can be edited, marked sold or archived from My ads.',

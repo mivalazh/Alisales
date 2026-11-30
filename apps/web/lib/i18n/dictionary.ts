@@ -305,28 +305,28 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   'نوبت‌دهی کارشناسی فنی در تعمیرگاه شمس‌اله':
     'Technical inspection booking at Shamsollah Workshop',
   'آفر ویژه کاربران سایت:': 'Special offer for site members:',
-  '۲۰٪ تخفیف': '20% off',
+  '20٪ تخفیف': '20% off',
   'کارشناسی کامل موتور، گیربکس، بدنه و دیاگ تخصصی پیش از خرید + صدور برگه ضمانت کارشناسی.':
     'A full pre-purchase inspection of the engine, gearbox and body with a specialist diagnostic, plus an inspection warranty sheet.',
   'گزارش فنی مکتوب برای مذاکره با فروشنده':
     'Written technical report to negotiate with the seller',
   'دیاگ تخصصی و بررسی سابقه‌ی تصادف': 'Specialist diagnostics and accident-history check',
   'رزرو نوبت کارشناسی با آفر ویژه': 'Book an inspection with the special offer',
-  'پاسخ‌گویی شنبه تا پنجشنبه، ۹ تا ۱۸ — تعمیرگاه تخصصی شمس‌اله، کیش.':
+  'پاسخ‌گویی شنبه تا پنجشنبه، 9 تا 18 — تعمیرگاه تخصصی شمس‌اله، کیش.':
     'Saturday to Thursday, 09:00–18:00 — Shamsollah Specialist Workshop, Kish.',
   'رزرو نوبت کارشناسی': 'Book an inspection',
   'رزرو کارشناسی تعمیرگاه شمس‌اله': 'Shamsollah Workshop inspection booking',
   'نوبت شما ثبت شد؛ کارشناس تعمیرگاه برای تأیید ساعت با شما تماس می‌گیرد.':
     'Your appointment is booked; the workshop specialist will call you to confirm the time.',
-  'آفر ۲۰٪ تخفیف روی همین نوبت اعمال می‌شود. برگه‌ی ضمانت کارشناسی پس از بازدید صادر می‌شود.':
+  'آفر 20٪ تخفیف روی همین نوبت اعمال می‌شود. برگه‌ی ضمانت کارشناسی پس از بازدید صادر می‌شود.':
     'The 20% discount applies to this appointment. The inspection warranty sheet is issued after the visit.',
   'نام و نام خانوادگی': 'Full name',
   'تاریخ نوبت': 'Appointment date',
   'ساعت نوبت': 'Appointment time',
-  'خودروی مورد بررسی (مثلاً لندکروزر ۲۰۲۲)': 'Vehicle to inspect (e.g. Land Cruiser 2022)',
+  'خودروی مورد بررسی (مثلاً لندکروزر 2022)': 'Vehicle to inspect (e.g. Land Cruiser 2022)',
   'توضیح اختیاری (سابقه، قطعه، نگرانی…)': 'Optional note (history, part, concern...)',
   'در حال ثبت…': 'Booking...',
-  'ثبت نوبت با ۲۰٪ تخفیف': 'Book with 20% off',
+  'ثبت نوبت با 20٪ تخفیف': 'Book with 20% off',
   'ثبت نوبت انجام نشد.': 'Could not book the appointment.',
   'بازگشت': 'Back',
   'نامشخص': 'Not specified',
@@ -463,7 +463,7 @@ export const EN_DICTIONARY: Readonly<Record<string, string>> = {
   'کارشناسی تعمیرگاه شمس‌اله': 'Shamsollah workshop inspection',
   'ایمیل': 'Email',
   'ساعات پاسخ‌دهی': 'Support hours',
-  'شنبه تا پنجشنبه، ۹ تا ۱۸': 'Saturday to Thursday, 09:00–18:00',
+  'شنبه تا پنجشنبه، 9 تا 18': 'Saturday to Thursday, 09:00–18:00',
   'پیشنهادات شما برای بهتر کردن سایت': 'Suggestions to improve the site',
   'هر ایده‌ای برای بهتر شدن Ali Sales دارید — برند تازه، قابلیت جدید یا تغییری در تجربه‌ی خرید — همین‌جا ثبت کنید.':
 

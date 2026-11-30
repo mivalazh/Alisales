@@ -41,8 +41,8 @@ export const BUSINESS_TYPE_LABELS: Record<BusinessType, string> = {
 export const displayNameSchema = z
   .string()
   .trim()
-  .min(2, { message: 'نام باید دست‌کم ۲ نویسه باشد' })
-  .max(60, { message: 'نام نمی‌تواند بیش از ۶۰ نویسه باشد' });
+  .min(2, { message: 'نام باید دست‌کم 2 نویسه باشد' })
+  .max(60, { message: 'نام نمی‌تواند بیش از 60 نویسه باشد' });
 
 export const profileSchema = z.object({
   displayName: displayNameSchema,

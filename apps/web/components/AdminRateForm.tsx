@@ -88,7 +88,7 @@ export function AdminRateForm({ initial }: { initial: AedRate }) {
       <form onSubmit={(e) => void save(e)} className="mt-3 flex flex-wrap items-end gap-2">
         <div className="min-w-40 flex-1">
           <label className="label" htmlFor="aed-rate">
-            تومان برای هر ۱ درهم
+            تومان برای هر 1 درهم
           </label>
           <input
             id="aed-rate"
@@ -112,7 +112,7 @@ export function AdminRateForm({ initial }: { initial: AedRate }) {
         </button>
       </form>
       <p className="mt-1 text-[11px] text-faint">
-        نرخ خودکار از بازار (تتر/درهم) خوانده می‌شود و فقط اگر بین ۱۵٬۰۰۰ و ۶۰٬۰۰۰ تومان
+        نرخ خودکار از بازار (تتر/درهم) خوانده می‌شود و فقط اگر بین 15,000 و 60,000 تومان
         باشد ذخیره می‌شود؛ در غیر این صورت نرخ قبلی دست‌نخورده می‌ماند.
       </p>
 

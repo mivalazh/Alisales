@@ -159,7 +159,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     text = typeof payload.body === 'string' ? payload.body.trim() : '';
     if (text.length === 0 || text.length > MAX_BODY) {
       return NextResponse.json(
-        { error: `متن پیام باید بین ۱ و ${MAX_BODY} نویسه باشد.` },
+        { error: `متن پیام باید بین 1 و ${MAX_BODY} نویسه باشد.` },
         { status: 400 },
       );
     }

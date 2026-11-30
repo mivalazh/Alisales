@@ -110,7 +110,7 @@ describe('free cap + plan preview', () => {
     expect(personal).toMatchObject({ listingLimit: 5, durationDays: 30, bumpsPerDay: 1 });
     expect(showroom).toMatchObject({ listingLimit: 50, durationDays: 90, bumpsPerDay: 3 });
     expect(showroom.features).toEqual(expect.arrayContaining(['استوری', 'آمار کامل']));
-    expect(personal.features.join(' ')).toContain('۵ آگهی');
+    expect(personal.features.join(' ')).toContain('5 آگهی');
   });
 
   it('keeps subscriptions and city selection off', () => {

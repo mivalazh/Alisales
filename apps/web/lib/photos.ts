@@ -252,7 +252,7 @@ export async function processListingVideo(file: File): Promise<ProcessedPhoto> {
   }
   if (file.size === 0) throw new PhotoPipelineError('فایل ویدیو خالی است.');
   if (file.size > MAX_VIDEO_BYTES) {
-    throw new PhotoPipelineError('حجم ویدیو بیش از ۴۰ مگابایت است؛ فایل کوتاه‌تری انتخاب کنید.');
+    throw new PhotoPipelineError('حجم ویدیو بیش از 40 مگابایت است؛ فایل کوتاه‌تری انتخاب کنید.');
   }
 
   const size = await new Promise<{ width: number; height: number }>((resolve) => {

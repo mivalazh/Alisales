@@ -21,7 +21,7 @@ export default function NotFound() {
         className="mt-5 text-[56px] font-black leading-none tracking-tight text-[#223382] dark:text-white"
         dir="ltr"
       >
-        ۴۰۴
+        404
       </p>
 
       <h1 className="mt-2 text-lg font-extrabold text-ink">صفحه پیدا نشد</h1>

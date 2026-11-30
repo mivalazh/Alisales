@@ -51,37 +51,37 @@ const GUIDES: ReadonlyArray<GuideCard> = [
 
 const SAFE_BUY_STEPS: ReadonlyArray<{ titleFa: string; titleEn: string; bodyFa: string; bodyEn: string }> = [
   {
-    titleFa: '۱. حضوری ببینید',
+    titleFa: '1. حضوری ببینید',
     titleEn: '1. View it in person',
     bodyFa: 'خودرو را در روشنایی روز و در محل فروشنده ببینید؛ عکس و ویدیو جای بازدید حضوری را نمی‌گیرد.',
     bodyEn: 'See the vehicle in daylight at the seller’s location; photos and videos are no substitute for a visit.',
   },
   {
-    titleFa: '۲. کارشناسی شاسی و بدنه',
+    titleFa: '2. کارشناسی شاسی و بدنه',
     titleEn: '2. Inspect chassis and body',
     bodyFa: 'شاسی پلمپ جلو و عقب، دوررنگ و تعویض استوک را با کارشناسی حضوری یا برگه معتبر بررسی کنید.',
     bodyEn: 'Check the front and rear chassis seals, repainting and replaced panels with an in-person inspection or a valid report.',
   },
   {
-    titleFa: '۳. سند، شاسی و VIN',
+    titleFa: '3. سند، شاسی و VIN',
     titleEn: '3. Documents, chassis and VIN',
     bodyFa: 'شماره شاسی و VIN باید با سند و مشخصات آگهی یکی باشد؛ مغایرت را قبل از پرداخت حل کنید.',
     bodyEn: 'The chassis number and VIN must match the documents and the listing; resolve any mismatch before paying.',
   },
   {
-    titleFa: '۴. پلاک کیش و گذر موقت',
+    titleFa: '4. پلاک کیش و گذر موقت',
     titleEn: '4. Kish plate and temporary transit',
     bodyFa: 'وضعیت پلاک منطقه آزاد یا مهلت گذر موقت، عوارض گمرکی و مالیات منطقه را کتبی بگیرید.',
     bodyEn: 'Get the free-zone plate status or transit deadline, customs duties and zone taxes in writing.',
   },
   {
-    titleFa: '۵. بیمه و معاینه فنی',
+    titleFa: '5. بیمه و معاینه فنی',
     titleEn: '5. Insurance and technical inspection',
     bodyFa: 'باقی‌مانده بیمه شخص ثالث و بدنه و اعتبار معاینه فنی را ببینید؛ تمدید نزدیک، هزینه‌ی خرید است.',
     bodyEn: 'Check the remaining third-party and body insurance and a valid inspection; an imminent renewal is part of the price.',
   },
   {
-    titleFa: '۶. پرداخت و بیع‌نامه',
+    titleFa: '6. پرداخت و بیع‌نامه',
     titleEn: '6. Payment and bill of sale',
     bodyFa: 'پرداخت را در حضور و با بیع‌نامه‌ی مکتوب انجام دهید و شماره حساب را با نام صاحب سند تطبیق دهید.',
     bodyEn: 'Pay in person with a written bill of sale, and match the account name to the registered owner.',

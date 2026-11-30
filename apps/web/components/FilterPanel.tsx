@@ -209,7 +209,7 @@ export function FilterPanel({
             inputMode="numeric"
             value={filters.mileageMax ?? ''}
             onChange={(e) => onChange({ ...filters, mileageMax: intOrNull(e.target.value) })}
-            placeholder={t('مثلاً ۵۰۰۰۰', 'e.g. 50,000')}
+            placeholder={t('مثلاً 50,000', 'e.g. 50,000')}
             aria-label={t('حداکثر کارکرد', 'Max mileage')}
           />
         </Section>

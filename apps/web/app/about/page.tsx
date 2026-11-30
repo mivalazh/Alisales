@@ -85,7 +85,7 @@ export default async function AboutPage() {
 
           <div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
             <p className="text-[11px] font-extrabold text-[#DEF434]">
-              {t('۴ بخش تخصصی پلتفرم', '4 specialist platform sections')}
+              {t('4 بخش تخصصی پلتفرم', '4 specialist platform sections')}
             </p>
             <div className="mt-3 space-y-2">
               {CATEGORIES.map((category) => (

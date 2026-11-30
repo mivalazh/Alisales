@@ -470,7 +470,7 @@ export function FilterGroups({
         </div>
         <p className="mt-1 text-[10px] font-bold text-faint">
           {t(
-            'مثلاً از ۰ تا ۵۰۰,۰۰۰ کیلومتر؛ ارقام فارسی هم قبول است.',
+            'مثلاً از 0 تا 500,000 کیلومتر؛ ارقام فارسی هم قبول است.',
             'For example 0 to 500,000 km; Persian digits are accepted too.',
           )}
         </p>

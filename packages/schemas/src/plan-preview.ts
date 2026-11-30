@@ -23,7 +23,7 @@ export const PLAN_PREVIEWS: readonly PlanPreviewCard[] = [
     listingLimit: 5,
     durationDays: 30,
     bumpsPerDay: 1,
-    features: ['تا ۵ آگهی فعال', 'نمایش ۳۰ روزه', 'یک آپدیت (بامپ) فعال'],
+    features: ['تا 5 آگهی فعال', 'نمایش 30 روزه', 'یک آپدیت (بامپ) فعال'],
   },
   {
     code: 'showroom',
@@ -31,6 +31,6 @@ export const PLAN_PREVIEWS: readonly PlanPreviewCard[] = [
     listingLimit: 50,
     durationDays: 90,
     bumpsPerDay: 3,
-    features: ['تا ۵۰ آگهی فعال', 'نمایش ۹۰ روزه', 'تا ۳ بامپ در روز', 'استوری', 'آمار کامل'],
+    features: ['تا 50 آگهی فعال', 'نمایش 90 روزه', 'تا 3 بامپ در روز', 'استوری', 'آمار کامل'],
   },
 ] as const;

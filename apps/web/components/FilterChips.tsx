@@ -15,7 +15,6 @@ import {
   INSURANCE_KIND_LABELS,
   activeFilterCount,
   groupDigits,
-  toPersianDigits,
   type SearchFilters,
 } from '@alisales/schemas';
 import { useI18n } from '@/lib/i18n';
@@ -35,10 +34,10 @@ export function FilterChips({
   filters: SearchFilters;
   onChange: (f: SearchFilters) => void;
 }) {
-  const { lang, t } = useI18n();
+  const { t } = useI18n();
   if (activeFilterCount(filters) === 0) return null;
 
-  const num = (value: number) => (lang === 'en' ? groupDigits(value) : toPersianDigits(groupDigits(value)));
+  const num = (value: number) => groupDigits(value);
   const rangeLabel = (label: string, from?: number, to?: number): string | null => {
     if (from === undefined && to === undefined) return null;
     if (from !== undefined && to !== undefined) {
@@ -201,7 +200,7 @@ export function FilterChips({
     chips.push({
       id: 'workingHours',
       label: t(
-        `ساعت کارکرد تا ${toPersianDigits(groupDigits(filters.workingHoursMax))}`,
+        `ساعت کارکرد تا ${groupDigits(filters.workingHoursMax)}`,
         `Operating hours up to ${groupDigits(filters.workingHoursMax)}`,
       ),
       clear: (f) => ({ ...f, workingHoursMax: undefined }),

@@ -22,13 +22,12 @@ import {
   colorSlugs,
   conditions,
   fuelTypes,
-  formatIRR,
+  formatPriceLatin,
   gearboxTypes,
   listingPublishSchema,
   plateStatement,
   plateTypes,
   toAsciiDigits,
-  toPersianDigits,
   type ListingPublish,
   type PlateType,
 } from '@alisales/schemas';
@@ -78,15 +77,15 @@ export function draftFromPublish(payload: ListingPublish): DraftValues {
     brand: payload.vehicle.brand,
     model: payload.vehicle.model,
     trim: payload.vehicle.trim ?? '',
-    year: toPersianDigits(payload.vehicle.year),
-    mileageKm: toPersianDigits(payload.vehicle.mileageKm),
+    year: String(payload.vehicle.year),
+    mileageKm: String(payload.vehicle.mileageKm),
     gearbox: payload.vehicle.gearbox,
     fuel: payload.vehicle.fuel,
     color: payload.vehicle.color,
     condition: payload.vehicle.condition,
     plateType: payload.vehicle.plateType,
     vin: payload.vehicle.vin ?? '',
-    priceIRR: toPersianDigits(payload.priceIRR),
+    priceIRR: String(payload.priceIRR),
     city: payload.city,
     description: payload.description,
     allowPhoneReveal: payload.allowPhoneReveal,
@@ -204,7 +203,7 @@ export function ListingForm({
   const statement = draft.plateType ? plateStatement(draft.plateType as PlateType) : null;
   const pricePreview = (() => {
     const n = parseIntLoose(draft.priceIRR);
-    return Number.isFinite(n) && n > 0 ? formatIRR(n) : null;
+    return Number.isFinite(n) && n > 0 ? formatPriceLatin(n) : null;
   })();
   const keptPhotos = photosTouched ? undefined : (initialPhotos ?? []);
 
@@ -304,7 +303,7 @@ export function ListingForm({
             style={styles.input}
             value={draft.model}
             onChangeText={(v) => set('model', v)}
-            placeholder="مثلاً پژو ۲۰۶"
+            placeholder="مثلاً پژو 206"
             placeholderTextColor={colors.faint}
             textAlign="right"
           />
@@ -339,15 +338,15 @@ export function ListingForm({
         <View style={styles.halfRow}>
           <View style={styles.half}>
             <Text style={styles.label}>
-              سال ساخت (شمسی) {toPersianDigits(MIN_VEHICLE_YEAR)}–
-              {toPersianDigits(MAX_VEHICLE_YEAR)}
+              سال ساخت (شمسی) {String(MIN_VEHICLE_YEAR)}–
+              {String(MAX_VEHICLE_YEAR)}
             </Text>
             <TextInput
               style={styles.input}
               value={draft.year}
               onChangeText={(v) => set('year', v)}
               keyboardType="numeric"
-              placeholder="۱۴۰۲"
+              placeholder="1402"
               placeholderTextColor={colors.faint}
               textAlign="right"
             />
@@ -360,7 +359,7 @@ export function ListingForm({
               value={draft.mileageKm}
               onChangeText={(v) => set('mileageKm', v)}
               keyboardType="numeric"
-              placeholder="۵۸۰۰۰"
+              placeholder="58000"
               placeholderTextColor={colors.faint}
               textAlign="right"
             />
@@ -444,7 +443,7 @@ export function ListingForm({
             value={draft.priceIRR}
             onChangeText={(v) => set('priceIRR', v)}
             keyboardType="numeric"
-            placeholder="۱٬۱۰۰٬۰۰۰٬۰۰۰٬۰۰۰"
+            placeholder="1,100,000,000,000"
             placeholderTextColor={colors.faint}
             textAlign="right"
           />
@@ -495,8 +494,8 @@ export function ListingForm({
           textAlignVertical="top"
         />
         <Text style={styles.hint}>
-          دست‌کم {toPersianDigits(20)} نویسه — اکنون{' '}
-          {toPersianDigits(draft.description.trim().length)} نویسه
+          دست‌کم {String(20)} نویسه — اکنون{' '}
+          {String(draft.description.trim().length)} نویسه
         </Text>
         <FieldError message={fieldErrors['description']} />
       </Section>
@@ -513,7 +512,7 @@ export function ListingForm({
         />
         {!photosTouched && (initialPhotos?.length ?? 0) > 0 && (
           <Text style={styles.hint}>
-            {toPersianDigits(initialPhotos!.length)} عکس موجود از قبل حفظ شده است؛
+            {String(initialPhotos!.length)} عکس موجود از قبل حفظ شده است؛
             با افزودن عکس جدید، مجموعه عکس‌ها جایگزین می‌شود.
           </Text>
         )}

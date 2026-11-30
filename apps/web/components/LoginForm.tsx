@@ -406,7 +406,7 @@ export function LoginForm() {
                 required
               />
               <p className="hint mt-1">
-                {t('حداقل ۸ نویسه، شامل حرف و رقم.', 'At least 8 characters, including a letter and a number.')}
+                {t('حداقل 8 نویسه، شامل حرف و رقم.', 'At least 8 characters, including a letter and a number.')}
               </p>
             </div>
 

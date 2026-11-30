@@ -71,7 +71,7 @@ function seedDemo(): MyListing[] {
       draft: {
         vehicle: {
           brand: 'ikco' as BrandSlug,
-          model: 'پژو ۲۰۶',
+          model: 'پژو 206',
           trim: null,
           bodyType: null,
           year: 1398,
@@ -95,7 +95,7 @@ function seedDemo(): MyListing[] {
         },
         priceIRR: 1_000_000_000_000,
         city: 'kish',
-        description: 'پژو ۲۰۶ مدل ۱۳۹۸، تک‌رنگ، قابل معاوضه.',
+        description: 'پژو 206 مدل 1398، تک‌رنگ، قابل معاوضه.',
         photos: [],
         showroomId: null,
         allowPhoneReveal: false,

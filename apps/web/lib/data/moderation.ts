@@ -4,6 +4,7 @@ import {
   featureFlags,
   formatJalaliDate,
   maskPhone,
+  toAsciiDigits,
   type AbuseReason,
 } from '@alisales/schemas';
 import { admin, listingById, openAbuseReports, setReportStatus, allUsers } from './s2-store';
@@ -104,7 +105,7 @@ function reasonLabel(reason: string): string {
 /** Jalali date for a stored ISO timestamp; falls back to an empty label. */
 function dateLabel(iso: string): string {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '' : formatJalaliDate(date);
+  return Number.isNaN(date.getTime()) ? '' : toAsciiDigits(formatJalaliDate(date));
 }
 
 /** Full public catalog (fixtures + owner-created) with moderation applied. */

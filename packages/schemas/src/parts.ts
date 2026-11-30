@@ -107,8 +107,8 @@ export const partListingPublishSchema = z
     title: z
       .string()
       .trim()
-      .min(3, { message: 'عنوان باید دست‌کم ۳ نویسه باشد' })
-      .max(80, { message: 'عنوان نمی‌تواند بیش از ۸۰ نویسه باشد' }),
+      .min(3, { message: 'عنوان باید دست‌کم 3 نویسه باشد' })
+      .max(80, { message: 'عنوان نمی‌تواند بیش از 80 نویسه باشد' }),
     partNumber: z.string().trim().max(32).nullable().default(null),
     compatibility: z.string().trim().max(80).nullable().default(null),
     /** Country of manufacture, typed by the seller («ژاپن، آلمان، امارات»). */
