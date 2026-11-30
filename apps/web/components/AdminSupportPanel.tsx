@@ -183,6 +183,7 @@ export function AdminSupportPanel({ tickets }: { tickets: AdminSupportItem[] }) 
                 status={status}
                 messages={messages}
                 role="admin"
+                peerLabel={active.name?.trim() || active.contact}
                 onSend={status === 'closed' ? undefined : reply}
                 composerNote={
                   status === 'closed'

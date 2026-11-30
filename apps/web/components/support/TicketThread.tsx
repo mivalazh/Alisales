@@ -6,6 +6,30 @@ import { useI18n } from '@/lib/i18n';
 import { statusLabel, STATUS_PILL, formatStamp } from './status';
 import type { ThreadMessage, TicketStatus } from './types';
 
+/** Direction-aware placeholder bubbles for a conversation that has not arrived. */
+export function ThreadSkeleton() {
+  const { t } = useI18n();
+  return (
+    <div aria-busy="true">
+      <ul className="space-y-2.5" aria-hidden>
+        {[
+          { side: 'justify-start', width: '78%', height: 84 },
+          { side: 'justify-end', width: '66%', height: 104 },
+          { side: 'justify-start', width: '72%', height: 76 },
+        ].map((shape) => (
+          <li key={shape.width} className={`flex ${shape.side}`}>
+            <div
+              className="animate-pulse rounded-2xl bg-[#111144]/[0.06] dark:bg-white/10"
+              style={{ width: shape.width, height: shape.height }}
+            />
+          </li>
+        ))}
+      </ul>
+      <p className="sr-only">{t('در حال بارگذاری گفتگو…', 'Loading the conversation…')}</p>
+    </div>
+  );
+}
+
 /**
  * One ticket conversation.
  *
@@ -24,22 +48,32 @@ export function TicketThread({
   onBack,
   headerAction,
   composerNote,
-  emptyLabel,
+  loading = false,
+  peerLabel,
 }: {
   subject: string;
   code: string;
   status: TicketStatus;
   messages: ThreadMessage[];
-  /** Whose view this is — both sides read the same chronology. */
+  /**
+   * Whose view this is. Each side sees its own messages on the start (right)
+   * edge in navy, so the operator answering from `/admin` does not read their
+   * own replies as incoming mail.
+   */
   role: 'user' | 'admin';
   onSend?: (body: string) => Promise<boolean>;
   onBack?: () => void;
   headerAction?: ReactNode;
   /** Replaces the composer (closed ticket, guest, loading). */
   composerNote?: string;
-  emptyLabel?: string;
+  /** No thread yet — skeleton bubbles instead of a fake empty conversation. */
+  loading?: boolean;
+  /** Name shown on the other party's bubbles (the seller, in the admin view). */
+  peerLabel?: string;
 }) {
   const { t, lang } = useI18n();
+  const peerName =
+    role === 'admin' ? peerLabel : t('پشتیبانی علی‌سیلز', 'Ali Sales support');
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +84,7 @@ export function TicketThread({
   useEffect(() => {
     const node = scroller.current;
     if (node) node.scrollTop = node.scrollHeight;
-  }, [code, messages.length]);
+  }, [code, messages.length, loading]);
 
   async function submit(): Promise<void> {
     const body = draft.trim();
@@ -95,15 +129,20 @@ export function TicketThread({
         {headerAction}
       </header>
 
-      <div ref={scroller} className="min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-page/60 px-3 py-4 sm:px-4">
-        {messages.length === 0 ? (
+      <div
+        ref={scroller}
+        className="min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-page/60 px-3 py-4 sm:px-4"
+      >
+        {loading ? (
+          <ThreadSkeleton />
+        ) : messages.length === 0 ? (
           <p className="mx-auto max-w-xs rounded-xl border border-dashed border-line bg-card px-4 py-8 text-center text-xs leading-6 text-muted">
-            {emptyLabel ?? t('هنوز پیامی در این گفتگو نیست.', 'No messages in this conversation yet.')}
+            {t('هنوز پیامی در این گفتگو نیست.', 'No messages in this conversation yet.')}
           </p>
         ) : (
           <ul className="space-y-2.5">
             {messages.map((message) => {
-              const mine = message.senderRole === 'user';
+              const mine = message.senderRole === role;
               return (
                 <li key={message.id} className={`flex ${mine ? 'justify-start' : 'justify-end'}`}>
                   <div
@@ -113,9 +152,9 @@ export function TicketThread({
                         : 'rounded-ee-sm border border-line bg-[#F4F1EC] text-ink dark:bg-white/10'
                     }`}
                   >
-                    {!mine && (
+                    {!mine && peerName && (
                       <p className="mb-1 text-[11px] font-extrabold text-[#111144] dark:text-[#F98513]">
-                        {t('پشتیبانی علی‌سیلز', 'Ali Sales support')}
+                        {peerName}
                       </p>
                     )}
                     <p className="whitespace-pre-line break-words">{message.body}</p>

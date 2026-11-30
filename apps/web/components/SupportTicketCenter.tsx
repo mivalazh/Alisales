@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { Icon } from './Icon';
-import { TicketThread } from './support/TicketThread';
+import { ThreadSkeleton, TicketThread } from './support/TicketThread';
 import { NewTicketDialog, type NewTicketTopic } from './support/NewTicketDialog';
-import { relativeAge, statusLabel, STATUS_PILL } from './support/status';
+import { relativeAge, statusLabel, STATUS_PILL, toTicketStatus } from './support/status';
 import type {
   CreatedTicket,
   ThreadMessage,
@@ -75,7 +75,7 @@ async function guestTickets(): Promise<TicketSummary[]> {
           code: ticket.code,
           subject: ticket.subject || ticket.message.slice(0, 72),
           topic: ticket.topic,
-          status: ticket.status,
+          status: toTicketStatus(ticket.status),
           preview: ticket.message,
           createdAt: ticket.createdAt,
           updatedAt: ticket.createdAt,
@@ -158,7 +158,7 @@ export function SupportTicketCenter() {
         };
         if (id !== requestId.current) return;
         setThread(Array.isArray(data.messages) ? data.messages : []);
-        const status = data.ticket?.status;
+        const status = data.ticket?.status ? toTicketStatus(data.ticket.status) : null;
         if (status) {
           setTickets((current) =>
             current.map((row) => (row.id === ticket.id ? { ...row, status } : row)),
@@ -193,7 +193,7 @@ export function SupportTicketCenter() {
         messages?: ThreadMessage[];
       };
       if (!res.ok) return false;
-      const nextStatus = data.status ?? 'pending';
+      const nextStatus = toTicketStatus(data.status);
       if (Array.isArray(data.messages)) setThread(data.messages);
       setTickets((current) =>
         current.map((row) =>
@@ -353,6 +353,26 @@ export function SupportTicketCenter() {
         ? undefined
         : t('برای ادامه گفتگو وارد حساب شوید.', 'Sign in to continue this conversation.');
 
+  // Desktop's conversation column has its own loading/empty states: while the
+  // list loads, or before the first ticket exists, «یک تیکت را انتخاب کنید»
+  // invites an action that is not available.
+  const emptyTitle = failed
+    ? t('تیکت‌ها فعلاً در دسترس نیستند', 'Tickets are temporarily unavailable')
+    : tickets.length === 0
+      ? t('هنوز گفتگویی باز نیست', 'No conversations yet')
+      : t('یک تیکت را انتخاب کنید', 'Choose a ticket');
+  const emptyBody = failed
+    ? t('اتصال را بررسی کنید و دوباره تلاش کنید.', 'Check your connection and try again.')
+    : tickets.length === 0
+      ? t(
+          'اولین تیکت را از فرم بالا ثبت کنید؛ گفتگو با پشتیبانی همین ستون نمایش داده می‌شود.',
+          'Open your first ticket above; the conversation with support appears in this column.',
+        )
+      : t(
+          'گفتگوی کامل هر تیکت، به ترتیب زمان، در این ستون نمایش داده می‌شود.',
+          'The full conversation of the selected ticket appears here in order.',
+        );
+
   const threadPane = (
     <div className="min-h-0 flex-1 bg-card">
       {selected ? (
@@ -360,30 +380,23 @@ export function SupportTicketCenter() {
           subject={selected.subject}
           code={selected.code}
           status={selected.status}
-          messages={threadLoading ? [] : thread}
+          messages={thread}
+          loading={threadLoading}
           role="user"
           onSend={authed && !closed ? send : undefined}
           composerNote={composerNote}
-          emptyLabel={
-            threadLoading
-              ? t('در حال بارگذاری گفتگو…', 'Loading the conversation…')
-              : undefined
-          }
         />
+      ) : loading ? (
+        <div className="min-h-0 flex-1 bg-page/60 px-3 py-4 sm:px-4">
+          <ThreadSkeleton />
+        </div>
       ) : (
         <div className="flex h-full flex-col items-center justify-center px-6 py-14 text-center">
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-line bg-page text-[#111144] dark:text-[#9BACD8]">
-            <Icon name="message" size={20} />
+            <Icon name={failed ? 'alertCircle' : 'message'} size={20} />
           </span>
-          <p className="mt-3 text-sm font-extrabold text-ink">
-            {t('یک تیکت را انتخاب کنید', 'Choose a ticket')}
-          </p>
-          <p className="mt-1 max-w-xs text-xs leading-6 text-muted">
-            {t(
-              'گفتگوی کامل هر تیکت، به ترتیب زمان، در این ستون نمایش داده می‌شود.',
-              'The full conversation of the selected ticket appears here in order.',
-            )}
-          </p>
+          <p className="mt-3 text-sm font-extrabold text-ink">{emptyTitle}</p>
+          <p className="mt-1 max-w-xs text-xs leading-6 text-muted">{emptyBody}</p>
         </div>
       )}
     </div>
@@ -432,7 +445,8 @@ export function SupportTicketCenter() {
             subject={selected.subject}
             code={selected.code}
             status={selected.status}
-            messages={threadLoading ? [] : thread}
+            messages={thread}
+            loading={threadLoading}
             role="user"
             onSend={authed && !closed ? send : undefined}
             onBack={() => setMobileOpen(false)}

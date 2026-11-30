@@ -1,17 +1,11 @@
 'use client';
 
-import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { CarLoader } from './CarLoader';
 import { CustomSelect } from './CustomSelect';
 import { useDelayedBusy } from '@/lib/useDelayedBusy';
-
-/** Ticketed dialogs load on demand — they never block the support page. */
-const TicketHistoryModal = dynamic(
-  () => import('./TicketHistoryModal').then((module) => module.TicketHistoryModal),
-  { ssr: false },
-);
 import { pushLocalNotification } from '@/lib/local-notifications';
 
 type Kind = 'brand' | 'ticket';
@@ -39,11 +33,9 @@ function rememberCode(code: string): void {
 export function SupportForm({
   kind,
   initialTopic,
-  showHistory = true,
 }: {
   kind: Kind;
   initialTopic?: SupportTopic;
-  showHistory?: boolean;
 }) {
   const { t, lang } = useI18n();
   const [status, setStatus] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
@@ -158,7 +150,13 @@ export function SupportForm({
             </p>
           )}
         </div>
-        {kind === 'ticket' && showHistory && <TicketHistoryModal />}
+        {kind === 'ticket' && (
+          // The threaded inbox is the only conversation view; this page no
+          // longer reads the legacy single-reply columns.
+          <Link href="/support#ticket" className="btn-ghost px-3.5 py-2 text-xs font-bold sm:text-sm">
+            {t('مشاهده تیکت‌ها و گفتگو', 'View my tickets & conversations')}
+          </Link>
+        )}
       </div>
 
       {kind === 'ticket' && (
