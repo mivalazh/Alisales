@@ -119,7 +119,8 @@ export async function GET(request: Request): Promise<NextResponse> {
   }
   const tickets = await listUserTickets(session.sub, session.phone);
   // An unread dot is a reply event whose id is not in this account's read list.
-  // If the read state cannot be read, no dot is invented.
+  // If the read state cannot be read, no dot is invented: an unknown marker
+  // must not claim a reply is new on every ticket the account has.
   const [readState, supportEvents] = await Promise.all([
     notificationReadState(session.sub).catch(() => null),
     listSupportReplyEvents(session.sub),
@@ -128,7 +129,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     supportEvents
       .filter(
         (event) =>
-          readState === null ||
+          readState !== null &&
           !readState.readIds.includes(supportEventItemId(event.id)),
       )
       .map((event) => event.ticketId),
