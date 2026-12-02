@@ -78,9 +78,10 @@ export function PriceText({
         style={{ color: sold ? SECONDARY_INK : PRICE_INK }}
       >
         {main}
-        {/* Margin on the end edge: in RTL the unit sits after the number, so a
-            start margin pushed it away from the figure it belongs to. */}
-        <span className="me-1 text-[0.7em] font-bold">{unitLabel}</span>
+        {/* Margin on the start edge: in RTL the unit sits on the left of the
+            figure, so its inline start is the side facing the number — the end
+            edge would leave the two glyph runs glued together. */}
+        <span className="ms-1 text-[0.7em] font-bold">{unitLabel}</span>
       </span>
       {/* Fixed slot: an absent reference line keeps the same vertical rhythm,
           so cards in a row stay equal height with or without AED. */}

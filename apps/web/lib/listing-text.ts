@@ -4,6 +4,7 @@ import {
   GEARBOX_LABELS,
   HEAVY_TYPE_LABELS,
   formatAmountLatin,
+  toLatinDigits,
 } from '@alisales/schemas';
 
 /**
@@ -49,6 +50,20 @@ export function brandLatinFor(brand: string): string | null {
   const cleaned = brand.replace(/^(bike|heavy)-/, '').replace(/[-_]+/g, ' ').trim();
   if (!cleaned) return null;
   return cleaned.replace(/\b[a-z]/g, (c) => c.toUpperCase());
+}
+
+/**
+ * Seller-typed copy (title, description, part number, warranty note).
+ *
+ * It is stored exactly as typed, so a description may arrive with Persian
+ * numerals. The page shows every numeral in Latin digits; the two Arabic
+ * separators travel with them, because «۱۲۰٬۰۰۰» should not become
+ * «120٬000» — half-converted is worse than either script.
+ */
+export function sellerText(value: string): string {
+  return toLatinDigits(value)
+    .replace(/\u066C/g, ',')
+    .replace(/\u066B/g, '.');
 }
 
 /** «Land Cruiser VXR» — model plus trim, without the year. */

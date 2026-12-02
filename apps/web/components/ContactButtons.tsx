@@ -23,12 +23,15 @@ export function ContactButtons({
   phone,
   sold,
   revealable = false,
+  variant = 'stack',
 }: {
   listingId: string;
   slug: string;
   phone: string | null;
   sold: boolean;
   revealable?: boolean;
+  /** `bar` is the phone contact dock: one short row, no full-width buttons. */
+  variant?: 'stack' | 'bar';
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -117,6 +120,55 @@ export function ContactButtons({
       body: JSON.stringify({ listingId }),
       keepalive: true,
     }).catch(() => null);
+  }
+
+  if (variant === 'bar') {
+    return (
+      <div className="flex shrink-0 flex-col items-end gap-1">
+        {error && (
+          <p className="max-w-[15rem] text-end text-[11px] font-bold text-bad" role="alert">
+            {error}
+          </p>
+        )}
+        {sold ? (
+          <span className="inline-flex h-11 items-center rounded-[var(--radius-pill)] bg-page px-4 text-xs font-extrabold text-muted">
+            {t('فروخته شده', 'Sold')}
+          </span>
+        ) : (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void startChat()}
+              disabled={busy}
+              className="inline-flex h-11 items-center gap-1.5 rounded-[var(--radius-pill)] bg-[#F98513] px-4 text-xs font-extrabold text-white transition active:scale-95 disabled:opacity-60"
+            >
+              <Icon name="message" size={16} />
+              {busy ? t('در حال باز کردن…', 'Opening…') : t('چت', 'Chat')}
+            </button>
+            {shownPhone ? (
+              <a
+                href={`tel:${shownPhone}`}
+                onClick={recordCall}
+                className="inline-flex h-11 items-center gap-1.5 rounded-[var(--radius-pill)] border border-line bg-card px-3.5 text-xs font-extrabold text-ink transition active:scale-95"
+              >
+                <Icon name="phone" size={16} />
+                {t('تماس', 'Call')}
+              </a>
+            ) : revealable ? (
+              <button
+                type="button"
+                onClick={() => void showPhone()}
+                disabled={busy}
+                className="inline-flex h-11 items-center gap-1.5 rounded-[var(--radius-pill)] border border-line bg-card px-3.5 text-xs font-extrabold text-ink transition active:scale-95 disabled:opacity-60"
+              >
+                <Icon name="phone" size={16} />
+                {busy ? t('در حال نمایش…', 'Showing…') : t('تماس', 'Call')}
+              </button>
+            ) : null}
+          </div>
+        )}
+      </div>
+    );
   }
 
   if (sold) {

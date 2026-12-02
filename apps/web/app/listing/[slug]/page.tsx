@@ -18,6 +18,7 @@ import {
 import { ContactButtons } from '@/components/ContactButtons';
 import { InspectionOffer } from '@/components/InspectionOffer';
 import { ListingGallery } from '@/components/ListingGallery';
+import { MobileContactBar } from '@/components/MobileContactBar';
 import { InspectionSheetLightbox } from '@/components/InspectionSheetLightbox';
 import { DetailBackButton } from '@/components/DetailBackButton';
 import { FavoriteButton } from '@/components/FavoriteButton';
@@ -31,7 +32,7 @@ import { SoldBadge } from '@/components/SoldBadge';
 import { getListing, getSellerPhone } from '@/lib/data/listings';
 import { profileCustomization } from '@/lib/data/social-store';
 import { isPublicSellerProfile, resolveSellerProfileMode } from '@/lib/seller-visibility';
-import { brandLatinFor, vehicleTitle } from '@/lib/listing-text';
+import { brandLatinFor, sellerText, vehicleTitle } from '@/lib/listing-text';
 import { translateListingContentToEn } from '@/lib/i18n/content';
 import { absoluteUrl } from '@/lib/seo';
 import { getSession } from '@/lib/auth/session';
@@ -50,14 +51,16 @@ export async function generateMetadata({
   if (!listing) return { title: 'Listing not found' };
   const isEn = lang === 'en';
   const rawTitle = listing.part ? listing.part.title : vehicleTitle(listing);
-  const title = isEn ? translateListingContentToEn(rawTitle) : rawTitle;
+  const title = sellerText(isEn ? translateListingContentToEn(rawTitle) : rawTitle);
   const description = listing.description?.trim()
-    ? isEn
-      ? translateListingContentToEn(listing.description).slice(0, 160)
-      : listing.description.slice(0, 160)
+    ? sellerText(
+        isEn
+          ? translateListingContentToEn(listing.description).slice(0, 160)
+          : listing.description.slice(0, 160),
+      )
     : isEn
-      ? `Used ${translateListingContentToEn(rawTitle)} in Kish with a workshop inspection.`
-      : `${rawTitle} در کیش با امکان کارشناسی تعمیرگاه.`;
+      ? `Used ${sellerText(translateListingContentToEn(rawTitle))} in Kish with a workshop inspection.`
+      : `${sellerText(rawTitle)} در کیش با امکان کارشناسی تعمیرگاه.`;
   return {
     title: `${title}${listing.year ? ` — ${listing.year}` : ''}`,
     description,
@@ -179,17 +182,23 @@ export default async function ListingDetailPage({
   const sold = listing.state === 'sold';
   const part = listing.part ?? null;
   const rawTitle = part ? part.title : vehicleTitle(listing);
-  const displayTitle =
-    lang === 'en' ? translateListingContentToEn(rawTitle) : rawTitle;
+  const displayTitle = sellerText(
+    lang === 'en' ? translateListingContentToEn(rawTitle) : rawTitle,
+  );
   const displayDescription = listing.description?.trim()
-    ? lang === 'en'
-      ? translateListingContentToEn(listing.description)
-      : listing.description
+    ? sellerText(
+        lang === 'en'
+          ? translateListingContentToEn(listing.description)
+          : listing.description,
+      )
     : null;
-  const displaySeller =
-    listing.showroomName && lang === 'en'
-      ? translateListingContentToEn(listing.showroomName)
-      : listing.showroomName;
+  const displaySeller = listing.showroomName
+    ? sellerText(
+        lang === 'en'
+          ? translateListingContentToEn(listing.showroomName)
+          : listing.showroomName,
+      )
+    : listing.showroomName;
 
   // Owner statistics (C2): one unique view per visitor; the owner's own visit
   // never counts, so posting age and «بازدید» stay honest.
@@ -277,7 +286,7 @@ export default async function ListingDetailPage({
     /** `true` → ✓ badge, `false` → ✕ badge, omitted → neutral fact. */
     positive?: boolean,
   ) => {
-    const text = (value ?? '').trim();
+    const text = sellerText((value ?? '').trim());
     if (text) {
       extraSpecs.push({ label, value: text, ...(positive === undefined ? {} : { positive }) });
     }
@@ -434,7 +443,9 @@ export default async function ListingDetailPage({
   );
 
   return (
-    <article className="mx-auto max-w-6xl space-y-3">
+    // `pb-9` on phones clears the pinned contact dock; the shell's own bottom
+    // inset already sits underneath it, so the two never stack on desktop.
+    <article className="mx-auto max-w-6xl space-y-3 pb-9 lg:pb-0">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -516,9 +527,22 @@ export default async function ListingDetailPage({
 
           <div className="hidden lg:block">{descriptionCard}</div>
 
+          {/* Booked inspection sits under the story on desktop: the pinned
+              decision column keeps only the price and seller cards, so it is
+              never clipped or overlapped while it sticks. */}
+          <div className="hidden lg:block">
+            <InspectionOffer
+              showWorkshopName
+              listingSlug={listing.slug}
+              listingTitle={displayTitle}
+            />
+          </div>
         </div>
 
-        {/* Left column in RTL: the decision block, sticky on desktop. */}
+        {/* Left column in RTL: the decision block, sticky on desktop. Only the
+            price/title and seller cards live here — together they fit under
+            the header, so «چت با آگهی‌دهنده» stays reachable while the evidence
+            column scrolls and nothing is clipped below the fold. */}
         <aside className="flex flex-col gap-3 lg:col-span-5 lg:sticky lg:top-[7.75rem]">
           <div className="rounded-card border border-line bg-card p-4 sm:p-5">
             <div className="flex items-start justify-between gap-3">
@@ -651,7 +675,7 @@ export default async function ListingDetailPage({
                   className="shrink-0 whitespace-nowrap text-xs font-extrabold text-[#223382] transition hover:text-[#F98513] dark:text-[#9BACD8]"
                 >
                   {t('مشاهده پروفایل', 'View profile')}{' '}
-                  <span aria-hidden="true">›</span>
+                  <span aria-hidden="true">‹</span>
                 </Link>
               )}
             </div>
@@ -692,13 +716,29 @@ export default async function ListingDetailPage({
             )}
           </div>
 
-          <InspectionOffer
-            showWorkshopName
-            listingSlug={listing.slug}
-            listingTitle={displayTitle}
-          />
+          <div className="lg:hidden">
+            <InspectionOffer
+              showWorkshopName
+              listingSlug={listing.slug}
+              listingTitle={displayTitle}
+            />
+          </div>
         </aside>
       </div>
+
+      {/* Price, chat and call stay pinned above the tab bar on phones. Owners
+          already have their own actions in the seller card, so it is skipped. */}
+      {!isOwner && (
+        <MobileContactBar
+          listingId={listing.id}
+          slug={listing.slug}
+          phone={phone}
+          priceIRR={listing.priceIRR}
+          hideAed={listing.hideAed}
+          sold={sold}
+          revealable={listing.allowPhoneReveal && !sold}
+        />
+      )}
     </article>
   );
 }
