@@ -384,6 +384,39 @@ html.dark {
 }
 
 /*
+ * Shell insets — the room the fixed header and the phone tab bar take out of
+ * the viewport. The layout pads `main` by them and a full-height page (the
+ * open chat) subtracts the top inset for its height, so neither has to guess.
+ */
+:root {
+  --shell-top: calc(5rem + env(safe-area-inset-top));
+  --shell-bottom: calc(7rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 640px) {
+  :root {
+    --shell-bottom: 2rem;
+  }
+}
+
+/* The header grows a destination row from the md breakpoint (see main's old
+   md:pt-36), so does the inset it reserves. */
+@media (min-width: 768px) {
+  :root {
+    --shell-top: 9rem;
+  }
+}
+
+/*
+ * A page that owns the viewport below the header renders [data-chat-thread].
+ * The phone tab bar hides itself there, so the shell stops reserving its
+ * height and the page can reach the home indicator.
+ */
+body:has([data-chat-thread]) main {
+  --shell-bottom: 0px;
+}
+
+/*
  * Installed app mode (iOS home screen, Android WebAPK, desktop PWA).
  * The browser website keeps its marketing footer; the app is a focused native
  * shell with a frosted tab bar, no footer and contained overscroll.

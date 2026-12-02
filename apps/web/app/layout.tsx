@@ -125,6 +125,9 @@ export const viewport: Viewport = {
  * The body is a full-height flex column and `main` takes the leftover space,
  * so a short page (an empty favorites list, a 404, a form) still pins the
  * footer to the bottom of the viewport instead of leaving a gap under it.
+ * `100dvh` (not `100vh`) keeps that floor at the *visible* height on phones,
+ * so a page whose content is sized in dvh does not gain a toolbar-height
+ * scrollbar behind a pinned composer.
  */
 /**
  * Root shell.
@@ -163,7 +166,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         />
         <style dangerouslySetInnerHTML={{ __html: INITIAL_SPLASH_CSS }} />
       </head>
-      <body className="flex min-h-screen flex-col bg-page font-sans text-ink antialiased">
+      <body className="flex min-h-dvh flex-col bg-page font-sans text-ink antialiased">
         {/* Frame-1 brand paint: server HTML + inline CSS, no JS and no
             hydration. It covers the first ~0.8s and fades over the shell. */}
         <div id="ali-initial-splash" aria-hidden="true">
@@ -207,7 +210,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <main
               id="main-content"
               tabIndex={-1}
-              className="mx-auto w-full max-w-[var(--content-max)] flex-1 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[calc(5rem+env(safe-area-inset-top))] focus:outline-none sm:px-6 sm:pb-8 md:pt-36"
+              className="mx-auto w-full max-w-[var(--content-max)] flex-1 px-4 pb-[var(--shell-bottom)] pt-[var(--shell-top)] focus:outline-none sm:px-6"
             >
               {children}
             </main>

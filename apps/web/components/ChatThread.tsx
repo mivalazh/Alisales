@@ -312,7 +312,7 @@ export function ChatThread({
   const blocks = useMemo(() => buildBlocks(messages, lang), [messages, lang]);
 
   return (
-    <div className="mx-auto flex h-[100dvh] w-full max-w-2xl flex-col overflow-hidden overscroll-contain pt-[calc(5rem+env(safe-area-inset-top))] sm:h-[calc(100dvh-8rem)] sm:max-h-[calc(100dvh-8rem)] sm:pt-0">
+    <div className="mx-auto flex h-[calc(100dvh-var(--shell-top))] w-full max-w-2xl flex-col overflow-hidden overscroll-contain">
       {/* Messenger header: back, peer identity, presence. Nothing else. */}
       <header className="flex shrink-0 items-center gap-2 border-b border-line bg-card/95 px-4 py-3 backdrop-blur">
         <Link
@@ -518,9 +518,9 @@ export function ChatThread({
         )}
       </div>
 
-      {/* Composer dock: this is the only fixed-height footer; the message log
-          alone scrolls above it, so the input never rides up the viewport. */}
-      <div className="sticky bottom-0 shrink-0 border-t border-slate-200/80 bg-white/95 pb-[calc(18px+env(safe-area-inset-bottom))] pt-3 px-4 backdrop-blur-md dark:border-white/10 dark:bg-[#111144]/95">
+      {/* Composer dock: the only fixed-height footer of this column. The log
+          above it is the only scroller, so messages never run under the input. */}
+      <div className="shrink-0 border-t border-slate-200/80 bg-white/95 pb-[calc(18px+env(safe-area-inset-bottom))] pt-3 px-4 backdrop-blur-md dark:border-white/10 dark:bg-[#111144]/95">
       {/* Composer — one pill anchored above the phone tab bar. */}
       <form
         onSubmit={(e) => {
