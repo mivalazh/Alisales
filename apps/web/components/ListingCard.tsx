@@ -141,14 +141,14 @@ export function ListingCard({
 
   return (
     <li
-      className="group relative flex h-full min-w-0 touch-pan-y flex-col overflow-hidden rounded-card border border-line bg-card transition hover:border-line-strong hover:shadow-lg active:scale-[0.98]"
+      className="catalog-item group relative h-full min-w-0 touch-pan-y overflow-hidden rounded-card border border-line bg-card transition hover:border-line-strong hover:shadow-lg active:scale-[0.98]"
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
     >
       {/* A slightly taller frame on phones: the spec line no longer costs a
           row of height, so the extra image height keeps the card balanced. */}
-      <div className="relative aspect-[5/4] bg-sunken sm:aspect-[var(--photo-aspect)]">
+      <div className="catalog-item-media relative bg-sunken">
         {current ? (
           <Image
             src={current}
@@ -183,7 +183,7 @@ export function ListingCard({
             >
               <Icon name="chevronLeft" size={14} />
             </button>
-            <span className="absolute inset-x-0 bottom-2 z-20 flex justify-center gap-1">
+            <span className="catalog-dots absolute inset-x-0 bottom-2 z-20 justify-center gap-1">
               {photos.slice(0, 6).map((url, i) => (
                 <span
                   key={`${url}-${i}`}
@@ -203,22 +203,9 @@ export function ListingCard({
           </span>
         )}
 
-        <FavoriteButton
-          slug={listing.slug}
-          listingId={listing.id}
-          compact
-          className="absolute top-2 start-2 z-30"
-          snapshot={{
-            model: title,
-            year: listing.year,
-            priceIRR: listing.priceIRR,
-            ...(listing.coverUrl ? { coverUrl: listing.coverUrl } : {}),
-          }}
-        />
-
       </div>
 
-      <div className="flex flex-1 flex-col gap-1.5 p-3">
+      <div className="catalog-item-body flex flex-1 flex-col gap-1.5">
         {/* Fixed badge slot: a card with no plate/report pill keeps the same
             title baseline as its neighbours. Badges stay on one compact row
             even in the phone 2-column grid — never a second line of pills. */}
@@ -275,7 +262,7 @@ export function ListingCard({
             an empty line all reserve the same height, so the footer aligns
             across the row. On phones the reservation is dropped, so no empty
             slot can sit between the price and the city row. */}
-        <div className="flex flex-wrap content-start gap-1.5 sm:min-h-[28px]">
+        <div className="catalog-item-slot flex flex-wrap content-start gap-1.5 sm:min-h-[28px]">
           {listing.showroomVerified ? (
             <VerifiedPill label={t(part ? 'تعمیرگاه معتبر' : 'نمایشگاه معتبر')} />
           ) : sellerName ? (
@@ -293,6 +280,22 @@ export function ListingCard({
           </time>
         </div>
       </div>
+
+      {/* The bookmark sits above the stretched link. Its corner is the photo's
+          in the tile and the card's own corner in the row (see globals.css), so
+          it never covers the 96px row thumbnail. */}
+      <FavoriteButton
+        slug={listing.slug}
+        listingId={listing.id}
+        compact
+        className="catalog-favorite z-30"
+        snapshot={{
+          model: title,
+          year: listing.year,
+          priceIRR: listing.priceIRR,
+          ...(listing.coverUrl ? { coverUrl: listing.coverUrl } : {}),
+        }}
+      />
 
       {/* One stretched link: a tap anywhere on the card opens the listing,
           while the arrows, dots and bookmark stay above it and never navigate. */}

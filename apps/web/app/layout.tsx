@@ -11,6 +11,7 @@ import { AppRuntime } from '@/components/AppRuntime';
 import { WebVitalsReporter } from '@/components/WebVitalsReporter';
 import { BackToTop } from '@/components/BackToTop';
 import { themeBootstrapScript } from '@/components/ThemeToggle';
+import { catalogViewBootstrapScript } from '@/lib/catalog-view';
 import { PriceUnitProvider } from '@/components/PriceUnitProvider';
 import { LocaleProvider } from '@/lib/i18n';
 import { RateProvider } from '@/components/RateProvider';
@@ -154,6 +155,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             height utility such as the brand logo's 48px slot. */}
         {/* Apply the stored theme before paint (no light flash). */}
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
+        {/* Apply a stored grid/list choice before paint: the catalog's default
+            layout is CSS, so an explicit choice only has to land on <html>
+            early enough that the first frame is already the right one. */}
+        <script dangerouslySetInnerHTML={{ __html: catalogViewBootstrapScript }} />
         {/* The launch splash is pure HTML+CSS with its own inline style block,
             so it must not depend on the stylesheet arriving. This pre-paint
             script only decides whether this is the first page of the session;

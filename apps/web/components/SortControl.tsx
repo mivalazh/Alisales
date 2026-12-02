@@ -98,12 +98,17 @@ export function SortControl({
 
 export type ViewMode = 'grid' | 'row';
 
-/** Grid ⇄ list toggle — persisted by the Catalog container. */
+/**
+ * Grid ⇄ list toggle — persisted by the Catalog container.
+ *
+ * `value` is `null` until the live view is known (the layout is decided by CSS
+ * before paint), so neither half pretends to be selected on the server.
+ */
 export function ViewModeToggle({
   value,
   onChange,
 }: {
-  value: ViewMode;
+  value: ViewMode | null;
   onChange: (mode: ViewMode) => void;
 }) {
   const { t } = useI18n();

@@ -24,8 +24,7 @@ import { CarLoader } from './CarLoader';
 import { EndOfFeed } from './EndOfFeed';
 import { useDelayedBusy } from '@/lib/useDelayedBusy';
 import { useI18n } from '@/lib/i18n';
-
-const VIEW_KEY = 'alisales-view';
+import { readCatalogView, writeCatalogView } from '@/lib/catalog-view';
 
 /** Handles a category page's own filter bar needs from the catalog shell. */
 export interface CatalogContext {
@@ -119,26 +118,17 @@ export function Catalog({
   // Category filters are a right-hand column from `lg`, exactly like home.
   // Only one surface is mounted at a time so focus handling never doubles up.
   const [wide, setWide] = useState(false);
-  // Lists read better than a grid on a phone, and every chip/filter row stays
-  // aligned with the cards; the toggle still lets a buyer switch to the grid.
-  // A phone reads best as a list, but a wide screen shows half-empty 1100px
-  // rows; from `md` up the grid is the default. A stored choice always wins.
-  const [view, setView] = useState<ViewMode>('row');
+  // The results layout is CSS (compact rows on a phone, tiles from `md`), so
+  // the prerendered HTML already carries the correct default — there is no
+  // mount effect that could swap it. This state only tells the toggle which
+  // half is live: `null` on the server, resolved on mount from the attribute
+  // the head bootstrap script wrote before the first paint.
+  const [view, setView] = useState<ViewMode | null>(null);
   const [isPending, startTransition] = useTransition();
   const showPending = useDelayedBusy(isPending);
 
   useEffect(() => {
-    let stored: string | null = null;
-    try {
-      stored = localStorage.getItem(VIEW_KEY);
-    } catch {
-      // private mode — the responsive default applies
-    }
-    if (stored === 'grid' || stored === 'row') {
-      setView(stored);
-      return;
-    }
-    if (window.matchMedia('(min-width: 768px)').matches) setView('grid');
+    setView(readCatalogView());
   }, []);
 
   useEffect(() => {
@@ -150,12 +140,10 @@ export function Catalog({
   }, []);
 
   const changeView = (mode: ViewMode) => {
+    // Writing the attribute flips the CSS immediately; the stored value keeps
+    // the next page load on the same view from the first frame.
+    writeCatalogView(mode);
     setView(mode);
-    try {
-      localStorage.setItem(VIEW_KEY, mode);
-    } catch {
-      // private mode — session-only view
-    }
   };
 
   /** Commit filters/sort/kind to the URL (empty values omitted). */
@@ -320,7 +308,7 @@ export function Catalog({
         )}
 
         <div className="min-w-0 flex-1 space-y-4">
-          <ListingGrid listings={sortedListings} view={view} />
+          <ListingGrid listings={sortedListings} />
           <EndOfFeed count={sortedListings.length} />
         </div>
       </div>
