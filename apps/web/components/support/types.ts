@@ -28,6 +28,8 @@ export interface TicketSummary {
   status: TicketStatus;
   preview: string;
   messageCount?: number;
+  /** A support reply this account has not opened yet. */
+  unread?: boolean;
   createdAt: string;
   updatedAt: string;
 }

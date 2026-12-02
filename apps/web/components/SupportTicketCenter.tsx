@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { Icon } from './Icon';
-import { ThreadSkeleton, TicketThread } from './support/TicketThread';
+import { ThreadLoading, TicketThread } from './support/TicketThread';
 import { NewTicketDialog, type NewTicketTopic } from './support/NewTicketDialog';
 import { relativeAge, statusLabel, STATUS_PILL, toTicketStatus } from './support/status';
 import type {
@@ -296,12 +296,17 @@ export function SupportTicketCenter() {
               <li key={ticket.id}>
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    setTickets((current) =>
+                      current.map((row) =>
+                        row.id === ticket.id ? { ...row, unread: false } : row,
+                      ),
+                    );
                     void openThread(
                       ticket,
                       !window.matchMedia('(min-width: 1024px)').matches,
-                    )
-                  }
+                    );
+                  }}
                   aria-current={active ? 'true' : undefined}
                   className={`flex w-full flex-col gap-1 px-3 py-3 text-start transition ${
                     active ? 'bg-[#111144]/[0.05] dark:bg-white/[0.06]' : 'hover:bg-page'
@@ -311,6 +316,12 @@ export function SupportTicketCenter() {
                     <span className="min-w-0 flex-1 truncate text-[13px] font-extrabold text-ink">
                       {ticket.subject}
                     </span>
+                    {ticket.unread && (
+                      <span
+                        aria-label={t('پاسخ تازه', 'New reply')}
+                        className="h-2 w-2 shrink-0 rounded-full bg-[#F98513]"
+                      />
+                    )}
                     <span className="shrink-0 text-[10px] tabular-nums text-faint">
                       {relativeAge(ticket.updatedAt, lang)}
                     </span>
@@ -387,9 +398,7 @@ export function SupportTicketCenter() {
           composerNote={composerNote}
         />
       ) : loading ? (
-        <div className="min-h-0 flex-1 bg-page/60 px-3 py-4 sm:px-4">
-          <ThreadSkeleton />
-        </div>
+        <ThreadLoading />
       ) : (
         <div className="flex h-full flex-col items-center justify-center px-6 py-14 text-center">
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-line bg-page text-[#111144] dark:text-[#9BACD8]">

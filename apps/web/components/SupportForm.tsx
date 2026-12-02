@@ -1,12 +1,11 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { CarLoader } from './CarLoader';
 import { CustomSelect } from './CustomSelect';
+import { TicketHistoryDialog } from './support/TicketHistoryDialog';
 import { useDelayedBusy } from '@/lib/useDelayedBusy';
-import { pushLocalNotification } from '@/lib/local-notifications';
 
 type Kind = 'brand' | 'ticket';
 export type SupportTopic = 'technical' | 'advertising' | 'suggestion' | 'report';
@@ -80,17 +79,6 @@ export function SupportForm({
       rememberCode(data.code);
       setResult({ code: data.code, reply: data.reply ?? null });
       setStatus('done');
-      if (data.reply) {
-        pushLocalNotification({
-          kind: 'ticket_reply',
-          title: t('پاسخ جدید به تیکت پشتیبانی', 'New support ticket reply'),
-          body: t(
-            `کد پیگیری ${data.code} — پاسخ تیم پشتیبانی آماده است.`,
-            `Tracking code ${data.code} — the support team replied.`,
-          ),
-          href: '/support',
-        });
-      }
       window.dispatchEvent(new CustomEvent('alisales:ticket-created'));
       formEl.reset();
     } catch {
@@ -151,11 +139,9 @@ export function SupportForm({
           )}
         </div>
         {kind === 'ticket' && (
-          // The threaded inbox is the only conversation view; this page no
-          // longer reads the legacy single-reply columns.
-          <Link href="/support#ticket" className="btn-ghost px-3.5 py-2 text-xs font-bold sm:text-sm">
-            {t('مشاهده تیکت‌ها و گفتگو', 'View my tickets & conversations')}
-          </Link>
+          // The history opens the same read-only thread the inbox renders; this
+          // page never re-reads the legacy first-message/reply columns.
+          <TicketHistoryDialog />
         )}
       </div>
 

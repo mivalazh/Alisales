@@ -12,20 +12,29 @@ export function ThreadSkeleton() {
   return (
     <div aria-busy="true">
       <ul className="space-y-2.5" aria-hidden>
-        {[
-          { side: 'justify-start', width: '78%', height: 84 },
-          { side: 'justify-end', width: '66%', height: 104 },
-          { side: 'justify-start', width: '72%', height: 76 },
-        ].map((shape) => (
-          <li key={shape.width} className={`flex ${shape.side}`}>
-            <div
-              className="animate-pulse rounded-2xl bg-[#111144]/[0.06] dark:bg-white/10"
-              style={{ width: shape.width, height: shape.height }}
-            />
-          </li>
-        ))}
+        <li className="flex justify-start">
+          <div className="h-21 w-4/5 animate-pulse rounded-2xl bg-[#111144]/[0.06] dark:bg-white/10" />
+        </li>
+        <li className="flex justify-end">
+          <div className="h-26 w-4/5 animate-pulse rounded-2xl bg-[#111144]/[0.06] dark:bg-white/10" />
+        </li>
+        <li className="flex justify-start">
+          <div className="h-19 w-3/4 animate-pulse rounded-2xl bg-[#111144]/[0.06] dark:bg-white/10" />
+        </li>
       </ul>
       <p className="sr-only">{t('در حال بارگذاری گفتگو…', 'Loading the conversation…')}</p>
+    </div>
+  );
+}
+
+/**
+ * The loading conversation as a whole pane — the skeleton in the padded scroll
+ * area a thread renders in — for surfaces that have no thread header yet.
+ */
+export function ThreadLoading() {
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto bg-page/60 px-3 py-4 sm:px-4">
+      <ThreadSkeleton />
     </div>
   );
 }
