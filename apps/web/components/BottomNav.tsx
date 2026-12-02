@@ -39,10 +39,13 @@ export function BottomNav() {
   }
 
   return (
+    // `--nav-safe` is also part of `--shell-nav`, which is what a bar docked on
+    // top of this nav offsets by: the padding and that offset share one number,
+    // so no seam can open between the two.
     <nav
       aria-label={t('ناوبری اصلی', 'Main navigation')}
       className="app-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/80 backdrop-blur-2xl backdrop-saturate-150 sm:hidden"
-      style={{ paddingBottom: 'max(14px, env(safe-area-inset-bottom))' }}
+      style={{ paddingBottom: 'var(--nav-safe)' }}
     >
       <ul dir="ltr" className="mx-auto flex h-14 w-full max-w-lg items-stretch pt-1">
         {NAV_ITEMS.map((item) => {

@@ -56,7 +56,7 @@ export function SegmentedControl({
         const buttons = root.current?.querySelectorAll<HTMLElement>('[role="radio"]');
         buttons?.[target]?.focus();
       }}
-      className={`flex items-stretch rounded-xl bg-[#E9E4DC] p-1 dark:bg-white/10 ${
+      className={`flex items-stretch rounded-xl bg-[#E9E4DC] p-1 dark:bg-sunken ${
         invalid ? 'ring-2 ring-red-500' : ''
       } ${className}`.trim()}
     >
@@ -74,7 +74,7 @@ export function SegmentedControl({
               size === 'sm' ? 'px-2 text-[13px]' : 'px-3 text-sm'
             } ${
               selected
-                ? 'bg-white font-semibold text-[#111144] shadow-sm dark:bg-[#111144] dark:text-white'
+                ? 'bg-white font-semibold text-[#111144] shadow-sm dark:bg-line-strong dark:text-ink'
                 : 'text-muted hover:text-ink'
             }`}
           >

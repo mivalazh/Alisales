@@ -408,6 +408,25 @@ html.dark {
 }
 
 /*
+ * The phone tab bar's own footprint: its 3.5rem item row (which already
+ * contains the 0.25rem top padding — `h-14` is a border-box height), the
+ * safe-area band it pads with (never under 14px) and its 1px top border. The
+ * nav pads with `--nav-safe` and every bar docked directly on top of it
+ * offsets by `--shell-nav`, so the two share one measurement and no seam can
+ * open between them. Zero from 640px, where the tab bar is gone.
+ */
+:root {
+  --nav-safe: max(14px, env(safe-area-inset-bottom));
+  --shell-nav: calc(3.5rem + var(--nav-safe) + 1px);
+}
+
+@media (min-width: 640px) {
+  :root {
+    --shell-nav: 0px;
+  }
+}
+
+/*
  * A page that owns the viewport below the header renders [data-chat-thread].
  * The phone tab bar hides itself there, so the shell stops reserving its
  * height and the page can reach the home indicator.

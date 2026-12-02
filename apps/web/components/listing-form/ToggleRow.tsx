@@ -27,7 +27,7 @@ export function ToggleRow({
 
   return (
     <div
-      className={`flex items-center justify-between gap-4 rounded-xl border border-[#111144]/10 bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(17,17,68,0.03)] dark:border-white/10 dark:bg-white/[0.04] ${className}`.trim()}
+      className={`flex items-center justify-between gap-4 rounded-xl border border-[#111144]/10 bg-card px-4 py-3.5 shadow-[0_1px_2px_rgba(17,17,68,0.03)] dark:border-line-strong ${className}`.trim()}
     >
       <div className="min-w-0 flex-1">
         <label
@@ -50,7 +50,7 @@ export function ToggleRow({
         className={`switch-hit relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-focus-ring)] ${
           checked
             ? 'border-transparent bg-[#111144] dark:bg-[#F98513]'
-            : 'border-line bg-sunken dark:bg-white/20'
+            : 'border-line bg-sunken dark:border-line-strong dark:bg-line-strong'
         }`}
       >
         <span

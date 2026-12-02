@@ -231,7 +231,7 @@ const SPEC_TITLE: Record<VehicleCategory, string> = {
 
 
 /**
- * «اعتبار باقی‌مانده» tray, revealed inline when an insurance toggle is on.
+ * «باقی‌مانده بیمه» tray, revealed under the insurance toggles when one is on.
  *
  * An elevated white card with a live value pill and two rows of six month
  * buttons, so the remaining months are a deliberate choice instead of loose
@@ -251,12 +251,10 @@ function MonthChips({
     <div
       role="group"
       aria-label={label}
-      className="rounded-2xl border border-[#111144]/10 border-r-[3px] border-r-[#111144] bg-white p-3.5 shadow-sm dark:border-white/10 dark:border-r-[#F98513] dark:bg-white/[0.05]"
+      className="rounded-2xl border border-[#111144]/10 border-r-[3px] border-r-ink bg-card p-3.5 shadow-sm dark:border-line-strong dark:border-r-[#F98513]"
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] font-bold text-muted">
-          {t('اعتبار باقی‌مانده', 'Remaining validity')}
-        </p>
+        <p className="text-[11px] font-bold text-muted">{label}</p>
         <span
           className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold tabular-nums ${
             value
@@ -1571,57 +1569,58 @@ export function ListingForm() {
                 'Insurance, paint, chassis & inspection',
               )}
             >
+              {/* The two insurance cards share the row; the tray each one
+                  reveals spans the whole row beneath them, so an open tray
+                  leaves no empty half-column beside it and its 6-per-row
+                  month grid keeps the full width of the section. */}
               <div className="col-span-full grid gap-3 sm:grid-cols-2">
-                <div>
-                  <ToggleRow
-                    label={t('بیمه شخص ثالث', 'Third-party insurance')}
-                    checked={draft.thirdPartyInsurance === 'yes'}
-                    onChange={(next) => set('thirdPartyInsurance', next ? 'yes' : 'no')}
-                  />
-                  <div
-                    className={`grid transition-all duration-200 ${
-                      draft.thirdPartyInsurance === 'yes'
-                        ? 'mt-2 grid-rows-[1fr] opacity-100'
-                        : 'grid-rows-[0fr] opacity-0'
-                    }`}
-                  >
-                    <div className="overflow-hidden">
-                      {draft.thirdPartyInsurance === 'yes' && (
-                        <MonthChips
-                          label={t(
-                            'باقی‌مانده بیمه شخص ثالث',
-                            'Third-party insurance remaining',
-                          )}
-                          value={draft.thirdPartyMonths}
-                          onChange={(next) => set('thirdPartyMonths', next)}
-                        />
-                      )}
-                    </div>
+                <ToggleRow
+                  label={t('بیمه شخص ثالث', 'Third-party insurance')}
+                  checked={draft.thirdPartyInsurance === 'yes'}
+                  onChange={(next) => set('thirdPartyInsurance', next ? 'yes' : 'no')}
+                />
+                <ToggleRow
+                  label={t('بیمه بدنه', 'Body insurance')}
+                  checked={draft.bodyInsurance === 'yes'}
+                  onChange={(next) => set('bodyInsurance', next ? 'yes' : 'no')}
+                />
+
+                <div
+                  className={`col-span-full grid transition-all duration-200 ${
+                    draft.thirdPartyInsurance === 'yes'
+                      ? 'mt-2 grid-rows-[1fr] opacity-100'
+                      : 'grid-rows-[0fr] opacity-0'
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    {draft.thirdPartyInsurance === 'yes' && (
+                      <MonthChips
+                        label={t(
+                          'باقی‌مانده بیمه شخص ثالث',
+                          'Third-party insurance remaining',
+                        )}
+                        value={draft.thirdPartyMonths}
+                        onChange={(next) => set('thirdPartyMonths', next)}
+                      />
+                    )}
                   </div>
                 </div>
 
-                <div>
-                  <ToggleRow
-                    label={t('بیمه بدنه', 'Body insurance')}
-                    checked={draft.bodyInsurance === 'yes'}
-                    onChange={(next) => set('bodyInsurance', next ? 'yes' : 'no')}
-                  />
-                  <div
-                    className={`grid transition-all duration-200 ${
-                      draft.bodyInsurance === 'yes'
-                        ? 'mt-2 grid-rows-[1fr] opacity-100'
-                        : 'grid-rows-[0fr] opacity-0'
-                    }`}
-                  >
-                    <div className="overflow-hidden">
-                      {draft.bodyInsurance === 'yes' && (
-                        <MonthChips
-                          label={t('باقی‌مانده بیمه بدنه', 'Body insurance remaining')}
-                          value={draft.bodyMonths}
-                          onChange={(next) => set('bodyMonths', next)}
-                        />
-                      )}
-                    </div>
+                <div
+                  className={`col-span-full grid transition-all duration-200 ${
+                    draft.bodyInsurance === 'yes'
+                      ? 'mt-2 grid-rows-[1fr] opacity-100'
+                      : 'grid-rows-[0fr] opacity-0'
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    {draft.bodyInsurance === 'yes' && (
+                      <MonthChips
+                        label={t('باقی‌مانده بیمه بدنه', 'Body insurance remaining')}
+                        value={draft.bodyMonths}
+                        onChange={(next) => set('bodyMonths', next)}
+                      />
+                    )}
                   </div>
                 </div>
               </div>
