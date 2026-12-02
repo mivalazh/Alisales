@@ -6,6 +6,7 @@ import { listFavoriteRows, listingById } from '@/lib/data/s2-store';
 import { searchListings } from '@/lib/data/listings';
 import { followedSellerIds } from '@/lib/data/social-store';
 import { listInspections } from '@/lib/data/platform-store';
+import { listSupportReplyEvents, supportEventItemId } from '@/lib/data/support-events';
 import {
   listListingEvents,
   markNotificationItemRead,
@@ -14,7 +15,7 @@ import {
 } from '@/lib/data/notification-store';
 import { dataUnavailableResponse } from '@/lib/http/data-unavailable';
 
-type NotificationKind = 'saved_sold' | 'price_drop' | 'followed' | 'inspection';
+type NotificationKind = 'saved_sold' | 'price_drop' | 'followed' | 'inspection' | 'ticket_reply';
 
 interface NotificationItem {
   id: string;
@@ -153,6 +154,22 @@ async function handleGet(): Promise<NextResponse> {
       ),
       href: '/inspection',
       createdAt: booking.createdAt,
+    });
+  }
+
+  // Support replies are stored events: they arrive here even if the seller
+  // never opens `/support`, and their read state is the same `read_items` list.
+  const supportEvents = await listSupportReplyEvents(session.sub);
+  for (const event of supportEvents) {
+    items.push({
+      id: supportEventItemId(event.id),
+      kind: 'ticket_reply',
+      title: t('پاسخ تازه از پشتیبانی', 'New reply from support'),
+      body: event.preview
+        ? t(`${event.subject} — ${event.preview}`, `${event.subject} — ${event.preview}`)
+        : event.subject,
+      href: '/support#ticket',
+      createdAt: event.createdAt,
     });
   }
 

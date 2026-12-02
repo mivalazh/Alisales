@@ -90,6 +90,8 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
 
   const { queues, rate, settings } = data;
   const pendingStories = data.storySubmissions.filter((story) => story.status === 'pending').length;
+  // Tickets waiting on support: the seller has written and nobody answered yet.
+  const pendingTickets = data.tickets.filter((ticket) => ticket.status === 'pending').length;
   const openInspections = data.inspections.filter((booking) => booking.status !== 'done').length;
 
   const listings = useMemo(() => {
@@ -126,6 +128,11 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
               }`}
             >
               {item.label}
+              {item.key === 'inbox' && pendingTickets > 0 && (
+                <span className="ms-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F98513] px-1 text-[10px] font-extrabold tabular-nums text-[#111144]">
+                  {pendingTickets}
+                </span>
+              )}
             </button>
           );
         })}

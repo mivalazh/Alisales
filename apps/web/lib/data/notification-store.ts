@@ -190,23 +190,23 @@ export async function notificationReadState(
 }
 
 /**
- * Mark ONE bell item as read for this account.
+ * Mark bell items as read for this account.
  *
- * The id is appended to the account's `read_items` array, so the header badge
- * drops by exactly one and every device agrees after the next read. A missing
- * column (migration 0020 not applied yet) is logged and the click still keeps
- * its optimistic state instead of failing in the reader's face.
+ * Ids are appended to the account's `read_items` array, so the header badge
+ * drops by exactly the items opened and every device agrees after the next
+ * read. A missing column (migration 0020 not applied yet) is logged and the
+ * caller keeps its optimistic state instead of failing in the reader's face.
  */
-export async function markNotificationItemRead(
+export async function markNotificationItemsRead(
   userId: string,
-  itemId: string,
+  itemIds: readonly string[],
 ): Promise<string[]> {
-  const id = itemId.trim();
-  if (!id) return [];
+  const ids = itemIds.map((id) => id.trim()).filter(Boolean);
+  if (ids.length === 0) return [];
   const sb = admin();
   if (!sb) {
     const data = read();
-    const merged = Array.from(new Set([...(data.readItems[userId] ?? []), id])).slice(-200);
+    const merged = Array.from(new Set([...(data.readItems[userId] ?? []), ...ids])).slice(-200);
     data.readItems[userId] = merged;
     write(data);
     return merged;
@@ -221,7 +221,7 @@ export async function markNotificationItemRead(
     const existing = normalizeReadIds(
       (data as { read_items?: unknown } | null)?.read_items,
     );
-    const merged = Array.from(new Set([...existing, id])).slice(-200);
+    const merged = Array.from(new Set([...existing, ...ids])).slice(-200);
     const { error: writeError } = await sb
       .from('notification_reads')
       .upsert({ user_id: userId, read_items: merged }, { onConflict: 'user_id' });
@@ -229,8 +229,15 @@ export async function markNotificationItemRead(
     return merged;
   } catch (error) {
     console.warn('[alisales] per-item notification read unavailable:', error);
-    return [id];
+    return ids;
   }
+}
+
+export async function markNotificationItemRead(
+  userId: string,
+  itemId: string,
+): Promise<string[]> {
+  return markNotificationItemsRead(userId, [itemId]);
 }
 
 /** Server-side "mark all as read" timestamp for one account. */

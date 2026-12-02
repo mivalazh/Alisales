@@ -2,11 +2,18 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth/session';
 import { adminSession } from '@/lib/admin/guard';
 import {
+  markNotificationItemsRead,
+  notificationReadState,
+} from '@/lib/data/notification-store';
+import { listSupportReplyEvents, supportEventItemId } from '@/lib/data/support-events';
+import {
+  claimSupportRequest,
   createSupportRequest,
   findSupportByCode,
   findSupportById,
   listSupportMessages,
   listUserTickets,
+  ticketBelongsTo,
   type SupportRequest,
   type SupportTopic,
 } from '@/lib/support-store';
@@ -18,7 +25,7 @@ function text(value: unknown, max: number): string {
 }
 
 /** Inbox row: envelope + the newest message, so the list never needs the thread. */
-async function inboxRow(ticket: SupportRequest) {
+async function inboxRow(ticket: SupportRequest, unread: boolean) {
   const messages = await listSupportMessages(ticket.id);
   const last = messages[messages.length - 1] ?? null;
   return {
@@ -29,6 +36,8 @@ async function inboxRow(ticket: SupportRequest) {
     status: ticket.status,
     preview: (last?.body ?? ticket.message).slice(0, 140),
     messageCount: messages.length,
+    /** A stored support reply this account has not opened yet. */
+    unread,
     createdAt: ticket.createdAt,
     updatedAt: last?.createdAt ?? ticket.updatedAt,
   };
@@ -51,9 +60,26 @@ export async function GET(request: Request): Promise<NextResponse> {
     const ticket = await findSupportById(ticketId);
     if (!ticket) return NextResponse.json({ error: 'تیکت پیدا نشد.' }, { status: 404 });
     const staff = await adminSession();
-    const owner = Boolean(session && ticket.userId === session.sub);
+    // The ticket's account, or the seller whose phone the ownerless ticket was
+    // written against — the same rule the inbox list uses to show it.
+    const owner = Boolean(
+      session && ticketBelongsTo(ticket, session.sub, session.phone),
+    );
     if (!owner && !staff) {
       return NextResponse.json({ error: 'این تیکت متعلق به حساب شما نیست.' }, { status: 403 });
+    }
+    // First open claims an ownerless ticket, so later reads need no contact.
+    if (owner && session && !ticket.userId) {
+      await claimSupportRequest(ticket.id, session.sub);
+    }
+    // Reading the thread clears exactly this ticket's reply events, on every
+    // device, so the bell and the inbox dot drop together.
+    if (owner && session) {
+      const events = await listSupportReplyEvents(session.sub);
+      const ids = events
+        .filter((event) => event.ticketId === ticket.id)
+        .map((event) => supportEventItemId(event.id));
+      if (ids.length > 0) await markNotificationItemsRead(session.sub, ids);
     }
     return NextResponse.json({
       ticket: {
@@ -92,9 +118,26 @@ export async function GET(request: Request): Promise<NextResponse> {
     return NextResponse.json({ authed: false, tickets: [] });
   }
   const tickets = await listUserTickets(session.sub, session.phone);
+  // An unread dot is a reply event whose id is not in this account's read list.
+  // If the read state cannot be read, no dot is invented.
+  const [readState, supportEvents] = await Promise.all([
+    notificationReadState(session.sub).catch(() => null),
+    listSupportReplyEvents(session.sub),
+  ]);
+  const unread = new Set(
+    supportEvents
+      .filter(
+        (event) =>
+          readState === null ||
+          !readState.readIds.includes(supportEventItemId(event.id)),
+      )
+      .map((event) => event.ticketId),
+  );
   return NextResponse.json({
     authed: true,
-    tickets: await Promise.all(tickets.slice(0, 40).map(inboxRow)),
+    tickets: await Promise.all(
+      tickets.slice(0, 40).map((ticket) => inboxRow(ticket, unread.has(ticket.id))),
+    ),
   });
 }
 

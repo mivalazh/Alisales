@@ -1,5 +1,6 @@
 import { readJson, writeJson } from './storage/demo-store';
 import { admin } from './data/s2-store';
+import { recordSupportReplyEvent } from './data/support-events';
 
 /**
  * Support ticketing — a real thread per ticket.
@@ -186,18 +187,59 @@ export async function listSupportRequests(): Promise<SupportRequest[]> {
   }
 }
 
+/**
+ * Whether this account may read and answer a ticket.
+ *
+ * A ticket written before ownership existed has `userId: null` and is tracked
+ * by its contact; the account holding that phone is its seller. Every read and
+ * write path uses this one rule, so the inbox list and the thread agree.
+ */
+export function ticketBelongsTo(
+  ticket: Pick<SupportRequest, 'userId' | 'contact'>,
+  userId: string,
+  contact?: string,
+): boolean {
+  if (ticket.userId) return ticket.userId === userId;
+  const phone = contact?.trim();
+  return Boolean(phone) && ticket.contact === phone;
+}
+
 /** One account's tickets. Old rows (no owner) fall back to their contact. */
 export async function listUserTickets(
   userId: string,
   contact?: string,
 ): Promise<SupportRequest[]> {
   const all = await listSupportRequests();
-  const phone = contact?.trim();
-  return all.filter(
-    (ticket) =>
-      ticket.userId === userId ||
-      (ticket.userId === null && Boolean(phone) && ticket.contact === phone),
-  );
+  return all.filter((ticket) => ticketBelongsTo(ticket, userId, contact));
+}
+
+/**
+ * Give an ownerless ticket its account on first open.
+ *
+ * Ownership is written only where it is still empty, so a real owner is never
+ * overwritten, and a failed claim must not block the seller: matching on the
+ * ticket's contact keeps working on its own.
+ */
+export async function claimSupportRequest(
+  ticketId: string,
+  userId: string,
+): Promise<void> {
+  if (!ticketId || !userId) return;
+  const sb = admin();
+  if (!sb) {
+    const ticket = readFixtureTickets().find((row) => row.id === ticketId);
+    if (ticket && !ticket.userId) writeFixtureTicket({ ...ticket, userId });
+    return;
+  }
+  try {
+    await sb
+      .from('support_requests')
+      .update({ user_id: userId })
+      .eq('id', ticketId)
+      .is('user_id', null);
+  } catch (error) {
+    console.warn('[alisales] support ticket claim failed:', error);
+  }
 }
 
 export async function findSupportByCode(code: string): Promise<SupportRequest | null> {
@@ -420,17 +462,30 @@ export async function addSupportMessage(
   if (!statusAfter) return message;
 
   const now = new Date().toISOString();
+  const ticket = await findSupportById(ticketId);
   const sb = admin();
   if (!sb) {
-    const ticket = readFixtureTickets().find((row) => row.id === ticketId);
     if (ticket) writeFixtureTicket({ ...ticket, status: statusAfter, updatedAt: now });
-    return message;
+  } else {
+    await sb
+      .from('support_requests')
+      .update({ status: statusAfter, updated_at: now })
+      .eq('id', ticketId);
   }
 
-  await sb
-    .from('support_requests')
-    .update({ status: statusAfter, updated_at: now })
-    .eq('id', ticketId);
+  // A reply the seller has not read yet becomes a stored event, so the header
+  // bell and the inbox dot can show it without reopening `/support`. Guest
+  // tickets have no account to notify.
+  if (input.role === 'admin' && ticket?.userId) {
+    await recordSupportReplyEvent({
+      ticketId: ticket.id,
+      userId: ticket.userId,
+      code: ticket.code,
+      subject: ticket.subject,
+      preview: message.body,
+      createdAt: message.createdAt,
+    });
+  }
   return message;
 }
 

@@ -3,8 +3,10 @@ import { getSession } from '@/lib/auth/session';
 import { adminSession } from '@/lib/admin/guard';
 import {
   addSupportMessage,
+  claimSupportRequest,
   findSupportById,
   listSupportMessages,
+  ticketBelongsTo,
 } from '@/lib/support-store';
 
 /**
@@ -27,8 +29,14 @@ export async function POST(
   const ticket = await findSupportById(id);
   if (!ticket) return NextResponse.json({ error: 'تیکت پیدا نشد.' }, { status: 404 });
   const staff = await adminSession();
-  if (ticket.userId !== session.sub && !staff) {
+  // The same ownership rule as the thread read: an ownerless ticket belongs to
+  // the account its contact belongs to, and is claimed by that account here.
+  const owner = ticketBelongsTo(ticket, session.sub, session.phone);
+  if (!owner && !staff) {
     return NextResponse.json({ error: 'این تیکت متعلق به حساب شما نیست.' }, { status: 403 });
+  }
+  if (owner && !ticket.userId) {
+    await claimSupportRequest(ticket.id, session.sub);
   }
 
   let raw: unknown;

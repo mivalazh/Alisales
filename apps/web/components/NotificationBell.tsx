@@ -7,24 +7,15 @@ import { useDelayedBusy } from '@/lib/useDelayedBusy';
 import { useModalFocus } from '@/lib/useModalFocus';
 import { CarLoader } from './CarLoader';
 import { Icon, type IconName } from './Icon';
-import {
-  LOCAL_NOTIFICATIONS_EVENT,
-  readLocalNotifications,
-  type LocalNotification,
-} from '@/lib/local-notifications';
 
 interface ServerNotification {
   id: string;
-  kind: 'saved_sold' | 'price_drop' | 'followed' | 'inspection';
+  kind: 'saved_sold' | 'price_drop' | 'followed' | 'inspection' | 'ticket_reply';
   title: string;
   body: string;
   href: string;
   createdAt: string;
 }
-
-type Item = ServerNotification | LocalNotification;
-
-const READ_KEY = 'alisales-notifications-read-at';
 
 const ICON_FOR: Record<string, IconName> = {
   saved_sold: 'bookmarkFilled',
@@ -33,17 +24,6 @@ const ICON_FOR: Record<string, IconName> = {
   ticket_reply: 'message',
   price_drop: 'tag',
 };
-
-const SERVER_KINDS = new Set<ServerNotification['kind']>([
-  'saved_sold',
-  'price_drop',
-  'followed',
-  'inspection',
-]);
-
-function isServerItem(item: Item): item is ServerNotification {
-  return SERVER_KINDS.has(item.kind as ServerNotification['kind']);
-}
 
 function timeValue(iso: string): number {
   const time = Date.parse(iso);
@@ -68,9 +48,7 @@ export function NotificationBell({ authed }: { authed: boolean }) {
   const [serverItems, setServerItems] = useState<ServerNotification[]>([]);
   // A failed inbox read is not "you are all caught up"; it gets its own row.
   const [syncError, setSyncError] = useState(false);
-  const [localItems, setLocalItems] = useState<LocalNotification[]>([]);
   const [loading, setLoading] = useState(false);
-  const [localReadAt, setLocalReadAt] = useState<string | null>(null);
   const [serverReadAt, setServerReadAt] = useState<string | null>(null);
   // Ids opened one by one — the account-wide marker still covers «mark all».
   const [readIds, setReadIds] = useState<string[]>([]);
@@ -84,18 +62,6 @@ export function NotificationBell({ authed }: { authed: boolean }) {
   // carries its own invisible click-catcher instead of relying on clicks that
   // an inert background would swallow.
   useModalFocus({ active: open, containerRef: panel, onClose: () => setOpen(false) });
-
-  useEffect(() => {
-    try {
-      setLocalReadAt(window.localStorage.getItem(READ_KEY));
-    } catch {
-      // private mode
-    }
-    const syncLocal = () => setLocalItems(readLocalNotifications());
-    syncLocal();
-    window.addEventListener(LOCAL_NOTIFICATIONS_EVENT, syncLocal);
-    return () => window.removeEventListener(LOCAL_NOTIFICATIONS_EVENT, syncLocal);
-  }, []);
 
   /**
    * One inbox fetch, guarded so a slower earlier response can never overwrite a
@@ -172,14 +138,12 @@ export function NotificationBell({ authed }: { authed: boolean }) {
     return () => document.removeEventListener('mousedown', onPointer);
   }, [open]);
 
-  const items = [...localItems, ...serverItems]
+  const items = [...serverItems]
     .sort((a, b) => timeValue(b.createdAt) - timeValue(a.createdAt))
-    .slice(0, 12) as Item[];
-  const isUnread = (item: Item): boolean =>
-    isServerItem(item)
-      ? !readIds.includes(item.id) &&
-        (!serverReadAt || timeValue(item.createdAt) > timeValue(serverReadAt))
-      : !localReadAt || timeValue(item.createdAt) > timeValue(localReadAt);
+    .slice(0, 12);
+  const isUnread = (item: ServerNotification): boolean =>
+    !readIds.includes(item.id) &&
+    (!serverReadAt || timeValue(item.createdAt) > timeValue(serverReadAt));
   const unread = items.filter(isUnread).length;
 
   /**
@@ -189,8 +153,8 @@ export function NotificationBell({ authed }: { authed: boolean }) {
    * then the server stores it so routes and reloads agree. A failed write is
    * retried by the next inbox read instead of showing an error mid-navigation.
    */
-  function markItemRead(item: Item): void {
-    if (!isServerItem(item) || !isUnread(item)) return;
+  function markItemRead(item: ServerNotification): void {
+    if (!isUnread(item)) return;
     setReadIds((current) =>
       current.includes(item.id) ? current : [...current, item.id],
     );
@@ -209,14 +173,7 @@ export function NotificationBell({ authed }: { authed: boolean }) {
   }
 
   function markAllRead(): void {
-    const now = new Date().toISOString();
-    setLocalReadAt(now);
-    setServerReadAt(now);
-    try {
-      window.localStorage.setItem(READ_KEY, now);
-    } catch {
-      // session-only clear
-    }
+    setServerReadAt(new Date().toISOString());
     if (!authed) return;
     fetch('/api/notifications', { method: 'POST', cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))

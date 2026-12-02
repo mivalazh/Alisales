@@ -118,7 +118,7 @@ export default async function MonitoringPage() {
         </div>
         <Link
           href="/admin"
-          className="inline-flex min-h-10 items-center gap-1.5 text-sm font-bold text-muted transition hover:text-ink"
+          className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-bold text-muted transition hover:text-ink"
         >
           <Icon name="arrowLeft" size={16} />
           پنل مدیریت
@@ -153,7 +153,7 @@ export default async function MonitoringPage() {
       <section className="space-y-3">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-sm font-extrabold">شاخص‌های وب حیاتی (p75)</h2>
-          <span className="text-[11px] text-faint">درصد 75 کاربران سریع‌تر از این مقدار</span>
+          <span className="text-[11px] text-faint">75 درصد کاربران سریع‌تر از این مقدار</span>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <MetricCard vital={vitalBy.get('LCP')} />

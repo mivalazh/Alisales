@@ -268,7 +268,9 @@ export function SupportTicketCenter() {
   );
 
   const listPane = (
-    <div className="flex min-h-0 flex-col border-line lg:border-e">
+    // `flex-1` fills the desktop column so its divider runs the full height, and
+    // the loading/empty list keeps the same frame as a populated one.
+    <div className="flex min-h-0 flex-1 flex-col border-line lg:border-e">
       <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2.5">
         <p className="text-xs font-extrabold text-muted">
           {t('تیکت‌های من', 'My tickets')}
@@ -385,7 +387,9 @@ export function SupportTicketCenter() {
         );
 
   const threadPane = (
-    <div className="min-h-0 flex-1 bg-card">
+    // A flex column, so `ThreadLoading`'s `flex-1` fills the pane instead of
+    // ending in a hard edge partway down.
+    <div className="flex min-h-0 flex-1 flex-col bg-card">
       {selected ? (
         <TicketThread
           subject={selected.subject}
