@@ -17,6 +17,7 @@ import { postingAgeEnglish } from '@/lib/i18n/dictionary';
 import { Icon } from './Icon';
 import { PriceText } from './PriceText';
 import { isPreSizedSource } from '@/lib/images';
+import { useKeyboardInset } from '@/lib/visual-viewport';
 
 export interface ThreadMessage {
   id: string;
@@ -128,6 +129,9 @@ export function ChatThread({
   const [otherReadAt, setOtherReadAt] = useState<string | null>(initialOtherReadAt);
   const [atBottom, setAtBottom] = useState(true);
   const [unread, setUnread] = useState(0);
+  // iOS opens the keyboard over the layout viewport instead of shrinking it,
+  // so the thread has to make room for it or the composer sits under the keys.
+  const keyboardInset = useKeyboardInset();
 
   const listRef = useRef<HTMLDivElement>(null);
   const lastTypingSent = useRef(0);
@@ -237,6 +241,14 @@ export function ChatThread({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages.length]);
 
+  // A keyboard that opens over the thread both shortens it and may leave the
+  // browser scrolled to reveal the input; bring the newest message back up.
+  useEffect(() => {
+    if (keyboardInset === 0) return;
+    window.scrollTo(0, 0);
+    scrollToBottom();
+  }, [keyboardInset, scrollToBottom]);
+
   /** Debounced «I am typing» beacon (throttled, never one request per key). */
   function announceTyping(value: string): void {
     setText(value);
@@ -312,7 +324,17 @@ export function ChatThread({
   const blocks = useMemo(() => buildBlocks(messages, lang), [messages, lang]);
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-var(--shell-top))] w-full max-w-2xl flex-col overflow-hidden overscroll-contain">
+    <div
+      data-chat-keyboard={keyboardInset || undefined}
+      // `100dvh` already tracks Chrome's keyboard and mobile browser chrome;
+      // the inset is what iOS adds on top of it (see useKeyboardInset).
+      style={
+        keyboardInset > 0
+          ? { height: `calc(100dvh - var(--shell-top) - ${keyboardInset}px)` }
+          : undefined
+      }
+      className="mx-auto flex h-[calc(100dvh-var(--shell-top))] w-full max-w-2xl flex-col overflow-hidden overscroll-contain"
+    >
       {/* Messenger header: back, peer identity, presence. Nothing else. */}
       <header className="flex shrink-0 items-center gap-2 border-b border-line bg-card/95 px-4 py-3 backdrop-blur">
         <Link
