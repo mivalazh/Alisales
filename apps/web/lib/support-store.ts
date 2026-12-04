@@ -1,6 +1,7 @@
 import { readJson, writeJson } from './storage/demo-store';
 import { admin } from './data/s2-store';
 import { recordSupportReplyEvent } from './data/support-events';
+import { notifySupportReply } from './push/send';
 
 /**
  * Support ticketing — a real thread per ticket.
@@ -485,6 +486,12 @@ export async function addSupportMessage(
       preview: message.body,
       createdAt: message.createdAt,
     });
+    // Same event, out-of-tab: the reply is already stored, so push is quiet.
+    await notifySupportReply({
+      recipientId: ticket.userId,
+      ticketId: ticket.id,
+      body: message.body,
+    }).catch(() => undefined);
   }
   return message;
 }

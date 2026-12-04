@@ -7,6 +7,7 @@ import { useDelayedBusy } from '@/lib/useDelayedBusy';
 import { useModalFocus } from '@/lib/useModalFocus';
 import { CarLoader } from './CarLoader';
 import { Icon, type IconName } from './Icon';
+import { PushToggle } from './PushToggle';
 
 interface ServerNotification {
   id: string;
@@ -305,6 +306,10 @@ export function NotificationBell({ authed }: { authed: boolean }) {
               </ul>
             )}
           </div>
+
+            {/* Push is the out-of-tab copy of the same events; it only appears
+                for a signed-in account in a browser that supports it. */}
+            {authed && <PushToggle />}
           </div>
         </>
       )}

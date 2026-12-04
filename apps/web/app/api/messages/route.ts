@@ -3,6 +3,7 @@ import { messagePostSchema, visitMessageBody, type VisitSlot } from '@alisales/s
 import { getSession } from '@/lib/auth/session';
 import { addMessage, conversationById, messagesForConversation } from '@/lib/data/s2-store';
 import { markRead, readAt, typingUsers } from '@/lib/data/chat-presence';
+import { notifyChatMessage } from '@/lib/push/send';
 import { rateLimit } from '@/lib/security/rate-limit';
 import { dataUnavailableResponse } from '@/lib/http/data-unavailable';
 
@@ -172,5 +173,12 @@ export async function POST(request: Request): Promise<NextResponse> {
     kind,
     visit,
   });
+
+  // The other participant gets the out-of-tab notification; the message is
+  // already stored, so a push failure must never turn into a send error.
+  const recipientId =
+    session.sub === conversation.buyerId ? conversation.sellerId : conversation.buyerId;
+  await notifyChatMessage({ recipientId, conversationId, body: text }).catch(() => undefined);
+
   return NextResponse.json({ ok: true, message });
 }
