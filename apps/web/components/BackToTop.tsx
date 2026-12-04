@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Icon } from './Icon';
 import { useI18n } from '@/lib/i18n';
 
@@ -17,9 +18,15 @@ const SCROLL_RATIO = 1;
 
 export function BackToTop() {
   const { t } = useI18n();
+  const pathname = usePathname();
   const [visible, setVisible] = useState(false);
 
+  // The publish flow carries its own sticky action bar; a floating
+  // scroll-to-top control overlaps its edge and duplicates nothing useful.
+  const hidden = pathname === '/new' || pathname?.startsWith('/edit/');
+
   useEffect(() => {
+    if (hidden) return;
     const update = () => {
       setVisible(window.scrollY > window.innerHeight * SCROLL_RATIO);
     };
@@ -30,7 +37,9 @@ export function BackToTop() {
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
     };
-  }, []);
+  }, [hidden]);
+
+  if (hidden) return null;
 
   return (
     <button

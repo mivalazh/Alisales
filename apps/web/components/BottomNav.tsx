@@ -30,9 +30,13 @@ export function BottomNav() {
 
   // Focused screens hide the bar: the inspection report is a reading view,
   // and an open chat needs its full height for the pinned composer. The chat
-  // list and the post-publish success state keep it.
+  // list and the post-publish success state keep it. The publish flow carries
+  // its own sticky action bar, so the raised post-ad FAB here would only
+  // overlap it.
   if (
     pathname?.includes('/inspection') ||
+    pathname === '/new' ||
+    pathname?.startsWith('/edit/') ||
     (pathname?.startsWith('/chats/') && pathname.split('/').length > 2)
   ) {
     return null;
