@@ -198,15 +198,29 @@ test.describe('listing, seller and chat on a phone', () => {
 
       const nav = page.locator('nav.app-bottom-nav');
       await expect(nav).toBeVisible();
-      const [dockBox, navBox] = await Promise.all([dock.boundingBox(), nav.boundingBox()]);
-      expect(dockBox).not.toBeNull();
-      expect(navBox).not.toBeNull();
 
-      // The dock sits directly on top of the tab bar: never behind it, and not
-      // floating a band of page above it either.
-      const gap = navBox!.y - (dockBox!.y + dockBox!.height);
-      expect(gap).toBeGreaterThanOrEqual(-1);
-      expect(gap).toBeLessThanOrEqual(8);
+      // --shell-nav is derived from --nav-safe, so the dock and the tab bar
+      // track one measurement. Sweep both safe-area bands the CSS allows
+      // (14px floor and a 34px notch) and assert the seam is closed each time.
+      for (const safeArea of [14, 34]) {
+        await page.evaluate((value) => {
+          document.documentElement.style.setProperty('--nav-safe', `${value}px`);
+        }, safeArea);
+        // Let the dock and nav reflow after the variable change.
+        await page.waitForTimeout(50);
+
+        const [dockBox, navBox] = await Promise.all([
+          dock.boundingBox(),
+          nav.boundingBox(),
+        ]);
+        expect(dockBox).not.toBeNull();
+        expect(navBox).not.toBeNull();
+
+        // The seam is closed: the dock's bottom edge meets the nav's top edge.
+        const gap = navBox!.y - (dockBox!.y + dockBox!.height);
+        expect(gap).toBeGreaterThanOrEqual(-1);
+        expect(gap).toBeLessThanOrEqual(1);
+      }
 
       // The back overlay is visible above the gallery and is what a tap hits.
       const back = page.locator('button[aria-label="بازگشت"]').first();
