@@ -6,7 +6,7 @@ import { CITY_LABELS, formatAmountLatin, irrToToman, postingAgeLabel } from '@al
 import { getSession } from '@/lib/auth/session';
 import { loadSellerProfile } from '@/lib/data/seller-profile';
 import { isFollowing } from '@/lib/data/social-store';
-import { brandLatinFor, vehicleTitle } from '@/lib/listing-text';
+import { brandLatinFor, sellerText, vehicleTitle } from '@/lib/listing-text';
 import { Icon } from '@/components/Icon';
 import { FollowSellerButton } from '@/components/FollowSellerButton';
 import { SellerActions } from '@/components/SellerActions';
@@ -76,12 +76,16 @@ export default async function SellerPage({
 
   const t = (fa: string, en?: string) => serverT(lang, fa, en);
 
-  const displayName =
-    lang === 'en' ? translateListingContentToEn(profile.name) : profile.name;
-  const displayBio =
+  // The profile name and bio are typed by the seller, so they follow the same
+  // Latin-digit rule as a listing title.
+  const displayName = sellerText(
+    lang === 'en' ? translateListingContentToEn(profile.name) : profile.name,
+  );
+  const displayBio = sellerText(
     profile.bio && lang === 'en'
       ? translateListingContentToEn(profile.bio)
-      : profile.bio;
+      : (profile.bio ?? ''),
+  );
 
   const isOwner = session?.sub === profile.id;
   const tab = parseTab(query.tab);
@@ -272,15 +276,15 @@ export default async function SellerPage({
             {profile.reviews.map((review) => (
               <li key={review.id} className="rounded-card border border-line bg-card p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-extrabold">{review.authorName}</p>
+                  <p className="text-sm font-extrabold">{sellerText(review.authorName)}</p>
                   <p className="text-xs font-extrabold" style={{ color: 'var(--price-ink, #B45309)' }} dir="ltr">
                     {'★'.repeat(review.rating)}
                     <span className="text-faint">{'★'.repeat(5 - review.rating)}</span>
                   </p>
                 </div>
-                <p className="mt-2 text-sm leading-7 text-ink/85">{review.body}</p>
+                <p className="mt-2 text-sm leading-7 text-ink/85">{sellerText(review.body)}</p>
                 <p className="mt-2 text-[11px] font-bold text-faint">
-                  {review.listingTitle ? `${review.listingTitle} · ` : ''}
+                  {review.listingTitle ? `${sellerText(review.listingTitle)} · ` : ''}
                   {lang === 'en'
                     ? postingAgeEnglish(review.createdAt)
                     : postingAgeLabel(review.createdAt)}
@@ -299,7 +303,9 @@ export default async function SellerPage({
       ) : (
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {profile.active.map((listing) => {
-            const title = listing.part ? listing.part.title : vehicleTitle(listing);
+            const title = sellerText(
+              listing.part ? listing.part.title : vehicleTitle(listing),
+            );
             const latin = listing.part ? null : brandLatinFor(listing.brand);
             return (
               <li key={listing.id}>

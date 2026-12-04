@@ -13,7 +13,7 @@ import { Icon } from '@/components/Icon';
 import { ListEmptyState } from '@/components/ListEmptyState';
 import { DataUnavailableNotice } from '@/components/DataUnavailableNotice';
 import { isDataUnavailable } from '@/lib/data/unavailable';
-import { vehicleTitle } from '@/lib/listing-text';
+import { sellerText, vehicleTitle } from '@/lib/listing-text';
 import { getLanguage } from '@/lib/i18n/server';
 import { serverT } from '@/lib/i18n/server';
 import { postingAgeEnglish } from '@/lib/i18n/dictionary';
@@ -126,8 +126,12 @@ export default async function ChatsPage() {
                     </span>
                   </span>
                   <span className="mt-0.5 block truncate text-xs text-muted">
-                    {last?.body ??
-                      t('بدون پیام — اولین پیام را بفرستید.', 'No messages yet — send the first one.')}
+                    {/* The preview is the seller's own copy, typed on a phone
+                        that often writes Persian numerals. */}
+                    {sellerText(
+                      last?.body ??
+                        t('بدون پیام — اولین پیام را بفرستید.', 'No messages yet — send the first one.'),
+                    )}
                   </span>
                   {listing && (
                     <span className="mt-0.5 block truncate text-[11px] font-bold text-faint">

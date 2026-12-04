@@ -7,6 +7,7 @@ import { searchListings } from '@/lib/data/listings';
 import { followedSellerIds } from '@/lib/data/social-store';
 import { listInspections } from '@/lib/data/platform-store';
 import { listSupportReplyEvents, supportEventItemId } from '@/lib/data/support-events';
+import { sellerText } from '@/lib/listing-text';
 import {
   listListingEvents,
   markNotificationItemRead,
@@ -174,8 +175,15 @@ async function handleGet(): Promise<NextResponse> {
   }
 
   items.sort((a, b) => timeValue(b.createdAt) - timeValue(a.createdAt));
+  // Every item composes seller-typed copy (a listing title, a support reply
+  // preview, a booking's vehicle and time), so the feed is normalized once
+  // here and every client shows Latin digits.
   return NextResponse.json({
-    items: items.slice(0, 14),
+    items: items.slice(0, 14).map((item) => ({
+      ...item,
+      title: sellerText(item.title),
+      body: sellerText(item.body),
+    })),
     readAt: readState.readAt,
     readIds: readState.readIds,
   });

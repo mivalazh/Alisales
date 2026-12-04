@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { sellerText } from '@/lib/listing-text';
 
 /**
  * Every visible number on the platform is written in Latin digits.
@@ -107,5 +108,38 @@ describe('rendered UI uses Latin digits only', () => {
     // A moved directory must fail loudly, not pass on an empty file list.
     expect(scanned).toBeGreaterThan(100);
     expect(found).toEqual([]);
+  });
+});
+
+/**
+ * The sweep above only sees literals. Seller- and guest-typed values arrive at
+ * runtime — a chat message, a profile name, a review, notification copy built
+ * from a listing title — so the surfaces that print them must send them through
+ * `sellerText`, or a phone's Persian keyboard puts native digits back on screen.
+ */
+const TYPED_COPY_SURFACES = [
+  'apps/web/components/ChatThread.tsx',
+  'apps/web/app/chats/page.tsx',
+  'apps/web/app/seller/[id]/page.tsx',
+  'apps/web/app/api/notifications/route.ts',
+];
+
+describe('typed copy renders in Latin digits', () => {
+  it.each([
+    ['chat message body', 'سفارش ۱۲۳۴ تا ساعت ۹:۳۰'],
+    ['chat inbox preview', '۱۰ دقیقه دیگه می‌رسم'],
+    ['seller profile name', 'نمایشگاه خودرو ۲۰۲۴'],
+    ['seller bio', 'فعال از سال ۱۳۹۸ با ۲ شعبه'],
+    ['review text', 'کیفیت ۵ از ۵ — تحویل در ۲ روز'],
+    ['notification title', 'آگهی ۲۰۲۴ ذخیره‌شده'],
+    ['notification body', 'قیمت از ۱۲۰٬۰۰۰ به ۱۰۰٬۰۰۰ تومان'],
+  ])('normalizes the %s', (_surface, text) => {
+    const rendered = sellerText(text);
+    expect(NATIVE_DIGITS.test(rendered)).toBe(false);
+    expect(rendered).not.toMatch(/[\u066B\u066C]/);
+  });
+
+  it.each(TYPED_COPY_SURFACES)('%s sends its copy through sellerText', (path) => {
+    expect(readFileSync(path, 'utf8')).toMatch(/sellerText\(/);
   });
 });
