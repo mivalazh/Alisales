@@ -6,13 +6,12 @@ import { PriceText } from './PriceText';
  *
  * Pinned directly above the tab bar at every scroll position, so the price and
  * the two contact actions never have to be scrolled back to. It sits at
- * `--shell-nav` — the tab bar's own measured footprint — rather than
- * `bottom-0`, so the tab bar never paints over it and no seam shows between
- * them, and from 640px
- * (where the bar is hidden) the clearance is zero and the safe area is padded
- * by the dock itself.
+ * `--shell-nav`, the tab bar's own measured footprint, so the tab bar never
+ * paints over it and no seam opens between them.
  *
- * Desktop keeps its sticky decision column; this dock is `lg:hidden`.
+ * From 640px the tab bar is gone and `--shell-nav` is 0, so the dock is flush
+ * with the bottom and pads the home indicator itself. Desktop keeps its sticky
+ * decision column; this dock is `lg:hidden`.
  */
 export function MobileContactBar({
   listingId,
@@ -34,7 +33,7 @@ export function MobileContactBar({
   return (
     <div
       data-mobile-contact-bar
-      className="fixed inset-x-0 bottom-[var(--shell-nav)] z-30 border-t border-line bg-card/95 px-3 py-2.5 pb-2.5 shadow-[0_-10px_24px_-18px_rgba(17,17,68,0.45)] backdrop-blur-md sm:pb-[calc(0.625rem+env(safe-area-inset-bottom))] lg:hidden"
+      className="fixed inset-x-0 bottom-[var(--shell-nav)] z-30 border-t border-line bg-card/95 px-3 py-2.5 shadow-[0_-10px_24px_-18px_rgba(17,17,68,0.45)] backdrop-blur-md sm:pb-[calc(0.625rem+env(safe-area-inset-bottom))] lg:hidden"
     >
       <div className="mx-auto flex w-full max-w-6xl items-center gap-3">
         <div className="min-w-0 flex-1">

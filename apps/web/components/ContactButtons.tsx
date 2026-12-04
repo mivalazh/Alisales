@@ -17,6 +17,13 @@ import { useI18n } from '@/lib/i18n';
  * «گفتگوی جدید» and «نمایش شماره» stay separate counters: starting a chat
  * never touches the reveal counter and vice versa.
  */
+
+/** The dock's pills: one shape, two surfaces (primary chat / outlined call). */
+const BAR_PILL =
+  'inline-flex h-11 items-center gap-1.5 rounded-[var(--radius-pill)] text-xs font-extrabold transition active:scale-95';
+const BAR_PRIMARY = `${BAR_PILL} bg-[#F98513] px-4 text-white disabled:opacity-60`;
+const BAR_SECONDARY = `${BAR_PILL} border border-line bg-card px-3.5 text-ink disabled:opacity-60`;
+
 export function ContactButtons({
   listingId,
   slug,
@@ -140,17 +147,13 @@ export function ContactButtons({
               type="button"
               onClick={() => void startChat()}
               disabled={busy}
-              className="inline-flex h-11 items-center gap-1.5 rounded-[var(--radius-pill)] bg-[#F98513] px-4 text-xs font-extrabold text-white transition active:scale-95 disabled:opacity-60"
+              className={BAR_PRIMARY}
             >
               <Icon name="message" size={16} />
               {busy ? t('در حال باز کردن…', 'Opening…') : t('چت', 'Chat')}
             </button>
             {shownPhone ? (
-              <a
-                href={`tel:${shownPhone}`}
-                onClick={recordCall}
-                className="inline-flex h-11 items-center gap-1.5 rounded-[var(--radius-pill)] border border-line bg-card px-3.5 text-xs font-extrabold text-ink transition active:scale-95"
-              >
+              <a href={`tel:${shownPhone}`} onClick={recordCall} className={BAR_SECONDARY}>
                 <Icon name="phone" size={16} />
                 {t('تماس', 'Call')}
               </a>
@@ -159,7 +162,7 @@ export function ContactButtons({
                 type="button"
                 onClick={() => void showPhone()}
                 disabled={busy}
-                className="inline-flex h-11 items-center gap-1.5 rounded-[var(--radius-pill)] border border-line bg-card px-3.5 text-xs font-extrabold text-ink transition active:scale-95 disabled:opacity-60"
+                className={BAR_SECONDARY}
               >
                 <Icon name="phone" size={16} />
                 {busy ? t('در حال نمایش…', 'Showing…') : t('تماس', 'Call')}
