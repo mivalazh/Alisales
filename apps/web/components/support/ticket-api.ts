@@ -3,11 +3,12 @@ import { toTicketStatus } from './status';
 import type { ThreadMessage, TicketStatus, TicketSummary } from './types';
 
 /**
- * The one client read of `/api/support`.
+ * The guest and single-thread client reads of `/api/support`.
  *
  * The inbox and the guest history ask the same questions — one thread, or the
  * tickets this browser holds — so the request shape and the mapping to
- * `TicketSummary` live here instead of once per surface.
+ * `TicketSummary` live here instead of once per surface. (The signed-in ticket
+ * list is a third shape — `{ authed, tickets }` — and stays with the centre.)
  */
 
 interface SupportResponse {
@@ -63,15 +64,11 @@ export async function loadGuestTickets(): Promise<{
   failed: boolean;
 }> {
   const codes = readTicketCodes().slice(0, MAX_TICKET_CODES);
-  let failures = 0;
   const rows = await Promise.all(
     codes.map(async (code): Promise<TicketSummary | null> => {
       const data = await fetchTicket(`code=${encodeURIComponent(code)}`);
       const ticket = data?.ticket;
-      if (!ticket?.code) {
-        failures += 1;
-        return null;
-      }
+      if (!ticket?.code) return null;
       const messages = Array.isArray(data?.messages) ? data.messages : [];
       const last = messages[messages.length - 1] ?? null;
       const createdAt = ticket.createdAt ?? new Date().toISOString();
@@ -88,5 +85,7 @@ export async function loadGuestTickets(): Promise<{
     }),
   );
   const tickets = rows.filter((row): row is TicketSummary => Boolean(row));
-  return { tickets, failed: failures > 0 && tickets.length === 0 };
+  // Every saved code failed to resolve — an unreachable server must not read as
+  // «no tickets». With no codes saved there is nothing to fail.
+  return { tickets, failed: codes.length > 0 && tickets.length === 0 };
 }
