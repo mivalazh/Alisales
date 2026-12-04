@@ -31,7 +31,7 @@ export function FormSection({
         <h2 className="text-[17px] font-semibold leading-6 text-ink">
           {title}
           {required && (
-            <span aria-hidden="true" className="ms-1 font-semibold text-rose-600 dark:text-rose-400">
+            <span aria-hidden="true" className="ms-1 font-semibold text-rose-700 dark:text-rose-400">
               *
             </span>
           )}

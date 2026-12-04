@@ -38,7 +38,7 @@ export function FormField({
       <label id={labelId} className="label" htmlFor={htmlFor}>
         {label}
         {required && (
-          <span aria-hidden="true" className="ms-1 font-semibold text-rose-600 dark:text-rose-400">
+          <span aria-hidden="true" className="ms-1 font-semibold text-rose-700 dark:text-rose-400">
             *
           </span>
         )}

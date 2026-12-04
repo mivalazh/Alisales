@@ -27,7 +27,7 @@ export function ToggleRow({
 
   return (
     <div
-      className={`flex items-center justify-between gap-4 rounded-xl border border-[#111144]/10 bg-card px-4 py-3.5 shadow-[0_1px_2px_rgba(17,17,68,0.03)] dark:border-line-strong ${className}`.trim()}
+      className={`flex items-center justify-between gap-4 rounded-xl border border-[#111144]/10 bg-card px-4 py-3.5 shadow-[0_1px_2px_rgba(17,17,68,0.03)] dark:border-line-strong dark:shadow-none ${className}`.trim()}
     >
       <div className="min-w-0 flex-1">
         <label

@@ -531,7 +531,7 @@ function InspectionSheetField({
 
   return (
     <div className="col-span-full">
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-[#111144]/20 bg-white/70 px-4 py-3 dark:border-white/15 dark:bg-white/[0.03]">
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-[#111144]/20 bg-white/70 px-4 py-3 dark:border-white/15 dark:bg-white/[0.06]">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#111144]/[0.06] text-[#111144] dark:bg-white/10 dark:text-[#F4F1EC]">
             <Icon name="cameraPlus" size={17} />
@@ -1799,7 +1799,7 @@ export function ListingForm() {
           </FormSection>
         )}
         <FormSection title={t('قیمت و توضیحات', 'Price and description')}>
-          <div className="col-span-full flex items-center justify-between gap-3 rounded-xl border border-[#111144]/10 bg-white px-4 py-2.5 dark:border-white/10 dark:bg-white/[0.04]">
+          <div className="col-span-full flex items-center justify-between gap-3 rounded-xl border border-[#111144]/10 bg-white px-4 py-2.5 dark:border-white/10 dark:bg-white/[0.06]">
             <p className="text-[11px] font-bold text-faint">
               {t('نرخ روز درهم', 'Today’s AED rate')}
             </p>
