@@ -17,6 +17,7 @@ import { postingAgeEnglish } from '@/lib/i18n/dictionary';
 import { Icon } from './Icon';
 import { PriceText } from './PriceText';
 import { isPreSizedSource } from '@/lib/images';
+import { sellerText } from '@/lib/listing-text';
 import { useKeyboardInset } from '@/lib/visual-viewport';
 
 export interface ThreadMessage {
@@ -470,7 +471,9 @@ export function ChatThread({
                           : 'rounded-bl-sm border border-line bg-white text-ink dark:bg-[#161A38]'
                       }`}
                     >
-                      <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                      {/* A message is seller copy, typed on a phone that may
+                          write Persian numerals; it shows in Latin digits. */}
+                      <p className="whitespace-pre-wrap break-words">{sellerText(message.body)}</p>
                       {last && (
                         <span
                           className={`mt-0.5 flex items-center justify-end gap-1 text-[10px] font-semibold ${
