@@ -2,6 +2,16 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth/session';
 import { admin, accountPhone, listingById, recordPhoneReveal } from '@/lib/data/s2-store';
 import { FIXTURE_SELLER_PHONE, getSellerPhone } from '@/lib/data/listings';
+import { rateLimit } from '@/lib/security/rate-limit';
+
+/**
+ * Reveals are capped per account, not per listing: the number is the asset a
+ * harvester wants, and an account that could walk the catalogue would collect
+ * every seller's phone. Browsing a dozen cars in a day stays well inside this;
+ * sweeping the catalogue does not.
+ */
+const REVEAL_LIMIT = 60;
+const REVEAL_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /**
  * POST /api/phone-reveal — { listingId }
@@ -12,7 +22,8 @@ import { FIXTURE_SELLER_PHONE, getSellerPhone } from '@/lib/data/listings';
  * gets 401; the owner's own tap and sold listings record nothing.
  *
  * The response carries the number so the CTA can become a real call link after
- * the reveal — the phone is never exposed before this authenticated call.
+ * the reveal — the phone is never exposed before this authenticated call. An
+ * account past its daily cap gets 429 before the listing is even read.
  */
 export async function POST(request: Request): Promise<NextResponse> {
   const session = await getSession();
@@ -29,6 +40,22 @@ export async function POST(request: Request): Promise<NextResponse> {
     : '';
   if (!listingId) {
     return NextResponse.json({ error: 'شناسه آگهی لازم است.' }, { status: 400 });
+  }
+
+  // Checked before the listing read, so a blocked account never touches the
+  // store: no row is read, no reveal is written, no number is returned.
+  const limited = rateLimit({
+    request,
+    bucket: 'phone-reveal',
+    key: session.sub,
+    limit: REVEAL_LIMIT,
+    windowMs: REVEAL_WINDOW_MS,
+  });
+  if (!limited.ok) {
+    return NextResponse.json(
+      { error: 'نمایش شماره برای این حساب به سقف رسیده است. کمی بعد دوباره تلاش کنید.' },
+      { status: 429, headers: { 'Retry-After': String(limited.retryAfterSeconds) } },
+    );
   }
 
   const listing = await listingById(listingId);
