@@ -75,68 +75,16 @@ import {
   uploadProcessedPhoto,
   type ProcessedPhoto,
 } from '@/lib/photos';
+import {
+  type Draft,
+  type ListingMode,
+  type PartDraft,
+  type PriceUnit,
+} from '@/lib/listing-draft';
+import { useListingDraft } from '@/lib/use-listing-draft';
 
 /** Human labels for schema paths — shared with the mobile form. */
 const FIELD_LABELS: Record<string, string> = { ...LISTING_FIELD_LABELS, ...PART_FIELD_LABELS };
-
-const INITIAL_DRAFT = {
-  brand: 'toyota',
-  /** Free-typed brand when no catalogue marque matches. */
-  customBrand: '',
-  model: '',
-  /** Standard body class (سدان / شاسی‌بلند / …). */
-  bodyType: '',
-  year: '',
-  mileageKm: '',
-  fuel: 'petrol',
-  /** Free-text colour typed by the seller. */
-  color: '',
-  condition: '',
-  plateType: '',
-  vin: '',
-  priceIRR: '',
-  city: 'kish',
-  description: '',
-  allowPhoneReveal: true,
-  /** «عدم نمایش قیمت درهم در آگهی» — Toman-only price. */
-  hideAed: false,
-  /** Motorcycle / heavy only. */
-  engineCc: '',
-  bikeType: '',
-  heavyType: '',
-  workingHours: '',
-  /** Insurance / paint / chassis / inspection declarations (details only). */
-  thirdPartyInsurance: '',
-  thirdPartyMonths: '',
-  bodyInsurance: '',
-  bodyMonths: '',
-  paintCondition: '',
-  chassisCondition: '',
-  technicalInspection: '',
-  inspectionSheetUrl: '',
-  /** Cover is a catalogue/internet photo, not the actual car. */
-  isJournalPhoto: false,
-};
-
-type PriceUnit = 'toman' | 'aed';
-
-type Draft = typeof INITIAL_DRAFT;
-
-const INITIAL_PART_DRAFT = {
-  category: '',
-  title: '',
-  partNumber: '',
-  compatibility: '',
-  /** Country of manufacture (کشور سازنده). */
-  originCountry: '',
-  /** Authenticity: اورجینال / استوک / تجاری / نامشخص. */
-  origin: 'unknown',
-  condition: '',
-  warranty: '',
-};
-
-type PartDraft = typeof INITIAL_PART_DRAFT;
-type ListingMode = 'vehicle' | 'part';
 
 /**
  * The four listing types, each carrying the exact artwork the hamburger menu
@@ -615,17 +563,28 @@ export function ListingForm() {
   const rate = useAedRate();
   const perAed = rate?.aedToIrr ?? DEFAULT_AED_TO_IRR;
 
-  // The category is asked first; parts carry their own payload.
-  const [mode, setMode] = useState<ListingMode>('vehicle');
-  const [category, setCategory] = useState<VehicleCategory>('car');
-  const [partDraft, setPartDraft] = useState<PartDraft>(INITIAL_PART_DRAFT);
-  const [draft, setDraft] = useState<Draft>(INITIAL_DRAFT);
+  // Draft fields, autosave and the resume prompt live in the hook so the
+  // publish lifecycle is testable without mounting this form.
+  const {
+    draft,
+    setDraft,
+    partDraft,
+    setPartDraft,
+    mode,
+    setMode,
+    category,
+    setCategory,
+    unit,
+    setUnit,
+    pendingDraft,
+    resumeDraft,
+    discardDraft,
+    markPublished,
+    resetDraft,
+  } = useListingDraft();
   const [photos, setPhotos] = useState<ProcessedPhoto[]>([]);
   const [photosBusy, setPhotosBusy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  // Toman is what Kish buyers negotiate in; AED entry is a convenience that
-  // still submits IRR (the one stored currency).
-  const [unit, setUnit] = useState<PriceUnit>('toman');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [successSlug, setSuccessSlug] = useState<string | null>(null);
@@ -1074,6 +1033,7 @@ export function ListingForm() {
       } | null;
 
       if (res.status === 201 && body?.slug) {
+        markPublished();
         setSuccessSlug(body.slug);
         setPublishedCard(
           previewCard(parsed.data, body.slug, body.id ?? body.slug, mode === 'part'),
@@ -1110,10 +1070,9 @@ export function ListingForm() {
   }
 
   function resetForm(): void {
+    resetDraft();
     photosRef.current.forEach((p) => URL.revokeObjectURL(p.previewUrl));
     setPhotos([]);
-    setDraft(INITIAL_DRAFT);
-    setPartDraft(INITIAL_PART_DRAFT);
     setFieldErrors({});
     setFormError(null);
     setSuccessSlug(null);
@@ -1230,6 +1189,41 @@ export function ListingForm() {
           {t('ثبت آگهی', 'Post an ad')}
         </h1>
       </header>
+
+      {pendingDraft && (
+        <div
+          role="status"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-page px-4 py-3"
+        >
+          <div>
+            <p className="text-sm font-extrabold text-ink">
+              {t('پیش‌نویس نیمه‌کاره دارید', 'You have an unfinished draft')}
+            </p>
+            <p className="mt-0.5 text-xs leading-6 text-muted">
+              {t(
+                'همان آگهی را از جایی که رها کردید ادامه می‌دهید؟',
+                'Continue the listing where you left off?',
+              )}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={resumeDraft}
+              className="btn-cta px-3.5 py-2 text-xs"
+            >
+              {t('ادامه', 'Resume')}
+            </button>
+            <button
+              type="button"
+              onClick={discardDraft}
+              className="btn-ghost px-3.5 py-2 text-xs"
+            >
+              {t('حذف پیش‌نویس', 'Discard draft')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* One flat column split by hairlines — no nested cards. */}
       <div className="mt-8 space-y-8">
