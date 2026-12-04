@@ -37,12 +37,18 @@ describe('filter URL codec', () => {
     expect(activeFilterCount(DEFAULT_FILTERS)).toBe(0);
   });
 
+  it('folds Persian/Arabic spelling variants into q at parse time', () => {
+    expect(parseFiltersFromSearchParams({ q: 'كوييك‌تيبا ۲۰۶' }).q).toBe('کوییک تیبا 206');
+    expect(parseFiltersFromSearchParams({ q: 'ا آ' }).q).toBe('ا ا');
+  });
+
   it('accepts Persian digits in numeric fields', () => {
     const query = `yearFrom=${encodeURIComponent('۱۴۰۰')}&priceTo=${encodeURIComponent('۱۵۰۰۰۰۰۰۰۰۰۰۰')}`;
     const filters = parseFilterQueryString(query);
     expect(filters.yearFrom).toBe(1400);
     expect(filters.priceTo).toBe(1_500_000_000_000);
     expect(toAsciiDigits('کیش ۱۴۰۲')).toBe('کیش 1402');
+    expect(toAsciiDigits('٢٠٦')).toBe('206');
   });
 
   it('omits defaults from the URL', () => {

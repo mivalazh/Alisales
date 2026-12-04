@@ -1,4 +1,6 @@
-import { toAsciiDigits } from './filters';
+import { compactSearchText, normalizeSearchText } from './normalize';
+
+export { compactSearchText, normalizeSearchText };
 
 /**
  * Typo-tolerant search for the marketplace.
@@ -12,30 +14,6 @@ import { toAsciiDigits } from './filters';
  * The module is dependency-free and pure so the same code runs in the Worker,
  * in Node tests and in the browser bundle.
  */
-
-/** Arabic/Persian letter folding + digit folding + lowercase. */
-export function normalizeSearchText(input: string): string {
-  return toAsciiDigits(input)
-    .toLowerCase()
-    // Arabic variants → Persian
-    .replace(/[يىئ]/g, 'ی')
-    .replace(/[ك]/g, 'ک')
-    .replace(/[ةۀ]/g, 'ه')
-    .replace(/[أإآٱ]/g, 'ا')
-    .replace(/ؤ/g, 'و')
-    // diacritics and tatweel
-    .replace(/[\u064b-\u0652\u0670\u0640]/g, '')
-    // zero-width non-joiner / joiner / BOM
-    .replace(/[\u200c\u200d\u200e\u200f\ufeff]/g, ' ')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim()
-    .replace(/\s+/g, ' ');
-}
-
-/** Normalized, punctuation-free form — «Mercedes-Benz» → «mercedesbenz». */
-export function compactSearchText(input: string): string {
-  return normalizeSearchText(input).replace(/\s+/g, '');
-}
 
 /**
  * Cross-script synonyms. Persian/acronym spellings on the left, the Latin

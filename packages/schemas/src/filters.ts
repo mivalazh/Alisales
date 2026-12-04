@@ -11,6 +11,7 @@ import {
 } from './enums';
 import { BRAND_NAME, CITIES, MAX_VEHICLE_YEAR, MIN_VEHICLE_YEAR, brandSlugs } from './vehicle';
 import { bikeTypeKeys, heavyTypeKeys } from './categories';
+import { normalizeSearchText, toAsciiDigits } from './normalize';
 
 /**
  * Search filters — the URL is the source of truth on web, and the same shape
@@ -64,10 +65,8 @@ export type SearchFilters = z.infer<typeof searchFiltersSchema>;
 
 export const DEFAULT_FILTERS: SearchFilters = searchFiltersSchema.parse({});
 
-/** ۰۱۲۳۴۵۶۷۸۹ → 0123456789 (Persian digits accepted in every numeric field). */
-export function toAsciiDigits(input: string): string {
-  return input.replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
-}
+/** Kept exported from here for the package's public API; digits live in `normalize`. */
+export { toAsciiDigits };
 
 type QueryValue = string | string[] | undefined;
 
@@ -124,8 +123,12 @@ export function parseFiltersFromSearchParams(params: Record<string, QueryValue>)
   const trim = first(params.trim)?.trim();
   if (trim) raw.trim = trim;
 
+  // Fold once at the query boundary: equivalent spellings become one string
+  // for the RPC, the fixture predicate and the suggestions downstream. A query
+  // that is only punctuation keeps its digits-only form so it filters nothing
+  // out instead of invalidating the whole filter set.
   const q = first(params.q)?.trim();
-  if (q) raw.q = toAsciiDigits(q);
+  if (q) raw.q = normalizeSearchText(q) || toAsciiDigits(q);
 
   const inspection = first(params.technicalInspection);
   if (inspection === 'yes' || inspection === 'no') raw.technicalInspection = inspection;
