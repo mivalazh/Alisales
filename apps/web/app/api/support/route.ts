@@ -7,6 +7,7 @@ import {
   notificationReadState,
 } from '@/lib/data/notification-store';
 import { listSupportReplyEvents, supportEventItemId } from '@/lib/data/support-events';
+import { deliverTicketCode } from '@/lib/support/delivery';
 import {
   claimSupportRequest,
   createSupportRequest,
@@ -30,6 +31,15 @@ const TOPICS: SupportTopic[] = ['technical', 'advertising', 'suggestion', 'repor
  */
 const GUEST_CODE_LIMIT = 60;
 const GUEST_CODE_WINDOW_MS = 60_000;
+
+/**
+ * Opening a ticket can send an SMS or an email, so the public write endpoint
+ * needs its own budget. A person never opens ten tickets in ten minutes; a
+ * flood of free-text messages to arbitrary addresses is exactly what this
+ * stops.
+ */
+const CREATE_LIMIT = 10;
+const CREATE_WINDOW_MS = 10 * 60_000;
 
 function text(value: unknown, max: number): string {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
@@ -166,6 +176,19 @@ export async function GET(request: Request): Promise<NextResponse> {
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
+  const limited = rateLimit({
+    request,
+    bucket: 'support-create',
+    limit: CREATE_LIMIT,
+    windowMs: CREATE_WINDOW_MS,
+  });
+  if (!limited.ok) {
+    return NextResponse.json(
+      { error: 'تیکت‌های ارسالی بیش از حد مجاز است. کمی بعد دوباره تلاش کنید.' },
+      { status: 429, headers: { 'Retry-After': String(limited.retryAfterSeconds) } },
+    );
+  }
+
   let raw: unknown;
   try {
     raw = await request.json();
@@ -211,6 +234,12 @@ export async function POST(request: Request): Promise<NextResponse> {
     userId: session?.sub ?? null,
     attachmentUrl,
   });
+
+  // A signed-in seller finds the ticket in their inbox; only a guest needs the
+  // code on another device. Delivery is best-effort: the code is in this
+  // response either way, and a provider failure never undoes the ticket.
+  const delivery = session ? null : await deliverTicketCode(contact, entry.code);
+
   return NextResponse.json(
     {
       ok: true,
@@ -220,6 +249,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       reply: entry.reply,
       topic: entry.topic,
       subject: entry.subject,
+      delivery,
     },
     { status: 201 },
   );

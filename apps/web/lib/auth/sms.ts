@@ -4,8 +4,9 @@
  * The product only needs one operation — send a six-digit login code.
  *
  * SMS.ir Fast Verification is preferred when configured:
- *   SMS_IR_API_KEY      SMS.ir panel API key
- *   SMS_IR_TEMPLATE_ID  approved Fast Verification template (required)
+ *   SMS_IR_API_KEY                SMS.ir panel API key
+ *   SMS_IR_TEMPLATE_ID            approved Fast Verification template (login)
+ *   SMS_IR_SUPPORT_TEMPLATE_ID    approved template for ticket tracking codes
  *
  * The generic adapter remains available for Kavenegar-style gateways:
  *   SMS_API_KEY   provider token
@@ -45,11 +46,21 @@ export interface SmsReadiness {
 
 const SMS_IR_ENDPOINT = 'https://api.sms.ir/v1/send/verify';
 
-function configuredTemplateId(): number | null {
-  const raw = process.env.SMS_IR_TEMPLATE_ID?.trim();
+function templateId(name: string): number | null {
+  const raw = process.env[name]?.trim();
   if (!raw) return null;
   const parsed = Number(raw);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+function configuredTemplateId(): number | null {
+  return templateId('SMS_IR_TEMPLATE_ID');
+}
+
+/** Support tickets carry a tracking code, not a login code, so they have their
+ * own approved template; reusing the login template would mislabel the SMS. */
+function supportTemplateId(): number | null {
+  return templateId('SMS_IR_SUPPORT_TEMPLATE_ID');
 }
 
 function smsIrKey(): string {
@@ -128,9 +139,13 @@ function isSandboxOrUnverified(message: string): boolean {
   );
 }
 
-async function sendSmsIr(phone: string, code: string): Promise<SmsDelivery> {
+async function sendSmsIr(
+  phone: string,
+  code: string,
+  approvedTemplateId: number | null,
+): Promise<SmsDelivery> {
   const apiKey = smsIrKey();
-  const templateId = configuredTemplateId();
+  const templateId = approvedTemplateId;
   if (!apiKey || !templateId) return { delivered: false, reason: 'not_configured' };
 
   try {
@@ -177,7 +192,7 @@ async function sendSmsIr(phone: string, code: string): Promise<SmsDelivery> {
   }
 }
 
-async function sendGeneric(phone: string, code: string): Promise<SmsDelivery> {
+async function sendGeneric(phone: string, text: string): Promise<SmsDelivery> {
   try {
     const response = await fetch(process.env.SMS_API_URL!, {
       method: 'POST',
@@ -188,7 +203,7 @@ async function sendGeneric(phone: string, code: string): Promise<SmsDelivery> {
       body: JSON.stringify({
         to: phone,
         from: process.env.SMS_SENDER,
-        text: `کد ورود Alisales: ${code}`,
+        text,
       }),
     });
     if (!response.ok) return { delivered: false, reason: 'provider_error' };
@@ -201,6 +216,23 @@ async function sendGeneric(phone: string, code: string): Promise<SmsDelivery> {
 export async function sendOtpSms(phone: string, code: string): Promise<SmsDelivery> {
   const readiness = smsReadiness();
   if (!readiness.configured) return { delivered: false, reason: 'not_configured' };
-  if (readiness.provider === 'sms_ir') return sendSmsIr(phone, code);
-  return sendGeneric(phone, code);
+  if (readiness.provider === 'sms_ir') return sendSmsIr(phone, code, configuredTemplateId());
+  return sendGeneric(phone, `کد ورود Alisales: ${code}`);
+}
+
+/**
+ * A guest support ticket's tracking code.
+ *
+ * The guest has no inbox to return to, so the code is the only way back into
+ * the conversation. SMS is one of the two possible contacts; without its own
+ * approved SMS.ir template (or a generic gateway) the caller falls back to
+ * showing the code on screen, exactly like login does.
+ */
+export async function sendSupportCodeSms(phone: string, code: string): Promise<SmsDelivery> {
+  const readiness = smsReadiness();
+  if (!readiness.configured) return { delivered: false, reason: 'not_configured' };
+  if (readiness.provider === 'sms_ir') {
+    return sendSmsIr(phone, code, supportTemplateId());
+  }
+  return sendGeneric(phone, `کد پیگیری تیکت پشتیبانی Alisales: ${code}`);
 }

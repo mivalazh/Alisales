@@ -28,7 +28,11 @@ export function SupportForm({
   const { t, lang } = useI18n();
   const [status, setStatus] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
   const [error, setError] = useState('');
-  const [result, setResult] = useState<{ code: string; reply: string | null } | null>(null);
+  const [result, setResult] = useState<{
+    code: string;
+    reply: string | null;
+    delivery?: { channel?: 'sms' | 'email' | null; delivered?: boolean } | null;
+  } | null>(null);
   const [topic, setTopic] = useState<SupportTopic>(initialTopic ?? 'technical');
   const showSendingLoader = useDelayedBusy(status === 'sending');
 
@@ -59,6 +63,7 @@ export function SupportForm({
         error?: string;
         code?: string;
         reply?: string | null;
+        delivery?: { channel?: 'sms' | 'email' | null; delivered?: boolean } | null;
       };
       if (!res.ok || !data.code) {
         setError(data.error ?? t('ارسال درخواست انجام نشد. دوباره تلاش کنید.', 'Could not submit. Please try again.'));
@@ -66,7 +71,7 @@ export function SupportForm({
         return;
       }
       rememberTicketCode(data.code);
-      setResult({ code: data.code, reply: data.reply ?? null });
+      setResult({ code: data.code, reply: data.reply ?? null, delivery: data.delivery ?? null });
       setStatus('done');
       window.dispatchEvent(new CustomEvent('alisales:ticket-created'));
       formEl.reset();
@@ -100,10 +105,20 @@ export function SupportForm({
           </p>
         )}
         <p className="mt-2 text-xs leading-6 text-muted">
-          {t(
-            'کد پیگیری را نگه دارید؛ همین درخواست و پاسخ آن در بخش «تیکت‌های من» قابل مشاهده است.',
-            'Keep the code; this request and its reply appear in My tickets.',
-          )}
+          {result?.delivery?.delivered
+            ? result.delivery.channel === 'email'
+              ? t(
+                  'کد پیگیری به ایمیل شما ارسال شد؛ همین درخواست و پاسخ آن در بخش «تیکت‌های من» قابل مشاهده است.',
+                  'We emailed the tracking code; this request and its reply appear in My tickets.',
+                )
+              : t(
+                  'کد پیگیری به موبایل شما پیامک شد؛ همین درخواست و پاسخ آن در بخش «تیکت‌های من» قابل مشاهده است.',
+                  'We texted the tracking code; this request and its reply appear in My tickets.',
+                )
+            : t(
+                'کد پیگیری را نگه دارید؛ همین درخواست و پاسخ آن در بخش «تیکت‌های من» قابل مشاهده است.',
+                'Keep the code; this request and its reply appear in My tickets.',
+              )}
         </p>
         <button type="button" onClick={() => setStatus('idle')} className="btn-ghost mt-4 text-sm">
           {t('ثبت درخواست دیگر', 'Submit another request')}
@@ -158,6 +173,12 @@ export function SupportForm({
         <div>
           <label className="label" htmlFor="support-contact">{t('موبایل یا ایمیل', 'Mobile or email')}</label>
           <input id="support-contact" name="contact" required minLength={5} maxLength={80} dir="ltr" className="field" />
+          <p className="mt-1 text-[10px] leading-5 text-faint">
+            {t(
+              'کد پیگیری به همین موبایل یا ایمیل ارسال می‌شود.',
+              'We send the tracking code to this mobile or email.',
+            )}
+          </p>
         </div>
       </div>
 

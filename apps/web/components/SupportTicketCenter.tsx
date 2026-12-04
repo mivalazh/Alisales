@@ -5,6 +5,7 @@ import { useI18n } from '@/lib/i18n';
 import { Icon } from './Icon';
 import { ThreadLoading, TicketThread } from './support/TicketThread';
 import { NewTicketDialog, type NewTicketTopic } from './support/NewTicketDialog';
+import { AttachTicketDialog } from './support/AttachTicketDialog';
 import { toTicketStatus } from './support/status';
 import { rememberTicketCode } from '@/lib/ticket-codes';
 import { TicketRow } from './support/TicketRow';
@@ -36,6 +37,7 @@ export function SupportTicketCenter() {
   const [threadLoading, setThreadLoading] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [attachOpen, setAttachOpen] = useState(false);
   const requestId = useRef(0);
   const selected = tickets.find((ticket) => ticket.id === selectedId) ?? null;
 
@@ -129,6 +131,16 @@ export function SupportTicketCenter() {
     } catch {
       return false;
     }
+  }
+
+  /** A code just attached to this account: reload the inbox and open it. */
+  async function handleAttached(attached: { id: string; code: string }) {
+    setAttachOpen(false);
+    const list = await load();
+    const fresh =
+      list.find((ticket) => ticket.id === attached.id) ??
+      list.find((ticket) => ticket.code === attached.code);
+    if (fresh) void openThread(fresh, false);
   }
 
   async function handleCreated(created: CreatedTicket) {
@@ -318,14 +330,28 @@ export function SupportTicketCenter() {
             )}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setCreateOpen(true)}
-          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#111144] px-4 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#1b1b5c] dark:bg-[#F98513] dark:text-[#111144] dark:hover:bg-[#e57a10]"
-        >
-          <Icon name="plus" size={17} />
-          {t('افزودن تیکت جدید', 'Add a new ticket')}
-        </button>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {/* A guest ticket lives only in the browser's saved codes; signing in
+              and redeeming a code moves it here for good. */}
+          {authed === true && (
+            <button
+              type="button"
+              onClick={() => setAttachOpen(true)}
+              className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-line px-3.5 text-xs font-extrabold text-ink transition hover:border-line-strong hover:bg-page sm:text-sm"
+            >
+              <Icon name="tag" size={16} />
+              {t('افزودن کد پیگیری', 'Attach a code')}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#111144] px-4 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#1b1b5c] dark:bg-[#F98513] dark:text-[#111144] dark:hover:bg-[#e57a10]"
+          >
+            <Icon name="plus" size={17} />
+            {t('افزودن تیکت جدید', 'Add a new ticket')}
+          </button>
+        </div>
       </div>
 
       {/* Desktop: list on the start (right) edge, thread on the other side. */}
@@ -359,6 +385,12 @@ export function SupportTicketCenter() {
         defaultTopic={'technical' as NewTicketTopic}
         onClose={() => setCreateOpen(false)}
         onCreated={(created) => void handleCreated(created)}
+      />
+
+      <AttachTicketDialog
+        open={attachOpen}
+        onClose={() => setAttachOpen(false)}
+        onAttached={(ticket) => void handleAttached(ticket)}
       />
     </section>
   );
