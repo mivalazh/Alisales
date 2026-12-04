@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth/session';
 import { adminSession } from '@/lib/admin/guard';
+import { rateLimit } from '@/lib/security/rate-limit';
 import {
   markNotificationItemsRead,
   notificationReadState,
@@ -19,6 +20,16 @@ import {
 } from '@/lib/support-store';
 
 const TOPICS: SupportTopic[] = ['technical', 'advertising', 'suggestion', 'report'];
+
+/**
+ * Guest lookups are keyed by the tracking code alone — an eight-hex-character
+ * credential — so they are throttled per address. A history load bursts one
+ * request per saved code (at most eight), and several guests can share one
+ * carrier address, so the window has to clear a few loads at once; a sweep at
+ * this rate would still need tens of years to walk the code space.
+ */
+const GUEST_CODE_LIMIT = 60;
+const GUEST_CODE_WINDOW_MS = 60_000;
 
 function text(value: unknown, max: number): string {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
@@ -96,6 +107,18 @@ export async function GET(request: Request): Promise<NextResponse> {
   }
 
   if (code) {
+    const limited = rateLimit({
+      request,
+      bucket: 'support-code',
+      limit: GUEST_CODE_LIMIT,
+      windowMs: GUEST_CODE_WINDOW_MS,
+    });
+    if (!limited.ok) {
+      return NextResponse.json(
+        { error: 'درخواست‌های بیش از حد مجاز است. کمی بعد دوباره تلاش کنید.' },
+        { status: 429, headers: { 'Retry-After': String(limited.retryAfterSeconds) } },
+      );
+    }
     const ticket = await findSupportByCode(code);
     if (!ticket) return NextResponse.json({ error: 'تیکتی با این کد پیدا نشد.' }, { status: 404 });
     // The tracking code is the guest's credential — the same model 0010 used.
