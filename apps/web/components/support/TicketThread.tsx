@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 import { useI18n } from '@/lib/i18n';
+import { useKeyboardInset } from '@/lib/visual-viewport';
 import { statusLabel, STATUS_PILL, formatStamp } from './status';
 import type { ThreadMessage, TicketStatus } from './types';
 
@@ -87,6 +88,10 @@ export function TicketThread({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  // iOS opens the keyboard over the layout viewport instead of shrinking it,
+  // so the composer (pinned to the bottom of this column) ends up under the
+  // keys. The inset is the room we have to make for it.
+  const keyboardInset = useKeyboardInset();
 
   // Jump to the newest message on arrival and on every new one; `code` covers
   // switching between two conversations that happen to have the same count.
@@ -94,6 +99,13 @@ export function TicketThread({
     const node = scroller.current;
     if (node) node.scrollTop = node.scrollHeight;
   }, [code, messages.length, loading]);
+
+  // When the keyboard opens, keep the newest message above the keys.
+  useEffect(() => {
+    if (keyboardInset === 0) return;
+    const node = scroller.current;
+    if (node) node.scrollTop = node.scrollHeight;
+  }, [keyboardInset]);
 
   async function submit(): Promise<void> {
     const body = draft.trim();
@@ -110,7 +122,10 @@ export function TicketThread({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div
+      className="flex h-full min-h-0 flex-col"
+      style={keyboardInset > 0 ? { paddingBottom: keyboardInset } : undefined}
+    >
       <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-card/95 px-3 py-2.5 backdrop-blur-md sm:px-4">
         {onBack && (
           <button
