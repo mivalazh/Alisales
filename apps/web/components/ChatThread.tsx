@@ -241,11 +241,10 @@ export function ChatThread({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages.length]);
 
-  // A keyboard that opens over the thread both shortens it and may leave the
-  // browser scrolled to reveal the input; bring the newest message back up.
+  // A keyboard that opens over the thread shortens it; keep the newest
+  // message in view instead of letting it disappear behind the keys.
   useEffect(() => {
     if (keyboardInset === 0) return;
-    window.scrollTo(0, 0);
     scrollToBottom();
   }, [keyboardInset, scrollToBottom]);
 
