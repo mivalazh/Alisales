@@ -6,6 +6,7 @@ import { CarLoader } from './CarLoader';
 import { CustomSelect } from './CustomSelect';
 import { TicketHistoryDialog } from './support/TicketHistoryDialog';
 import { useDelayedBusy } from '@/lib/useDelayedBusy';
+import { rememberTicketCode } from '@/lib/ticket-codes';
 
 type Kind = 'brand' | 'ticket';
 export type SupportTopic = 'technical' | 'advertising' | 'suggestion' | 'report';
@@ -16,18 +17,6 @@ const TOPICS: ReadonlyArray<{ value: SupportTopic; fa: string; en: string }> = [
   { value: 'suggestion', fa: 'پیشنهاد برند یا قابلیت جدید', en: 'Suggest a brand or feature' },
   { value: 'report', fa: 'گزارش مشکل آگهی', en: 'Report a listing problem' },
 ];
-
-const CODES_KEY = 'alisales-ticket-codes';
-
-function rememberCode(code: string): void {
-  try {
-    const previous: unknown = JSON.parse(localStorage.getItem(CODES_KEY) ?? '[]');
-    const list = Array.isArray(previous) ? previous.filter((v) => typeof v === 'string') : [];
-    localStorage.setItem(CODES_KEY, JSON.stringify([code, ...list.filter((v) => v !== code)].slice(0, 8)));
-  } catch {
-    // private mode — the code is still shown on screen
-  }
-}
 
 export function SupportForm({
   kind,
@@ -76,7 +65,7 @@ export function SupportForm({
         setStatus('error');
         return;
       }
-      rememberCode(data.code);
+      rememberTicketCode(data.code);
       setResult({ code: data.code, reply: data.reply ?? null });
       setStatus('done');
       window.dispatchEvent(new CustomEvent('alisales:ticket-created'));

@@ -5,88 +5,16 @@ import { useI18n } from '@/lib/i18n';
 import { Icon } from './Icon';
 import { ThreadLoading, TicketThread } from './support/TicketThread';
 import { NewTicketDialog, type NewTicketTopic } from './support/NewTicketDialog';
-import { relativeAge, statusLabel, STATUS_PILL, toTicketStatus } from './support/status';
+import { toTicketStatus } from './support/status';
+import { rememberTicketCode } from '@/lib/ticket-codes';
+import { TicketRow } from './support/TicketRow';
+import { loadGuestTickets, loadTicketThread } from './support/ticket-api';
 import type {
   CreatedTicket,
   ThreadMessage,
   TicketStatus,
   TicketSummary,
 } from './support/types';
-
-const CODES_KEY = 'alisales-ticket-codes';
-const MAX_CODES = 8;
-
-const TOPIC_LABELS: Record<string, { fa: string; en: string }> = {
-  technical: { fa: 'پشتیبانی فنی', en: 'Technical support' },
-  advertising: { fa: 'همکاری و تبلیغات', en: 'Partnership & advertising' },
-  suggestion: { fa: 'پیشنهاد برند یا قابلیت', en: 'Brand or feature suggestion' },
-  report: { fa: 'گزارش آگهی', en: 'Listing report' },
-};
-
-function readCodes(): string[] {
-  try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(CODES_KEY) ?? '[]');
-    return Array.isArray(parsed)
-      ? parsed.filter((value): value is string => typeof value === 'string')
-      : [];
-  } catch {
-    return [];
-  }
-}
-
-/** Guest tickets are tracked by code, the only credential they have. */
-function rememberCode(code: string): void {
-  try {
-    const previous = readCodes();
-    localStorage.setItem(
-      CODES_KEY,
-      JSON.stringify([code, ...previous.filter((value) => value !== code)].slice(0, MAX_CODES)),
-    );
-  } catch {
-    // Private mode — the ticket still opens this session, just not after a reload.
-  }
-}
-
-async function guestTickets(): Promise<TicketSummary[]> {
-  const codes = readCodes().slice(0, MAX_CODES);
-  if (codes.length === 0) return [];
-  const rows = await Promise.all(
-    codes.map(async (code) => {
-      try {
-        const response = await fetch(`/api/support?code=${encodeURIComponent(code)}`, {
-          cache: 'no-store',
-        });
-        if (!response.ok) return null;
-        const body = (await response.json()) as {
-          ticket?: {
-            id: string;
-            code: string;
-            subject?: string;
-            topic: string;
-            status: TicketStatus;
-            message: string;
-            createdAt: string;
-          };
-        };
-        const ticket = body.ticket;
-        if (!ticket) return null;
-        return {
-          id: ticket.id ?? ticket.code,
-          code: ticket.code,
-          subject: ticket.subject || ticket.message.slice(0, 72),
-          topic: ticket.topic,
-          status: toTicketStatus(ticket.status),
-          preview: ticket.message,
-          createdAt: ticket.createdAt,
-          updatedAt: ticket.createdAt,
-        } satisfies TicketSummary;
-      } catch {
-        return null;
-      }
-    }),
-  );
-  return rows.filter((row): row is TicketSummary => Boolean(row));
-}
 
 /**
  * Support inbox — a real helpdesk surface.
@@ -98,7 +26,7 @@ async function guestTickets(): Promise<TicketSummary[]> {
  * page load. The list is the single source of truth for the open ticket.
  */
 export function SupportTicketCenter() {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [tickets, setTickets] = useState<TicketSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -118,11 +46,15 @@ export function SupportTicketCenter() {
       const res = await fetch('/api/support', { cache: 'no-store' });
       if (!res.ok) throw new Error(`support ${res.status}`);
       const data = (await res.json()) as { authed?: boolean; tickets?: TicketSummary[] };
-      const list = data.authed
-        ? Array.isArray(data.tickets)
-          ? data.tickets
-          : []
-        : await guestTickets();
+      let list: TicketSummary[];
+      if (data.authed === true) {
+        list = Array.isArray(data.tickets) ? data.tickets : [];
+      } else {
+        const guest = await loadGuestTickets();
+        // An unreachable server must not read as «no tickets».
+        if (guest.failed) throw new Error('guest tickets unavailable');
+        list = guest.tickets;
+      }
       setAuthed(Boolean(data.authed));
       setTickets(list);
       return list;
@@ -147,23 +79,14 @@ export function SupportTicketCenter() {
       setThreadLoading(true);
       const id = ++requestId.current;
       try {
-        const query = authed
-          ? `ticketId=${encodeURIComponent(ticket.id)}`
-          : `code=${encodeURIComponent(ticket.code)}`;
-        const res = await fetch(`/api/support?${query}`, { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = (await res.json()) as {
-          ticket?: { status?: TicketStatus };
-          messages?: ThreadMessage[];
-        };
-        if (id !== requestId.current) return;
-        setThread(Array.isArray(data.messages) ? data.messages : []);
-        const status = data.ticket?.status ? toTicketStatus(data.ticket.status) : null;
-        if (status) {
-          setTickets((current) =>
-            current.map((row) => (row.id === ticket.id ? { ...row, status } : row)),
-          );
-        }
+        const loaded = await loadTicketThread(
+          authed ? { ticketId: ticket.id } : { code: ticket.code },
+        );
+        if (id !== requestId.current || !loaded) return;
+        setThread(loaded.messages);
+        setTickets((current) =>
+          current.map((row) => (row.id === ticket.id ? { ...row, status: loaded.status } : row)),
+        );
       } catch {
         // The pane keeps its empty state; the list still works.
       } finally {
@@ -211,7 +134,7 @@ export function SupportTicketCenter() {
   async function handleCreated(created: CreatedTicket) {
     setCreateOpen(false);
     // Unknown (list still loading) counts as guest, like the dialog's fields.
-    if (authed !== true) rememberCode(created.code);
+    if (authed !== true) rememberTicketCode(created.code);
     const list = await load();
     const fresh = list.find((ticket) => ticket.id === created.id);
     if (fresh) {
@@ -291,63 +214,25 @@ export function SupportTicketCenter() {
         emptyState
       ) : (
         <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto">
-          {tickets.map((ticket) => {
-            const active = selectedId === ticket.id;
-            const topic = TOPIC_LABELS[ticket.topic];
-            return (
-              <li key={ticket.id}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTickets((current) =>
-                      current.map((row) =>
-                        row.id === ticket.id ? { ...row, unread: false } : row,
-                      ),
-                    );
-                    void openThread(
-                      ticket,
-                      !window.matchMedia('(min-width: 1024px)').matches,
-                    );
-                  }}
-                  aria-current={active ? 'true' : undefined}
-                  className={`flex w-full flex-col gap-1 px-3 py-3 text-start transition ${
-                    active ? 'bg-[#111144]/[0.05] dark:bg-white/[0.06]' : 'hover:bg-page'
-                  }`}
-                >
-                  <span className="flex w-full items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate text-[13px] font-extrabold text-ink">
-                      {ticket.subject}
-                    </span>
-                    {ticket.unread && (
-                      <span
-                        aria-label={t('پاسخ تازه', 'New reply')}
-                        className="h-2 w-2 shrink-0 rounded-full bg-[#F98513]"
-                      />
-                    )}
-                    <span className="shrink-0 text-[10px] tabular-nums text-faint">
-                      {relativeAge(ticket.updatedAt, lang)}
-                    </span>
-                  </span>
-                  <span className="line-clamp-1 w-full text-[11px] leading-5 text-muted">
-                    {ticket.preview}
-                  </span>
-                  <span className="mt-0.5 flex w-full flex-wrap items-center gap-1.5">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${STATUS_PILL[ticket.status]}`}
-                    >
-                      {statusLabel(ticket.status, lang)}
-                    </span>
-                    <span className="text-[10px] font-bold text-faint">
-                      {topic ? (lang === 'en' ? topic.en : topic.fa) : ticket.topic}
-                    </span>
-                    <bdi dir="ltr" className="ms-auto font-mono text-[10px] font-bold text-faint">
-                      {ticket.code}
-                    </bdi>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
+          {tickets.map((ticket) => (
+            <li key={ticket.id}>
+              <TicketRow
+                ticket={ticket}
+                active={selectedId === ticket.id}
+                onOpen={() => {
+                  setTickets((current) =>
+                    current.map((row) =>
+                      row.id === ticket.id ? { ...row, unread: false } : row,
+                    ),
+                  );
+                  void openThread(
+                    ticket,
+                    !window.matchMedia('(min-width: 1024px)').matches,
+                  );
+                }}
+              />
+            </li>
+          ))}
         </ul>
       )}
     </div>

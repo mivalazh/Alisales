@@ -5,119 +5,36 @@ import { createPortal } from 'react-dom';
 import { useI18n } from '@/lib/i18n';
 import { CarLoader } from '@/components/CarLoader';
 import { Icon } from '@/components/Icon';
+import { TicketRow } from './TicketRow';
 import { TicketThread } from './TicketThread';
-import { formatStamp, relativeAge, statusLabel, STATUS_PILL, toTicketStatus } from './status';
-import type { ThreadMessage, TicketStatus } from './types';
-
-const CODES_KEY = 'alisales-ticket-codes';
-const MAX_CODES = 8;
-
-const TOPIC_LABELS: Record<string, { fa: string; en: string }> = {
-  technical: { fa: 'پشتیبانی فنی', en: 'Technical support' },
-  advertising: { fa: 'همکاری و تبلیغات', en: 'Partnership & advertising' },
-  suggestion: { fa: 'پیشنهاد برند یا قابلیت', en: 'Brand or feature suggestion' },
-  report: { fa: 'گزارش آگهی', en: 'Listing report' },
-};
-
-interface HistoryTicket {
-  id: string;
-  code: string;
-  subject: string;
-  topic: string;
-  status: TicketStatus;
-  preview: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-function readCodes(): string[] {
-  try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(CODES_KEY) ?? '[]');
-    return Array.isArray(parsed)
-      ? parsed.filter((value): value is string => typeof value === 'string')
-      : [];
-  } catch {
-    return [];
-  }
-}
+import { loadGuestTickets, loadTicketThread } from './ticket-api';
+import type { ThreadMessage, TicketSummary } from './types';
 
 /**
  * The ticket history for a browser that only holds tracking codes.
  *
  * `/support/ticket` is the guest entry point: no account, so the codes saved in
  * this browser are the only credential. Each code opens the same read-only
- * thread the inbox renders — shared bubbles, shared status pills — instead of
- * the old first-message/reply columns that duplicated the conversation.
+ * thread the inbox renders — shared bubbles, shared row, shared status pills.
  */
 export function TicketHistoryDialog() {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [tickets, setTickets] = useState<HistoryTicket[]>([]);
+  const [tickets, setTickets] = useState<TicketSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [selected, setSelected] = useState<HistoryTicket | null>(null);
+  const [selected, setSelected] = useState<TicketSummary | null>(null);
   const [thread, setThread] = useState<ThreadMessage[]>([]);
   const [threadLoading, setThreadLoading] = useState(false);
 
   useEffect(() => setMounted(true), []);
 
   const load = useCallback(async () => {
-    const codes = readCodes().slice(0, MAX_CODES);
-    if (codes.length === 0) {
-      setTickets([]);
-      setFailed(false);
-      setLoading(false);
-      return;
-    }
     setLoading(true);
-    setFailed(false);
-    let networkError = false;
-    const rows = await Promise.all(
-      codes.map(async (code): Promise<HistoryTicket | null> => {
-        try {
-          const res = await fetch(`/api/support?code=${encodeURIComponent(code)}`, {
-            cache: 'no-store',
-          });
-          if (!res.ok) return null;
-          const data = (await res.json()) as {
-            ticket?: {
-              id?: string;
-              code?: string;
-              subject?: string;
-              topic?: string;
-              status?: unknown;
-              message?: string;
-              createdAt?: string;
-            };
-            messages?: ThreadMessage[];
-          };
-          const ticket = data.ticket;
-          if (!ticket?.code) return null;
-          const messages = Array.isArray(data.messages) ? data.messages : [];
-          const last = messages[messages.length - 1] ?? null;
-          const preview = last?.body ?? ticket.message ?? '';
-          const createdAt = ticket.createdAt ?? new Date().toISOString();
-          return {
-            id: ticket.id ?? ticket.code,
-            code: ticket.code,
-            subject: ticket.subject || preview.slice(0, 72),
-            topic: ticket.topic ?? 'technical',
-            status: toTicketStatus(ticket.status),
-            preview,
-            createdAt,
-            updatedAt: last?.createdAt ?? createdAt,
-          };
-        } catch {
-          networkError = true;
-          return null;
-        }
-      }),
-    );
-    const resolved = rows.filter((row): row is HistoryTicket => Boolean(row));
-    // An unreachable server must not read as «no tickets».
-    setFailed(networkError && resolved.length === 0);
-    setTickets(resolved);
+    const { tickets: rows, failed: unreadable } = await loadGuestTickets();
+    setTickets(rows);
+    setFailed(unreadable);
     setLoading(false);
   }, []);
 
@@ -154,30 +71,19 @@ export function TicketHistoryDialog() {
     setThread([]);
   }, [open]);
 
-  const openThread = useCallback(async (ticket: HistoryTicket) => {
+  const openThread = useCallback(async (ticket: TicketSummary) => {
     setSelected(ticket);
     setThread([]);
     setThreadLoading(true);
-    try {
-      const res = await fetch(`/api/support?code=${encodeURIComponent(ticket.code)}`, {
-        cache: 'no-store',
-      });
-      if (!res.ok) return;
-      const data = (await res.json()) as {
-        ticket?: { status?: unknown };
-        messages?: ThreadMessage[];
-      };
-      setThread(Array.isArray(data.messages) ? data.messages : []);
-      const status = toTicketStatus(data.ticket?.status);
-      setSelected({ ...ticket, status });
+    const result = await loadTicketThread({ code: ticket.code });
+    if (result) {
+      setThread(result.messages);
+      setSelected({ ...ticket, status: result.status });
       setTickets((current) =>
-        current.map((row) => (row.id === ticket.id ? { ...row, status } : row)),
+        current.map((row) => (row.id === ticket.id ? { ...row, status: result.status } : row)),
       );
-    } catch {
-      // The thread keeps its empty state; the list still works.
-    } finally {
-      setThreadLoading(false);
     }
+    setThreadLoading(false);
   }, []);
 
   const trigger = (
@@ -205,32 +111,30 @@ export function TicketHistoryDialog() {
         onClick={(event) => event.stopPropagation()}
       >
         {selected ? (
-          <div className="flex min-h-0 flex-1 flex-col">
-            <TicketThread
-              subject={selected.subject}
-              code={selected.code}
-              status={selected.status}
-              messages={thread}
-              loading={threadLoading}
-              role="user"
-              /** Read-only: the guest has no account, so the shared composer is replaced. */
-              composerNote={t(
-                'نمایش فقط‌خواندنی است؛ برای ادامه گفتگو وارد حساب شوید.',
-                'This is a read-only view — sign in to continue the conversation.',
-              )}
-              headerAction={
-                <button
-                  type="button"
-                  onClick={() => setSelected(null)}
-                  aria-label={t('بازگشت به فهرست تیکت‌ها', 'Back to the ticket list')}
-                  className="flex h-9 shrink-0 items-center gap-1 rounded-full border border-line px-2.5 text-[10px] font-extrabold text-muted transition hover:border-line-strong hover:text-ink"
-                >
-                  <Icon name="chevronRight" size={14} />
-                  {t('فهرست', 'List')}
-                </button>
-              }
-            />
-          </div>
+          <TicketThread
+            subject={selected.subject}
+            code={selected.code}
+            status={selected.status}
+            messages={thread}
+            loading={threadLoading}
+            role="user"
+            /** Read-only: the guest has no account, so the shared composer is replaced. */
+            composerNote={t(
+              'نمایش فقط‌خواندنی است؛ برای ادامه گفتگو وارد حساب شوید.',
+              'This is a read-only view — sign in to continue the conversation.',
+            )}
+            headerAction={
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                aria-label={t('بازگشت به فهرست تیکت‌ها', 'Back to the ticket list')}
+                className="flex h-9 shrink-0 items-center gap-1 rounded-full border border-line px-2.5 text-[10px] font-extrabold text-muted transition hover:border-line-strong hover:text-ink"
+              >
+                <Icon name="chevronRight" size={14} />
+                {t('فهرست', 'List')}
+              </button>
+            }
+          />
         ) : (
           <>
             <div className="flex items-center gap-2 border-b border-line bg-[#111144] px-4 py-3 text-white">
@@ -242,10 +146,7 @@ export function TicketHistoryDialog() {
                   {t('تیکت‌های من و گفتگو', 'My tickets & conversations')}
                 </h2>
                 <p className="mt-0.5 text-[10px] text-white/60">
-                  {t(
-                    'کدهای پیگیری ذخیره‌شده در همین مرورگر',
-                    'Tracking codes saved in this browser',
-                  )}
+                  {t('کدهای پیگیری ذخیره‌شده در همین مرورگر', 'Tracking codes saved in this browser')}
                 </p>
               </div>
               <button
@@ -283,47 +184,12 @@ export function TicketHistoryDialog() {
                   )}
                 </p>
               ) : (
-                <ul className="space-y-2">
-                  {tickets.map((ticket) => {
-                    const topic = TOPIC_LABELS[ticket.topic];
-                    return (
-                      <li key={ticket.code}>
-                        <button
-                          type="button"
-                          onClick={() => void openThread(ticket)}
-                          className="flex w-full flex-col gap-1 rounded-xl border border-line bg-card px-3 py-2.5 text-start transition hover:border-line-strong hover:bg-page"
-                        >
-                          <span className="flex w-full items-center gap-2">
-                            <span className="min-w-0 flex-1 truncate text-[13px] font-extrabold text-ink">
-                              {ticket.subject}
-                            </span>
-                            <span className="shrink-0 text-[10px] tabular-nums text-faint">
-                              {relativeAge(ticket.updatedAt, lang)}
-                            </span>
-                          </span>
-                          <span className="line-clamp-1 w-full text-[11px] leading-5 text-muted">
-                            {ticket.preview}
-                          </span>
-                          <span className="mt-0.5 flex w-full flex-wrap items-center gap-1.5">
-                            <span
-                              className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${STATUS_PILL[ticket.status]}`}
-                            >
-                              {statusLabel(ticket.status, lang)}
-                            </span>
-                            <span className="text-[10px] font-bold text-faint">
-                              {topic ? (lang === 'en' ? topic.en : topic.fa) : ticket.topic}
-                            </span>
-                            <bdi dir="ltr" className="ms-auto font-mono text-[10px] font-bold text-faint">
-                              {ticket.code}
-                            </bdi>
-                            <time className="text-[10px] text-faint">
-                              <bdi dir="ltr">{formatStamp(ticket.createdAt)}</bdi>
-                            </time>
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
+                <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
+                  {tickets.map((ticket) => (
+                    <li key={ticket.id}>
+                      <TicketRow ticket={ticket} onOpen={() => void openThread(ticket)} />
+                    </li>
+                  ))}
                 </ul>
               )}
             </div>
