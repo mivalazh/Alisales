@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PGlite } from '@electric-sql/pglite';
+import { normalizeSearchText } from '@alisales/schemas';
 import { createDb, IDS } from './helpers/pg';
 
 /**
@@ -79,6 +80,42 @@ describe('public.normalize_search', () => {
 
   it('collapses runs of spaces', async () => {
     expect(await normalize('بنز    کلاس   E')).toBe('بنز کلاس e');
+  });
+});
+
+/**
+ * The hosted folding and the client folding must answer the same string.
+ *
+ * `normalizeSearchText` keeps letters and digits and turns everything else
+ * into a space; `normalize_search` has to do the same, or a quoted query
+ * matches on one backend and not the other. These are the inputs where the two
+ * implementations could drift: quotes, guillemets, punctuation and digits.
+ */
+const PARITY_INPUTS = [
+  '«پژو ۲۰۶»',
+  'Mercedes"Benz',
+  '‘کوییک’',
+  "تویوتا 'کمری'",
+  'پژو، ۲۰۶!',
+  '(VXR)',
+  'a[b]c',
+  'a\\b',
+  'تویوتا/کمری',
+  '50%',
+  '#1',
+  'قیمت: ۱۲٫۵',
+  'A+B&C*D^E~F@G',
+  'کِتاب',
+  '۰۱۲۳۴۵۶۷۸۹',
+  '٠١٢٣٤٥٦٧٨٩',
+  'شاسی‌بلند',
+  '  بنز    کلاس E  ',
+];
+
+describe('normalize_search parity with normalizeSearchText', () => {
+  it.each(PARITY_INPUTS)('folds %j identically', async (input) => {
+    // The SQL function answers null for a blank string; the JS one answers ''.
+    expect((await normalize(input)) ?? '').toBe(normalizeSearchText(input));
   });
 });
 
