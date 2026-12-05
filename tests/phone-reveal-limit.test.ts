@@ -85,6 +85,7 @@ describe('POST /api/phone-reveal', () => {
     const blocked = await POST(request());
     expect(blocked.status).toBe(429);
     expect(Number(blocked.headers.get('retry-after'))).toBeGreaterThan(0);
+    expect(String(warn.mock.calls.at(-1)?.[0])).toContain('reveal cap');
     // The blocked tap is neither answered with a number nor recorded.
     expect(mocks.recordPhoneReveal).toHaveBeenCalledTimes(REVEAL_LIMIT);
   });
@@ -112,34 +113,23 @@ describe('POST /api/phone-reveal', () => {
     expect((await blocked.json()) as { phone?: unknown }).not.toHaveProperty('phone');
   });
 
-  it('logs a missed listing, a withheld number and a capped account', async () => {
-    mocks.getSession.mockResolvedValue({ sub: 'user-f' });
-
-    warn.mockClear();
-    mocks.listingById.mockResolvedValue(null);
-    expect((await POST(request())).status).toBe(404);
-    expect(String(warn.mock.calls[0]?.[0])).toContain('missed listing');
-
-    mocks.listingById.mockResolvedValue(listing({ allowPhoneReveal: false }));
-    warn.mockClear();
-    expect((await POST(request())).status).toBe(403);
-    expect(String(warn.mock.calls[0]?.[0])).toContain('withheld number');
-
-    mocks.listingById.mockResolvedValue(listing());
-    for (let i = 0; i < REVEAL_LIMIT; i++) await POST(request());
-    warn.mockClear();
-    expect((await POST(request())).status).toBe(429);
-    expect(String(warn.mock.calls[0]?.[0])).toContain('reveal cap');
-  });
-
   it('records nothing for a listing that withholds its number or is the owner’s', async () => {
     mocks.getSession.mockResolvedValue({ sub: 'user-e' });
 
+    warn.mockClear();
     mocks.listingById.mockResolvedValue(listing({ allowPhoneReveal: false }));
     expect((await POST(request())).status).toBe(403);
+    expect(String(warn.mock.calls.at(-1)?.[0])).toContain('withheld number');
 
+    mocks.listingById.mockResolvedValue(null);
+    expect((await POST(request())).status).toBe(404);
+    expect(String(warn.mock.calls.at(-1)?.[0])).toContain('missed listing');
+
+    // The owner tapping their own listing is ordinary, so it adds no line.
+    const logged = warn.mock.calls.length;
     mocks.listingById.mockResolvedValue(listing({ sellerId: 'user-e' }));
     expect((await POST(request())).status).toBe(404);
+    expect(warn.mock.calls.length).toBe(logged);
 
     expect(mocks.recordPhoneReveal).not.toHaveBeenCalled();
   });

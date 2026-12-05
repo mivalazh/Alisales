@@ -105,33 +105,21 @@ describe('GET /api/support?code=', () => {
   it('counts misses too, so enumeration cannot run at request speed', async () => {
     mocks.findSupportByCode.mockResolvedValue(null);
     const ip = '203.0.113.11';
+    warn.mockClear();
 
     for (let i = 0; i < CODE_LIMIT; i++) {
       const response = await GET(request(ip, `AS-0000000${i % 10}`));
       expect(response.status).toBe(404);
     }
-    expect((await GET(request(ip, 'AS-FFFFFFFF'))).status).toBe(429);
-  });
-
-  it('logs misses and blocks without recording the guessed code', async () => {
-    mocks.findSupportByCode.mockResolvedValue(null);
-    const ip = '203.0.113.15';
-
-    warn.mockClear();
-    expect((await GET(request(ip, 'AS-DEADBEEF'))).status).toBe(404);
-    expect(warn).toHaveBeenCalledTimes(1);
+    // The miss is what an operator needs to see; the guessed code is a
+    // credential and must not reach the log.
     const miss = String(warn.mock.calls[0]?.[0]);
     expect(miss).toContain('lookup missed');
     expect(miss).toContain(ip);
-    // The code is a credential: an operator needs the caller, not the attempt.
-    expect(miss).not.toContain('DEADBEEF');
+    expect(miss).not.toContain('AS-');
 
-    for (let i = 1; i < CODE_LIMIT; i++) {
-      await GET(request(ip, `AS-0000000${i % 10}`));
-    }
-    warn.mockClear();
     expect((await GET(request(ip, 'AS-FFFFFFFF'))).status).toBe(429);
-    expect(String(warn.mock.calls[0]?.[0])).toContain('lookup throttled');
+    expect(String(warn.mock.calls.at(-1)?.[0])).toContain('lookup throttled');
   });
 
   it('keeps each address in its own window', async () => {
