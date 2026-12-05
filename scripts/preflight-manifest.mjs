@@ -36,6 +36,7 @@ export const MIGRATION_FILES = [
   '0023_search_normalization.sql',
   '0024_stored_search_text.sql',
   '0025_push_subscriptions.sql',
+  '0026_search_punctuation.sql',
 ];
 
 /** Rows in `public` that the app reads or writes directly. */
