@@ -33,6 +33,9 @@ export const MIGRATION_FILES = [
   '0020_notification_item_reads.sql',
   '0021_support_threads.sql',
   '0022_support_reply_events.sql',
+  '0023_search_normalization.sql',
+  '0024_stored_search_text.sql',
+  '0025_push_subscriptions.sql',
 ];
 
 /** Rows in `public` that the app reads or writes directly. */
@@ -68,11 +71,13 @@ export const TABLES = [
   { name: 'listing_events', migration: '0012_notification_history.sql' },
   { name: 'notification_reads', migration: '0012_notification_history.sql' },
   { name: 'health_probes', migration: '0013_health_probes.sql' },
+  { name: 'push_subscriptions', migration: '0025_push_subscriptions.sql' },
 ];
 
 /** RPCs the server calls; a missing one breaks a feature quietly. */
 export const RPCS = [
-  { name: 'search_listings', migration: '0005_sold_visibility_reactivation.sql' },
+  { name: 'search_listings', migration: '0024_stored_search_text.sql' },
+  { name: 'normalize_search', migration: '0023_search_normalization.sql' },
   { name: 'is_listing_public', migration: '0005_sold_visibility_reactivation.sql' },
   { name: 'get_seller_phone', migration: '0005_sold_visibility_reactivation.sql' },
   { name: 'effective_plan', migration: '0002_functions.sql' },
@@ -116,4 +121,10 @@ export const COLUMNS = [
   { table: 'vehicles', column: 'bike_type', migration: '0014_vehicle_category_specs.sql' },
   { table: 'vehicles', column: 'heavy_type', migration: '0014_vehicle_category_specs.sql' },
   { table: 'vehicles', column: 'working_hours', migration: '0014_vehicle_category_specs.sql' },
+  // Folded search copy written with each row (0024).
+  { table: 'vehicles', column: 'model_search', migration: '0024_stored_search_text.sql' },
+  { table: 'vehicles', column: 'trim_search', migration: '0024_stored_search_text.sql' },
+  { table: 'vehicles', column: 'brand_search', migration: '0024_stored_search_text.sql' },
+  { table: 'listings', column: 'description_search', migration: '0024_stored_search_text.sql' },
+  { table: 'part_details', column: 'title_search', migration: '0024_stored_search_text.sql' },
 ];

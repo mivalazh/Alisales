@@ -10,7 +10,7 @@
 
 /** ۰۱۲۳۴۵۶۷۸۹ and ٠١٢٣٤٥٦٧٨٩ → 0123456789. */
 export function toAsciiDigits(input: string): string {
-  return input.replace(/[۰-۹٠-٩]/g, (digit) => {
+  return input.replace(/[\u06F0-\u06F9\u0660-\u0669]/g, (digit) => {
     const code = digit.charCodeAt(0);
     return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
   });
