@@ -11,9 +11,16 @@ import { claimSupportRequest, findSupportByCode } from '@/lib/support-store';
  * the account that redeems it becomes the owner and from then on the ticket
  * appears in the inbox like any other.
  *
- * A code that already belongs to another account is refused without saying
- * anything about the ticket. Codes are eight random hex characters, and this
- * endpoint is rate-limited per account, so guessing one is not practical.
+ * A code that already belongs to another account is refused with the same
+ * generic answer and says nothing about the ticket. Codes are eight random hex
+ * characters, and this endpoint is rate-limited per account, so guessing one
+ * is not practical.
+ *
+ * The claim writes only where the owner is still empty, so two accounts can
+ * race and a failed write leaves the ticket unowned. Ownership is therefore
+ * decided by re-reading the ticket after the write: success is answered only
+ * when this account now owns it, and every other outcome is a generic 409 that
+ * never carries the subject.
  */
 
 const CLAIM_LIMIT = 10;
@@ -60,27 +67,35 @@ export async function POST(request: Request): Promise<NextResponse> {
   if (!ticket) {
     return NextResponse.json({ error: 'تیکتی با این کد پیدا نشد.' }, { status: 404 });
   }
-  if (ticket.userId && ticket.userId !== session.sub) {
+  // The store writes only where the owner is still empty, so a concurrent
+  // claim cannot overwrite the first account that got here, and a failed
+  // write leaves the ticket unowned. A rejected write is swallowed because
+  // the re-read below decides the answer; a ticket this account already owns
+  // needs no write at all.
+  if (!ticket.userId) {
+    await claimSupportRequest(ticket.id, session.sub).catch(() => {});
+  }
+
+  // Success only for a ticket this account now owns: a lost race and a failed
+  // write both leave it owned by somebody else or by nobody.
+  const claimed = await findSupportByCode(code);
+  if (!claimed || claimed.userId !== session.sub) {
     return NextResponse.json(
-      { error: 'این کد پیگیری قبلاً به حساب دیگری متصل شده است.' },
+      { error: 'این کد پیگیری به این حساب متصل نشد.' },
       { status: 409 },
     );
   }
 
-  // The store writes only where the owner is still empty, so a concurrent
-  // claim cannot overwrite the first account that got here.
-  if (!ticket.userId) await claimSupportRequest(ticket.id, session.sub);
-
   return NextResponse.json({
     ok: true,
     ticket: {
-      id: ticket.id,
-      code: ticket.code,
-      subject: ticket.subject,
-      topic: ticket.topic,
-      status: ticket.status,
-      createdAt: ticket.createdAt,
-      updatedAt: ticket.updatedAt,
+      id: claimed.id,
+      code: claimed.code,
+      subject: claimed.subject,
+      topic: claimed.topic,
+      status: claimed.status,
+      createdAt: claimed.createdAt,
+      updatedAt: claimed.updatedAt,
     },
   });
 }
