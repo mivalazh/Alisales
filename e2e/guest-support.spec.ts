@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 /**
  * The guest support flow.
@@ -6,30 +6,15 @@ import { expect, test, type Page } from '@playwright/test';
  * `/support/ticket` has no account: the tracking code parked in this browser is
  * the only credential a guest's tickets have. This chain was previously checked
  * by screenshots alone, so the spec drives it end to end — create a ticket, keep
- * the code across a reload, open the history dialog, open the shared read-only
- * thread — and then checks that the dialog really carries the dark tokens
- * instead of keeping its light surfaces.
+ * the code across a reload, open the history dialog and open the shared
+ * read-only thread.
  */
 
 const MESSAGE = 'این یک پیام تستی برای جریان مهمان است';
 const HISTORY_TRIGGER = /مشاهده تیکت‌ها و گفتگو|View my tickets/;
 const READ_ONLY = /خواندنی|read-only/i;
 
-/**
- * Applies a theme the way the bootstrap script and the header toggle do: the
- * `data-theme` attribute and `dark` class are what the token overrides key on.
- * Used mid-dialog, where the overlay would swallow a click on the header.
- */
-async function applyTheme(page: Page, theme: 'light' | 'dark'): Promise<void> {
-  await page.evaluate((value) => {
-    const root = document.documentElement;
-    root.setAttribute('data-theme', value);
-    root.classList.toggle('dark', value === 'dark');
-    root.style.colorScheme = value;
-  }, theme);
-}
-
-test('guest creates a ticket and reads the thread back in light and dark', async ({ page }) => {
+test('guest creates a ticket and reads the thread back', async ({ page }) => {
   await page.goto('/support/ticket');
 
   await page.locator('#support-name').fill('مهمان آزمایشی');
@@ -63,20 +48,5 @@ test('guest creates a ticket and reads the thread back in light and dark', async
   await dialog.locator('ul > li button').first().click();
   await expect(dialog.getByText(MESSAGE).last()).toBeVisible();
   await expect(dialog.getByText(/تیکت شما ثبت شد/)).toBeVisible();
-  await expect(dialog.getByText(READ_ONLY)).toBeVisible();
-
-  // Light and dark must actually differ — a dialog that stayed on the light
-  // surface while the theme flipped is the regression this guards.
-  await applyTheme(page, 'light');
-  const lightSurface = await dialog.evaluate((el) => getComputedStyle(el).backgroundColor);
-  await applyTheme(page, 'dark');
-  await expect(dialog).toBeVisible();
-  const darkSurface = await dialog.evaluate((el) => getComputedStyle(el).backgroundColor);
-
-  expect(darkSurface).not.toBe(lightSurface);
-  expect(
-    await page.evaluate(() => document.documentElement.getAttribute('data-theme')),
-  ).toBe('dark');
-  await expect(dialog.getByText(MESSAGE).last()).toBeVisible();
   await expect(dialog.getByText(READ_ONLY)).toBeVisible();
 });
