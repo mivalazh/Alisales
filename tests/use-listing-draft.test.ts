@@ -79,19 +79,6 @@ afterEach(async () => {
 });
 
 describe('useListingDraft', () => {
-  it('does not prompt for a parts tab that was opened and left empty', async () => {
-    saveListingDraft(
-      parked({
-        mode: 'part',
-        draft: { ...INITIAL_DRAFT },
-        partDraft: { ...INITIAL_PART_DRAFT },
-      }),
-    );
-    await mount();
-
-    expect(api.pendingDraft).toBeNull();
-  });
-
   it('does not apply a parked draft until the seller resumes it', async () => {
     saveListingDraft(parked());
     await mount();

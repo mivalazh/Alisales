@@ -65,11 +65,10 @@ export function useListingDraft(): ListingDraftController {
   // still submits IRR (the one stored currency).
   const [unit, setUnit] = useState<PriceUnit>('toman');
   const [pendingDraft, setPendingDraft] = useState<SavedListingDraft | null>(null);
-  const [published, setPublished] = useState(false);
   // Mirrors the state above, readable inside effects before React commits.
   const pendingRef = useRef<SavedListingDraft | null>(null);
-  // `published` stops the effect from scheduling another save; `publishedRef`
-  // stops a timer that was already in flight when the publish landed.
+  // Stops new edits from being parked, and a flush from writing a snapshot
+  // that was already in flight when the publish landed.
   const publishedRef = useRef(false);
   // The snapshot the pending timer would write. iOS suspends timers in a
   // backgrounded tab, so the last edit has to be flushed by hand on hide.
@@ -121,7 +120,7 @@ export function useListingDraft(): ListingDraftController {
   // untouched form leaves the parked draft alone; the first keystroke answers
   // it as «start fresh». A published listing never parks again.
   useEffect(() => {
-    if (published) return;
+    if (publishedRef.current) return;
     const snapshot = { draft, partDraft, mode, category, unit };
     const blank = isBlankListingDraft(snapshot);
     if (pendingRef.current) {
@@ -139,7 +138,7 @@ export function useListingDraft(): ListingDraftController {
     saveDirty.current = true;
     const timer = setTimeout(flushSave, SAVE_PAUSE_MS);
     return () => clearTimeout(timer);
-  }, [draft, partDraft, mode, category, unit, published]);
+  }, [draft, partDraft, mode, category, unit, flushSave]);
 
   const resumeDraft = useCallback(() => {
     const saved = pendingRef.current;
@@ -167,7 +166,6 @@ export function useListingDraft(): ListingDraftController {
     saveDirty.current = false;
     publishedRef.current = true;
     setPendingDraft(null);
-    setPublished(true);
     clearListingDraft();
   }, []);
 
@@ -177,7 +175,6 @@ export function useListingDraft(): ListingDraftController {
     saveDirty.current = false;
     publishedRef.current = false;
     setPendingDraft(null);
-    setPublished(false);
     clearListingDraft();
     setDraft(INITIAL_DRAFT);
     setPartDraft(INITIAL_PART_DRAFT);
