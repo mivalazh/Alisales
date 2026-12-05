@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth/session';
 import { admin, accountPhone, listingById, recordPhoneReveal } from '@/lib/data/s2-store';
 import { FIXTURE_SELLER_PHONE, getSellerPhone } from '@/lib/data/listings';
-import { clientAddress, rateLimit } from '@/lib/security/rate-limit';
+import { rateLimit } from '@/lib/security/rate-limit';
+import { blockedLimitEvent } from '@/lib/monitoring/events';
+import { recordMonitorEvents } from '@/lib/monitoring/store';
 
 /**
  * Reveals are capped per account, not per listing: the number is the asset a
@@ -44,21 +46,10 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   const listing = await listingById(listingId);
-  // An unknown or inactive listing is a failed lookup worth seeing; the owner
-  // tapping their own listing is ordinary and stays quiet.
-  if (!listing || listing.state !== 'active') {
-    console.warn(
-      `[alisales][phone-reveal] account ${session.sub} missed listing ${listingId} from ${clientAddress(request)}`,
-    );
-    return NextResponse.json({ ok: false }, { status: 404 });
-  }
-  if (listing.sellerId === session.sub) {
+  if (!listing || listing.state !== 'active' || listing.sellerId === session.sub) {
     return NextResponse.json({ ok: false }, { status: 404 });
   }
   if (!listing.allowPhoneReveal) {
-    console.warn(
-      `[alisales][phone-reveal] account ${session.sub} asked for a withheld number on ${listingId}`,
-    );
     return NextResponse.json({ ok: false }, { status: 403 });
   }
 
@@ -73,9 +64,9 @@ export async function POST(request: Request): Promise<NextResponse> {
     windowMs: REVEAL_WINDOW_MS,
   });
   if (!limited.ok) {
-    console.warn(
-      `[alisales][phone-reveal] account ${session.sub} hit the reveal cap from ${clientAddress(request)} (retry after ${limited.retryAfterSeconds}s)`,
-    );
+    await recordMonitorEvents([
+      blockedLimitEvent('phone-reveal', '/api/phone-reveal'),
+    ]).catch(() => {});
     return NextResponse.json(
       { error: 'نمایش شماره برای این حساب به سقف رسیده است. کمی بعد دوباره تلاش کنید.' },
       { status: 429, headers: { 'Retry-After': String(limited.retryAfterSeconds) } },

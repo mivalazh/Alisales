@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
   findSupportByCode: vi.fn(),
   listSupportMessages: vi.fn(),
+  recordMonitorEvents: vi.fn(),
 }));
 
 vi.mock('@/lib/auth/session', () => ({ getSession: mocks.getSession }));
@@ -35,6 +36,8 @@ vi.mock('@/lib/support-store', () => ({
   claimSupportRequest: vi.fn(async () => {}),
   createSupportRequest: vi.fn(),
 }));
+
+vi.mock('@/lib/monitoring/store', () => ({ recordMonitorEvents: mocks.recordMonitorEvents }));
 
 const { GET } = await import('../apps/web/app/api/support/route');
 
@@ -69,6 +72,8 @@ beforeEach(() => {
   mocks.findSupportByCode.mockReset();
   mocks.listSupportMessages.mockReset();
   mocks.listSupportMessages.mockResolvedValue([]);
+  mocks.recordMonitorEvents.mockReset();
+  mocks.recordMonitorEvents.mockResolvedValue(undefined);
 });
 
 describe('GET /api/support?code=', () => {
@@ -118,8 +123,34 @@ describe('GET /api/support?code=', () => {
     expect(miss).toContain(ip);
     expect(miss).not.toContain('AS-');
 
+    // The throttle itself is a structured monitor event; a refusal adds no
+    // second line of its own.
     expect((await GET(request(ip, 'AS-FFFFFFFF'))).status).toBe(429);
-    expect(String(warn.mock.calls.at(-1)?.[0])).toContain('lookup throttled');
+    expect(warn.mock.calls.length).toBe(CODE_LIMIT);
+  });
+
+  it('records a throttled lookup in the monitor feed', async () => {
+    mocks.findSupportByCode.mockResolvedValue(null);
+    const ip = '203.0.113.16';
+
+    for (let i = 0; i < CODE_LIMIT; i++) await GET(request(ip));
+    // Allowed lookups — even misses — are ordinary traffic, not abuse events.
+    expect(mocks.recordMonitorEvents).not.toHaveBeenCalled();
+
+    expect((await GET(request(ip))).status).toBe(429);
+    expect(mocks.recordMonitorEvents).toHaveBeenCalledTimes(1);
+    const [events] = mocks.recordMonitorEvents.mock.calls[0] as [Array<Record<string, unknown>>];
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      kind: 'error',
+      route: '/api/support',
+      source: 'server',
+      status: 429,
+    });
+    expect(String(events[0]?.message)).toContain('ticket-code');
+    // The feed names the limit, never the caller's address or guessed code.
+    expect(String(events[0]?.message)).not.toContain(ip);
+    expect(String(events[0]?.message)).not.toContain('AS-');
   });
 
   it('keeps each address in its own window', async () => {

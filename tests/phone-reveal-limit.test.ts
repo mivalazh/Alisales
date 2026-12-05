@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   listingById: vi.fn(),
   recordPhoneReveal: vi.fn(),
   getSellerPhone: vi.fn(),
+  recordMonitorEvents: vi.fn(),
 }));
 
 vi.mock('@/lib/auth/session', () => ({ getSession: mocks.getSession }));
@@ -27,6 +28,8 @@ vi.mock('@/lib/data/listings', () => ({
   getSellerPhone: mocks.getSellerPhone,
   FIXTURE_SELLER_PHONE: '09120000000',
 }));
+
+vi.mock('@/lib/monitoring/store', () => ({ recordMonitorEvents: mocks.recordMonitorEvents }));
 
 const { POST } = await import('../apps/web/app/api/phone-reveal/route');
 
@@ -61,6 +64,8 @@ beforeEach(() => {
   mocks.recordPhoneReveal.mockResolvedValue(undefined);
   mocks.getSellerPhone.mockReset();
   mocks.getSellerPhone.mockResolvedValue('09123456789');
+  mocks.recordMonitorEvents.mockReset();
+  mocks.recordMonitorEvents.mockResolvedValue(undefined);
 });
 
 describe('POST /api/phone-reveal', () => {
@@ -85,7 +90,6 @@ describe('POST /api/phone-reveal', () => {
     const blocked = await POST(request());
     expect(blocked.status).toBe(429);
     expect(Number(blocked.headers.get('retry-after'))).toBeGreaterThan(0);
-    expect(String(warn.mock.calls.at(-1)?.[0])).toContain('reveal cap');
     // The blocked tap is neither answered with a number nor recorded.
     expect(mocks.recordPhoneReveal).toHaveBeenCalledTimes(REVEAL_LIMIT);
   });
@@ -115,6 +119,27 @@ describe('POST /api/phone-reveal', () => {
     expect((await blocked.json()) as { phone?: unknown }).not.toHaveProperty('phone');
   });
 
+  it('records a capped tap in the monitor feed', async () => {
+    mocks.getSession.mockResolvedValue({ sub: 'user-h' });
+    for (let i = 0; i < REVEAL_LIMIT; i++) expect((await POST(request())).status).toBe(200);
+    // Reveals and refusals are ordinary traffic; only the cap is an abuse event.
+    expect(mocks.recordMonitorEvents).not.toHaveBeenCalled();
+
+    expect((await POST(request())).status).toBe(429);
+    expect(mocks.recordMonitorEvents).toHaveBeenCalledTimes(1);
+    const [events] = mocks.recordMonitorEvents.mock.calls[0] as [Array<Record<string, unknown>>];
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      kind: 'error',
+      route: '/api/phone-reveal',
+      source: 'server',
+      status: 429,
+    });
+    expect(String(events[0]?.message)).toContain('phone reveal');
+    // No account id or number reaches the feed.
+    expect(String(events[0]?.message)).not.toContain('user-h');
+  });
+
   it('does not spend allowance on a refusal or a 404', async () => {
     mocks.getSession.mockResolvedValue({ sub: 'user-g' });
 
@@ -137,23 +162,21 @@ describe('POST /api/phone-reveal', () => {
     expect(mocks.recordPhoneReveal).toHaveBeenCalledTimes(1);
   });
 
-  it('records nothing for a listing that withholds its number or is the owner’s', async () => {
+  it('answers every refusal quietly', async () => {
     mocks.getSession.mockResolvedValue({ sub: 'user-e' });
 
     warn.mockClear();
+    // A withheld number is the listing working as intended, not a failure.
     mocks.listingById.mockResolvedValue(listing({ allowPhoneReveal: false }));
     expect((await POST(request())).status).toBe(403);
-    expect(String(warn.mock.calls.at(-1)?.[0])).toContain('withheld number');
+    expect(warn).not.toHaveBeenCalled();
 
+    // Nor is an unknown listing, or the owner tapping their own.
     mocks.listingById.mockResolvedValue(null);
     expect((await POST(request())).status).toBe(404);
-    expect(String(warn.mock.calls.at(-1)?.[0])).toContain('missed listing');
-
-    // The owner tapping their own listing is ordinary, so it adds no line.
-    const logged = warn.mock.calls.length;
     mocks.listingById.mockResolvedValue(listing({ sellerId: 'user-e' }));
     expect((await POST(request())).status).toBe(404);
-    expect(warn.mock.calls.length).toBe(logged);
+    expect(warn).not.toHaveBeenCalled();
 
     expect(mocks.recordPhoneReveal).not.toHaveBeenCalled();
   });

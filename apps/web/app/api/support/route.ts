@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth/session';
 import { adminSession } from '@/lib/admin/guard';
 import { clientAddress, rateLimit } from '@/lib/security/rate-limit';
+import { blockedLimitEvent } from '@/lib/monitoring/events';
+import { recordMonitorEvents } from '@/lib/monitoring/store';
 import {
   markNotificationItemsRead,
   notificationReadState,
@@ -124,10 +126,9 @@ export async function GET(request: Request): Promise<NextResponse> {
       windowMs: GUEST_CODE_WINDOW_MS,
     });
     if (!limited.ok) {
-      // A blocked sweep is the loudest abuse signal this endpoint has.
-      console.warn(
-        `[alisales][support] guest code lookup throttled for ${clientAddress(request)} (retry after ${limited.retryAfterSeconds}s)`,
-      );
+      await recordMonitorEvents([
+        blockedLimitEvent('guest-ticket-code', '/api/support'),
+      ]).catch(() => {});
       return NextResponse.json(
         { error: 'درخواست‌های بیش از حد مجاز است. کمی بعد دوباره تلاش کنید.' },
         { status: 429, headers: { 'Retry-After': String(limited.retryAfterSeconds) } },

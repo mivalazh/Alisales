@@ -181,6 +181,36 @@ export function sanitizeMonitorEvent(raw: unknown, now = Date.now()): MonitorEve
   return null;
 }
 
+export type BlockedLimit = 'guest-ticket-code' | 'phone-reveal';
+
+const BLOCKED_LIMIT_MESSAGE: Record<BlockedLimit, string> = {
+  'guest-ticket-code': 'Rate limit blocked a guest ticket-code lookup',
+  'phone-reveal': 'Rate limit blocked a phone reveal (account cap)',
+};
+
+/**
+ * Server-side event for a request an abuse limit refused.
+ *
+ * Recorded as an ordinary `error` event — status 429, a message naming the
+ * limit — so blocked attempts land in the existing feed (grouped and counted
+ * by `summarizeMonitorEvents`) without a new event kind or a second read model.
+ */
+export function blockedLimitEvent(
+  limit: BlockedLimit,
+  route: string,
+  now = Date.now(),
+): ErrorMonitorEvent {
+  return {
+    kind: 'error',
+    id: eventId(undefined),
+    at: new Date(now).toISOString(),
+    route: normalizeRoute(route),
+    source: 'server',
+    message: BLOCKED_LIMIT_MESSAGE[limit],
+    status: 429,
+  };
+}
+
 /** Nearest-rank percentile on a copy, so the caller's array is untouched. */
 export function percentile(values: readonly number[], p: number): number {
   if (values.length === 0) return 0;
