@@ -71,6 +71,21 @@ export function useListingDraft(): ListingDraftController {
   // `published` stops the effect from scheduling another save; `publishedRef`
   // stops a timer that was already in flight when the publish landed.
   const publishedRef = useRef(false);
+  // The snapshot the pending timer would write. iOS suspends timers in a
+  // backgrounded tab, so the last edit has to be flushed by hand on hide.
+  const pendingSave = useRef<SavedListingDraft | null>(null);
+  const saveDirty = useRef(false);
+
+  /** Write what the timer is holding now, without waiting for the pause. */
+  const flushSave = useCallback(() => {
+    if (!saveDirty.current || publishedRef.current) return;
+    saveDirty.current = false;
+    const snapshot = pendingSave.current;
+    pendingSave.current = null;
+    if (!snapshot) return;
+    if (isBlankListingDraft(snapshot)) clearListingDraft();
+    else saveListingDraft(snapshot);
+  }, []);
 
   // Only /new renders the form, so a parked draft can never belong to an edit.
   // Reading it on mount keeps localStorage out of the render path, where the
@@ -83,6 +98,25 @@ export function useListingDraft(): ListingDraftController {
     setPendingDraft(saved);
   }, []);
 
+  // A hidden tab is the moment Safari stops running this page's timers, so the
+  // pending save is written here instead — and again on the unload that
+  // follows, which some browsers fire without a visibility change.
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushSave();
+    };
+    const onPageHide = () => flushSave();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      // Leaving the form (router navigation, success screen) also unmounts the
+      // hook; the last keystroke should not be the one that is lost.
+      flushSave();
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, [flushSave]);
+
   // Park each edit after a short pause. While the prompt is unanswered an
   // untouched form leaves the parked draft alone; the first keystroke answers
   // it as «start fresh». A published listing never parks again.
@@ -91,15 +125,19 @@ export function useListingDraft(): ListingDraftController {
     const snapshot = { draft, partDraft, mode, category, unit };
     const blank = isBlankListingDraft(snapshot);
     if (pendingRef.current) {
-      if (blank) return;
+      if (blank) {
+        // An untouched form must leave the parked draft alone, and a hide now
+        // must not write the blank snapshot over it.
+        pendingSave.current = null;
+        saveDirty.current = false;
+        return;
+      }
       pendingRef.current = null;
       setPendingDraft(null);
     }
-    const timer = setTimeout(() => {
-      if (publishedRef.current) return;
-      if (blank) clearListingDraft();
-      else saveListingDraft(snapshot);
-    }, SAVE_PAUSE_MS);
+    pendingSave.current = snapshot;
+    saveDirty.current = true;
+    const timer = setTimeout(flushSave, SAVE_PAUSE_MS);
     return () => clearTimeout(timer);
   }, [draft, partDraft, mode, category, unit, published]);
 
@@ -117,12 +155,16 @@ export function useListingDraft(): ListingDraftController {
 
   const discardDraft = useCallback(() => {
     pendingRef.current = null;
+    pendingSave.current = null;
+    saveDirty.current = false;
     setPendingDraft(null);
     clearListingDraft();
   }, []);
 
   const markPublished = useCallback(() => {
     pendingRef.current = null;
+    pendingSave.current = null;
+    saveDirty.current = false;
     publishedRef.current = true;
     setPendingDraft(null);
     setPublished(true);
@@ -131,6 +173,8 @@ export function useListingDraft(): ListingDraftController {
 
   const resetDraft = useCallback(() => {
     pendingRef.current = null;
+    pendingSave.current = null;
+    saveDirty.current = false;
     publishedRef.current = false;
     setPendingDraft(null);
     setPublished(false);

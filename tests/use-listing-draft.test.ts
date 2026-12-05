@@ -61,6 +61,10 @@ beforeEach(() => {
   (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   localStorage.clear();
+  Object.defineProperty(document, 'visibilityState', {
+    configurable: true,
+    get: () => 'visible',
+  });
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -143,6 +147,49 @@ describe('useListingDraft', () => {
     await flushSave();
 
     expect(readListingDraft()?.draft.model).toBe('sorento');
+  });
+
+  it('flushes the pending save when the tab is hidden before the pause ends', async () => {
+    await mount();
+    await act(async () => {
+      api.setDraft((current) => ({ ...current, model: 'sportage' }));
+    });
+    // The timer has not run — this is the state iOS freezes on backgrounding.
+    expect(readListingDraft()).toBeNull();
+
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'hidden',
+    });
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    expect(readListingDraft()?.draft.model).toBe('sportage');
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'visible',
+    });
+  });
+
+  it('flushes on pagehide and never re-parks a published listing', async () => {
+    await mount();
+    await act(async () => {
+      api.setDraft((current) => ({ ...current, model: 'tiguan' }));
+    });
+    await act(async () => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    expect(readListingDraft()?.draft.model).toBe('tiguan');
+
+    // Publishing clears the draft; a later hide must not write it back.
+    await act(async () => {
+      api.markPublished();
+    });
+    await act(async () => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    expect(readListingDraft()).toBeNull();
   });
 
   it('answers the prompt as «start fresh» when the seller types first', async () => {
