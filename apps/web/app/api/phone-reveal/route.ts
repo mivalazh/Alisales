@@ -23,7 +23,8 @@ const REVEAL_WINDOW_MS = 24 * 60 * 60 * 1000;
  *
  * The response carries the number so the CTA can become a real call link after
  * the reveal — the phone is never exposed before this authenticated call. An
- * account past its daily cap gets 429 before the listing is even read.
+ * account past its daily cap gets 429, but only after the listing is validated:
+ * a refused tap does not spend allowance.
  */
 export async function POST(request: Request): Promise<NextResponse> {
   const session = await getSession();
@@ -40,25 +41,6 @@ export async function POST(request: Request): Promise<NextResponse> {
     : '';
   if (!listingId) {
     return NextResponse.json({ error: 'شناسه آگهی لازم است.' }, { status: 400 });
-  }
-
-  // Checked before the listing read, so a blocked account never touches the
-  // store: no row is read, no reveal is written, no number is returned.
-  const limited = rateLimit({
-    request,
-    bucket: 'phone-reveal',
-    key: session.sub,
-    limit: REVEAL_LIMIT,
-    windowMs: REVEAL_WINDOW_MS,
-  });
-  if (!limited.ok) {
-    console.warn(
-      `[alisales][phone-reveal] account ${session.sub} hit the reveal cap from ${clientAddress(request)} (retry after ${limited.retryAfterSeconds}s)`,
-    );
-    return NextResponse.json(
-      { error: 'نمایش شماره برای این حساب به سقف رسیده است. کمی بعد دوباره تلاش کنید.' },
-      { status: 429, headers: { 'Retry-After': String(limited.retryAfterSeconds) } },
-    );
   }
 
   const listing = await listingById(listingId);
@@ -78,6 +60,26 @@ export async function POST(request: Request): Promise<NextResponse> {
       `[alisales][phone-reveal] account ${session.sub} asked for a withheld number on ${listingId}`,
     );
     return NextResponse.json({ ok: false }, { status: 403 });
+  }
+
+  // Checked only after the listing is validated, so a refused tap (missing,
+  // owner's, or a withheld number) never spends the account's allowance — and
+  // before the reveal is recorded, so a blocked tap still writes no row.
+  const limited = rateLimit({
+    request,
+    bucket: 'phone-reveal',
+    key: session.sub,
+    limit: REVEAL_LIMIT,
+    windowMs: REVEAL_WINDOW_MS,
+  });
+  if (!limited.ok) {
+    console.warn(
+      `[alisales][phone-reveal] account ${session.sub} hit the reveal cap from ${clientAddress(request)} (retry after ${limited.retryAfterSeconds}s)`,
+    );
+    return NextResponse.json(
+      { error: 'نمایش شماره برای این حساب به سقف رسیده است. کمی بعد دوباره تلاش کنید.' },
+      { status: 429, headers: { 'Retry-After': String(limited.retryAfterSeconds) } },
+    );
   }
 
   await recordPhoneReveal(listingId, session.sub);

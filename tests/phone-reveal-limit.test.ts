@@ -99,7 +99,7 @@ describe('POST /api/phone-reveal', () => {
     expect((await POST(request())).status).toBe(200);
   });
 
-  it('blocks before the listing is read or anything is recorded', async () => {
+  it('blocks an over-cap tap after validation and never records it', async () => {
     mocks.getSession.mockResolvedValue({ sub: 'user-d' });
     for (let i = 0; i < REVEAL_LIMIT; i++) {
       expect((await POST(request())).status).toBe(200);
@@ -108,9 +108,33 @@ describe('POST /api/phone-reveal', () => {
 
     const blocked = await POST(request());
     expect(blocked.status).toBe(429);
-    expect(mocks.listingById).not.toHaveBeenCalled();
+    // The listing is read first so refusals cannot spend allowance, but the
+    // blocked tap still writes no reveal and returns no number.
+    expect(mocks.listingById).toHaveBeenCalledTimes(1);
     expect(mocks.recordPhoneReveal).toHaveBeenCalledTimes(REVEAL_LIMIT);
     expect((await blocked.json()) as { phone?: unknown }).not.toHaveProperty('phone');
+  });
+
+  it('does not spend allowance on a refusal or a 404', async () => {
+    mocks.getSession.mockResolvedValue({ sub: 'user-g' });
+
+    // A listing that withholds its number refuses every tap.
+    mocks.listingById.mockResolvedValue(listing({ allowPhoneReveal: false }));
+    for (let i = 0; i < REVEAL_LIMIT; i++) {
+      expect((await POST(request())).status).toBe(403);
+    }
+
+    // The owner’s own listing and an unknown one are both 404s.
+    mocks.listingById.mockResolvedValue(listing({ sellerId: 'user-g' }));
+    for (let i = 0; i < 5; i++) expect((await POST(request())).status).toBe(404);
+    mocks.listingById.mockResolvedValue(null);
+    for (let i = 0; i < 5; i++) expect((await POST(request())).status).toBe(404);
+    expect(mocks.recordPhoneReveal).not.toHaveBeenCalled();
+
+    // The allowance is untouched, so a real reveal still goes through.
+    mocks.listingById.mockResolvedValue(listing());
+    expect((await POST(request())).status).toBe(200);
+    expect(mocks.recordPhoneReveal).toHaveBeenCalledTimes(1);
   });
 
   it('records nothing for a listing that withholds its number or is the owner’s', async () => {
