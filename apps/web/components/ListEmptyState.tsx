@@ -23,7 +23,7 @@ export function ListEmptyState({
   descriptionAlign?: 'center' | 'start';
 }) {
   return (
-    <div className="mx-auto max-w-lg rounded-2xl border border-slate-200/80 bg-white p-10 text-center shadow-sm dark:border-white/10 dark:bg-white/[0.03]">
+    <div className="mx-auto max-w-lg rounded-2xl border border-slate-200/80 bg-white p-10 text-center shadow-sm dark:border-white/10 dark:bg-white/[0.06]">
       <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#F4F1EC] text-[#111144] dark:bg-white/[0.06] dark:text-[#F4F1EC]">
         <Icon name={icon} size={26} />
       </span>

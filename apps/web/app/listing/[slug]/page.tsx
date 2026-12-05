@@ -391,7 +391,7 @@ export default async function ListingDetailPage({
             {extraSpecs.map((spec) => (
               <div
                 key={`${spec.label}-${spec.value}`}
-                className="flex flex-col gap-1 rounded-xl border border-slate-200/70 bg-[#F4F1EC]/60 p-3 dark:border-white/10 dark:bg-white/[0.04]"
+                className="flex flex-col gap-1 rounded-xl border border-slate-200/70 bg-[#F4F1EC]/60 p-3 dark:border-white/10 dark:bg-white/[0.06]"
               >
                 <dt className="text-xs text-slate-500 dark:text-slate-400">{spec.label}</dt>
                 <dd className="mt-0.5 flex items-center gap-1.5 text-sm font-bold text-[#111144] dark:text-[#F4F1EC]">
