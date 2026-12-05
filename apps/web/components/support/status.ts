@@ -9,7 +9,7 @@ export const STATUS_LABEL: Record<TicketStatus, { fa: string; en: string }> = {
 
 /** Crisp status pills: neutral, amber, emerald, muted — never a blue chip. */
 export const STATUS_PILL: Record<TicketStatus, string> = {
-  open: 'bg-[#111144]/8 text-[#111144] dark:bg-white/10 dark:text-[#F4F1EC]',
+  open: 'bg-[#EBF4FF] text-[#1D4ED8] dark:bg-sky-500/15 dark:text-sky-300',
   pending:
     'bg-[#F98513]/15 text-[#B45309] dark:bg-[#F98513]/20 dark:text-[#F98513]',
   answered:

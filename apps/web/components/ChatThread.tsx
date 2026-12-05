@@ -336,7 +336,7 @@ export function ChatThread({
       className="mx-auto flex h-[calc(100dvh-var(--shell-top))] w-full max-w-2xl flex-col overflow-hidden overscroll-contain"
     >
       {/* Messenger header: back, peer identity, presence. Nothing else. */}
-      <header className="flex shrink-0 items-center gap-2 border-b border-line bg-card/95 px-4 py-3 backdrop-blur">
+      <header className="flex shrink-0 items-center gap-2 border-b border-line bg-card/95 px-3.5 py-2.5 backdrop-blur">
         <Link
           href="/chats"
           aria-label={t('بازگشت به چت‌ها', 'Back to chats')}
@@ -346,7 +346,7 @@ export function ChatThread({
         </Link>
         <span
           aria-hidden
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cta-soft text-sm font-extrabold text-ink"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cta-soft text-sm font-extrabold text-ink"
         >
           {peer.initials}
         </span>
@@ -355,7 +355,7 @@ export function ChatThread({
           {/* Presence is only printed when we actually know it — an unknown
               peer shows no «آخرین بازدید نامشخص» line at all. */}
           {peerTyping || peer.lastActiveAt ? (
-            <p className="flex items-center gap-1 text-[11px] font-bold text-muted">
+            <p className="mt-0.5 flex items-center gap-1 text-[11px] font-bold text-muted">
               {peerTyping ? (
                 <span className="text-cta">{t('در حال نوشتن…', 'Typing…')}</span>
               ) : (
@@ -385,9 +385,9 @@ export function ChatThread({
         <Link
           href={`/listing/${listing.slug}`}
           aria-label={t('مشاهده آگهی', 'View listing')}
-          className="mt-2 flex shrink-0 items-center gap-3 rounded-xl border border-[#111144]/10 bg-card px-3 py-2.5 transition hover:border-line-strong active:scale-[0.99] dark:border-white/10"
+          className="mx-3 mt-2 flex shrink-0 items-center gap-2.5 rounded-xl border border-line bg-card px-2.5 py-2 transition hover:border-line-strong active:scale-[0.99]"
         >
-          <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-sunken">
+          <div className="relative h-11 w-14 shrink-0 overflow-hidden rounded-lg bg-sunken">
             {listing.coverUrl && (
               <Image
                 src={listing.coverUrl}
@@ -544,21 +544,21 @@ export function ChatThread({
 
       {/* Composer dock: the only fixed-height footer of this column. The log
           above it is the only scroller, so messages never run under the input. */}
-      <div className="shrink-0 border-t border-slate-200/80 bg-white/95 pb-[calc(18px+env(safe-area-inset-bottom))] pt-3 px-4 backdrop-blur-md dark:border-white/10 dark:bg-[#111144]/95">
-      {/* Composer — one pill anchored above the phone tab bar. */}
+      <div className="shrink-0 border-t border-line bg-card/95 px-3.5 pb-[calc(14px+env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-md">
+      {/* Composer — a slim bar on the hairline, not a boxed card of its own. */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void send(text);
         }}
-        className="flex items-end gap-2 rounded-full border border-line bg-card p-1.5 shadow-sm"
+        className="flex items-end gap-2"
       >
         <label htmlFor="message" className="sr-only">
           {t('متن پیام', 'Message text')}
         </label>
         <textarea
           id="message"
-          className="max-h-32 min-h-11 flex-1 resize-none rounded-full bg-transparent px-3 py-2 text-[16px] text-ink outline-none placeholder:text-faint"
+          className="max-h-32 min-h-11 flex-1 resize-none rounded-2xl border border-line bg-page px-3.5 py-2.5 text-[16px] leading-6 text-ink outline-none placeholder:text-faint focus:border-line-strong"
           rows={1}
           maxLength={2000}
           value={text}
@@ -570,7 +570,7 @@ export function ChatThread({
           type="submit"
           disabled={busy || text.trim().length === 0}
           aria-label={t('ارسال پیام', 'Send message')}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#F98513] text-white transition active:scale-95 disabled:opacity-50"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#111144] text-white shadow-sm transition hover:bg-[#1b1b5c] active:scale-95 disabled:bg-page disabled:text-faint disabled:shadow-none dark:bg-[#F98513] dark:text-[#111144] dark:hover:bg-[#e57a10] dark:disabled:bg-white/10 dark:disabled:text-muted"
         >
           <Icon name="send" size={18} />
         </button>

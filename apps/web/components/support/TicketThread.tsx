@@ -177,7 +177,7 @@ export function TicketThread({
                     }`}
                   >
                     {!mine && peerName && (
-                      <p className="mb-1 text-[11px] font-extrabold text-[#111144] dark:text-[#F98513]">
+                      <p className="mb-1 text-[11px] font-extrabold text-[#1D4ED8] dark:text-sky-300">
                         {peerName}
                       </p>
                     )}
@@ -208,7 +208,7 @@ export function TicketThread({
         )}
       </div>
 
-      <div className="sticky bottom-0 border-t border-line bg-card px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 sm:px-4">
+      <div className="sticky bottom-0 border-t border-line bg-card/95 px-3.5 pb-[calc(14px+env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-md">
         {composerNote ? (
           <p className="rounded-xl bg-page px-3 py-2.5 text-center text-xs font-bold text-muted">
             {composerNote}
@@ -243,7 +243,7 @@ export function TicketThread({
                 type="submit"
                 disabled={sending || draft.trim().length === 0}
                 aria-label={t('ارسال پیام', 'Send message')}
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#111144] text-white transition hover:bg-[#1b1b5c] disabled:opacity-50 dark:bg-[#F98513] dark:text-[#111144]"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#111144] text-white shadow-sm transition hover:bg-[#1b1b5c] disabled:bg-page disabled:text-faint disabled:shadow-none dark:bg-[#F98513] dark:text-[#111144] dark:hover:bg-[#e57a10] dark:disabled:bg-white/10 dark:disabled:text-muted"
               >
                 {sending ? (
                   <span
@@ -260,9 +260,6 @@ export function TicketThread({
                 {error}
               </p>
             )}
-            <p className="mt-1 text-[10px] text-faint">
-              {t('Enter برای ارسال · Shift + Enter برای خط جدید', 'Enter to send · Shift + Enter for a new line')}
-            </p>
           </>
         )}
       </div>

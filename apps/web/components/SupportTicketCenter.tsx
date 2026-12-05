@@ -175,7 +175,7 @@ export function SupportTicketCenter() {
 
   const emptyState = (
     <div className="flex flex-col items-center px-5 py-12 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-line bg-page text-[#111144] dark:text-[#9BACD8]">
+      <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#BFDBFE] bg-[#EBF4FF] text-[#1D4ED8] dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300">
         <Icon name="message" size={22} />
       </span>
       <p className="mt-3 text-sm font-extrabold text-ink">
@@ -191,14 +191,17 @@ export function SupportTicketCenter() {
               'Open a ticket with your question; the conversation continues right here.',
             )}
       </p>
-      <button
-        type="button"
-        onClick={() => (failed ? void load() : setCreateOpen(true))}
-        className="mt-4 inline-flex h-11 items-center gap-1.5 rounded-xl bg-[#111144] px-4 text-sm font-extrabold text-white transition hover:bg-[#1b1b5c] dark:bg-[#F98513] dark:text-[#111144]"
-      >
-        {!failed && <Icon name="plus" size={16} />}
-        {failed ? t('تلاش دوباره', 'Try again') : t('افزودن تیکت جدید', 'Add a new ticket')}
-      </button>
+      {/* One creation action lives in the header; the empty state stays calm,
+          and only a failed load offers its own retry. */}
+      {failed && (
+        <button
+          type="button"
+          onClick={() => void load()}
+          className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-xl border border-line px-3.5 text-xs font-extrabold text-ink transition hover:border-line-strong hover:bg-page"
+        >
+          {t('تلاش دوباره', 'Try again')}
+        </button>
+      )}
     </div>
   );
 
@@ -211,7 +214,7 @@ export function SupportTicketCenter() {
           {t('تیکت‌های من', 'My tickets')}
           <span className="ms-1.5 tabular-nums text-faint">{counts.total}</span>
         </p>
-        <span className="rounded-full bg-[#F98513]/15 px-2 py-0.5 text-[10px] font-extrabold text-[#B45309] dark:text-[#F98513]">
+        <span className="rounded-full border border-[#BFDBFE] bg-[#EBF4FF] px-2 py-0.5 text-[10px] font-extrabold text-[#1D4ED8] dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300">
           {counts.open} {t('باز', 'open')}
         </span>
       </div>
@@ -302,7 +305,7 @@ export function SupportTicketCenter() {
         <ThreadLoading />
       ) : (
         <div className="flex h-full flex-col items-center justify-center px-6 py-14 text-center">
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-line bg-page text-[#111144] dark:text-[#9BACD8]">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#BFDBFE] bg-[#EBF4FF] text-[#1D4ED8] dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300">
             <Icon name={failed ? 'alertCircle' : 'message'} size={20} />
           </span>
           <p className="mt-3 text-sm font-extrabold text-ink">{emptyTitle}</p>
@@ -318,12 +321,12 @@ export function SupportTicketCenter() {
       className="scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-card shadow-sm"
     >
       {/* Header: one clear creation action in brand navy, no second CTA row. */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-line px-3.5 py-2.5 sm:px-4">
         <div className="min-w-0">
-          <h1 className="text-lg font-extrabold text-ink sm:text-xl">
+          <h1 className="text-base font-extrabold text-ink sm:text-lg">
             {t('تیکت‌های پشتیبانی', 'Support tickets')}
           </h1>
-          <p className="mt-0.5 text-xs leading-5 text-muted">
+          <p className="mt-0.5 text-[11px] leading-5 text-muted">
             {t(
               'گفتگوی مستقیم با تیم پشتیبانی علی‌سیلز؛ پاسخ‌ها همین‌جا ثبت می‌شوند.',
               'A direct conversation with Ali Sales support — replies stay here.',
@@ -337,7 +340,7 @@ export function SupportTicketCenter() {
             <button
               type="button"
               onClick={() => setAttachOpen(true)}
-              className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-line px-3.5 text-xs font-extrabold text-ink transition hover:border-line-strong hover:bg-page sm:text-sm"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#BFDBFE] bg-[#EBF4FF] px-3 text-xs font-extrabold text-[#1D4ED8] transition hover:bg-[#DBEAFE] dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/20"
             >
               <Icon name="tag" size={16} />
               {t('افزودن کد پیگیری', 'Attach a code')}
@@ -346,7 +349,7 @@ export function SupportTicketCenter() {
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#111144] px-4 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#1b1b5c] dark:bg-[#F98513] dark:text-[#111144] dark:hover:bg-[#e57a10]"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-[#BFDBFE] bg-[#EBF4FF] px-3.5 text-xs font-extrabold text-[#1D4ED8] transition hover:bg-[#DBEAFE] dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/20 sm:text-sm"
           >
             <Icon name="plus" size={17} />
             {t('افزودن تیکت جدید', 'Add a new ticket')}

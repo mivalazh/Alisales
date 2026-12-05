@@ -35,7 +35,9 @@ export function TicketRow({
       onClick={onOpen}
       aria-current={active ? 'true' : undefined}
       className={`flex w-full flex-col gap-1 px-3 py-3 text-start transition ${
-        active ? 'bg-[#111144]/[0.05] dark:bg-white/[0.06]' : 'hover:bg-page'
+        active
+          ? 'bg-[#EBF4FF] ring-1 ring-inset ring-[#BFDBFE] dark:bg-sky-500/15 dark:ring-sky-400/25'
+          : 'hover:bg-page'
       }`}
     >
       <span className="flex w-full items-center gap-2">

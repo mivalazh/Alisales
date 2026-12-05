@@ -151,7 +151,7 @@ export function NewTicketDialog({
         className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-line bg-card shadow-2xl sm:rounded-2xl"
       >
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#111144]/8 text-[#111144] dark:bg-white/10 dark:text-[#F4F1EC]">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#BFDBFE] bg-[#EBF4FF] text-[#1D4ED8] dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300">
             <Icon name="message" size={17} />
           </span>
           <div className="min-w-0 flex-1">
@@ -302,7 +302,7 @@ export function NewTicketDialog({
             <button
               type="submit"
               disabled={sending || uploading}
-              className="btn-cta text-sm disabled:opacity-60"
+              className="inline-flex h-10 items-center justify-center rounded-xl border border-[#BFDBFE] bg-[#EBF4FF] px-4 text-sm font-extrabold text-[#1D4ED8] transition hover:bg-[#DBEAFE] disabled:opacity-60 dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/20"
             >
               {sending ? t('در حال ارسال…', 'Sending…') : t('ثبت تیکت', 'Create ticket')}
             </button>
