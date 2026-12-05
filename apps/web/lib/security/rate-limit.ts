@@ -31,7 +31,8 @@ export interface RateLimitResult {
   retryAfterSeconds: number;
 }
 
-function clientAddress(request: Request): string {
+/** The caller's address, as far as the proxy headers tell us. */
+export function clientAddress(request: Request): string {
   const headers = request.headers;
   const forwarded = headers.get('x-forwarded-for')?.split(',')[0]?.trim();
   return (

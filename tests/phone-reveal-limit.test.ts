@@ -30,6 +30,9 @@ vi.mock('@/lib/data/listings', () => ({
 
 const { POST } = await import('../apps/web/app/api/phone-reveal/route');
 
+// Failed lookups deliberately log; keep the suite output clean and inspect them.
+const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
 const REVEAL_LIMIT = 60;
 
 function request(): Request {
@@ -107,6 +110,26 @@ describe('POST /api/phone-reveal', () => {
     expect(mocks.listingById).not.toHaveBeenCalled();
     expect(mocks.recordPhoneReveal).toHaveBeenCalledTimes(REVEAL_LIMIT);
     expect((await blocked.json()) as { phone?: unknown }).not.toHaveProperty('phone');
+  });
+
+  it('logs a missed listing, a withheld number and a capped account', async () => {
+    mocks.getSession.mockResolvedValue({ sub: 'user-f' });
+
+    warn.mockClear();
+    mocks.listingById.mockResolvedValue(null);
+    expect((await POST(request())).status).toBe(404);
+    expect(String(warn.mock.calls[0]?.[0])).toContain('missed listing');
+
+    mocks.listingById.mockResolvedValue(listing({ allowPhoneReveal: false }));
+    warn.mockClear();
+    expect((await POST(request())).status).toBe(403);
+    expect(String(warn.mock.calls[0]?.[0])).toContain('withheld number');
+
+    mocks.listingById.mockResolvedValue(listing());
+    for (let i = 0; i < REVEAL_LIMIT; i++) await POST(request());
+    warn.mockClear();
+    expect((await POST(request())).status).toBe(429);
+    expect(String(warn.mock.calls[0]?.[0])).toContain('reveal cap');
   });
 
   it('records nothing for a listing that withholds its number or is the owner’s', async () => {
