@@ -119,7 +119,8 @@ describe('0027 backfill of the stored search copy', () => {
     expect(await finds(MODEL)).toBe(true);
     expect(await finds('50% سالم')).toBe(true);
     expect(await finds('benz')).toBe(true);
-    // An ALTER, not an UPDATE: the listing's own timestamps do not move.
+    // The update only assigns base columns to themselves, with user triggers
+    // off: the listing's own timestamps do not move.
     expect(after.updated_at).toBe(before.updated_at);
   });
 });
