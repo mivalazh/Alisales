@@ -333,7 +333,7 @@ export function ChatThread({
           ? { height: `calc(100dvh - var(--shell-top) - ${keyboardInset}px)` }
           : undefined
       }
-      className="mx-auto flex h-[calc(100dvh-var(--shell-top))] w-full max-w-2xl flex-col overflow-hidden overscroll-contain"
+      className="mx-auto flex h-[calc(100dvh-var(--shell-top))] w-full max-w-2xl flex-col overflow-hidden overscroll-contain bg-page"
     >
       {/* Messenger header: back, peer identity, presence. Nothing else. */}
       <header className="flex shrink-0 items-center gap-2 border-b border-line bg-card/95 px-3.5 py-2.5 backdrop-blur">
@@ -385,7 +385,7 @@ export function ChatThread({
         <Link
           href={`/listing/${listing.slug}`}
           aria-label={t('مشاهده آگهی', 'View listing')}
-          className="mx-3 mt-2 flex shrink-0 items-center gap-2.5 rounded-xl border border-line bg-card px-2.5 py-2 transition hover:border-line-strong active:scale-[0.99]"
+          className="mx-3 mt-2 flex w-fit max-w-[calc(100%-1.5rem)] shrink-0 items-center gap-2.5 self-start rounded-xl border border-line bg-card py-1.5 pe-2.5 ps-1.5 transition hover:border-line-strong hover:bg-card/80 active:scale-[0.99]"
         >
           <div className="relative h-11 w-14 shrink-0 overflow-hidden rounded-lg bg-sunken">
             {listing.coverUrl && (
@@ -401,8 +401,10 @@ export function ChatThread({
               />
             )}
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-extrabold text-ink">{listing.title}</p>
+          <div className="min-w-0">
+            <p className="max-w-[15rem] truncate text-xs font-extrabold text-ink">
+              {listing.title}
+            </p>
             <PriceText irr={listing.priceIRR} sold={listing.sold} />
           </div>
           <Icon name="chevronLeft" size={15} className="shrink-0 text-faint" />
@@ -468,7 +470,7 @@ export function ChatThread({
                       className={`max-w-[82%] rounded-2xl px-3 py-2 text-start text-sm leading-6 shadow-sm ${
                         mine
                           ? 'rounded-br-sm bg-[#111144] text-white'
-                          : 'rounded-bl-sm border border-line bg-white text-ink dark:bg-[#161A38]'
+                          : 'rounded-bl-sm border border-line bg-card text-ink'
                       }`}
                     >
                       {/* A message is seller copy, typed on a phone that may
@@ -545,6 +547,19 @@ export function ChatThread({
       {/* Composer dock: the only fixed-height footer of this column. The log
           above it is the only scroller, so messages never run under the input. */}
       <div className="shrink-0 border-t border-line bg-card/95 px-3.5 pb-[calc(14px+env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-md">
+      {error && (
+        <p className="error-text mb-1.5 px-1 text-[11px]" role="alert">
+          {error}
+        </p>
+      )}
+      {syncError && (
+        <p className="error-text mb-1.5 px-1 text-[11px]" role="status">
+          {t(
+            'هم‌گام‌سازی گفتگو ناموفق بود؛ دوباره تلاش می‌شود.',
+            'Could not sync the conversation — retrying.',
+          )}
+        </p>
+      )}
       {/* Composer — a slim bar on the hairline, not a boxed card of its own. */}
       <form
         onSubmit={(e) => {
@@ -558,8 +573,10 @@ export function ChatThread({
         </label>
         <textarea
           id="message"
-          className="max-h-32 min-h-11 flex-1 resize-none rounded-2xl border border-line bg-page px-3.5 py-2.5 text-[16px] leading-6 text-ink outline-none placeholder:text-faint focus:border-line-strong"
+          className="max-h-32 min-h-11 flex-1 resize-none rounded-2xl border border-line bg-page px-3.5 py-2.5 text-[16px] leading-6 text-ink outline-none placeholder:text-faint focus:border-line-strong focus:ring-2 focus:ring-[#F98513]/20"
           rows={1}
+          enterKeyHint="send"
+          autoComplete="off"
           maxLength={2000}
           value={text}
           onChange={(e) => announceTyping(e.target.value)}
@@ -576,20 +593,6 @@ export function ChatThread({
         </button>
       </form>
       </div>
-
-      {error && (
-        <p className="error-text mt-1 px-2" role="alert">
-          {error}
-        </p>
-      )}
-      {syncError && (
-        <p className="error-text mt-1 px-2" role="status">
-          {t(
-            'هم‌گام‌سازی گفتگو ناموفق بود؛ دوباره تلاش می‌شود.',
-            'Could not sync the conversation — retrying.',
-          )}
-        </p>
-      )}
     </div>
   );
 }

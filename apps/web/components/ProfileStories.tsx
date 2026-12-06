@@ -61,11 +61,13 @@ export function ProfileStories({ initial }: { initial: ProfileStory[] }) {
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-extrabold text-ink">{t('استوری‌های من', 'My stories')}</h2>
-        <span className="text-[11px] font-bold text-faint">{stories.length}</span>
+        <span className="rounded-[var(--radius-pill)] bg-cta-soft px-2.5 py-1 text-[11px] font-extrabold leading-none text-ink">
+          {stories.length}
+        </span>
       </div>
 
       {stories.length === 0 ? (
-        <p className="mt-2 text-xs text-muted">
+        <p className="mt-2.5 text-xs leading-6 text-muted">
           {t(
             'هنوز استوری‌ای منتشر نکرده‌اید؛ از نوار استوری‌ها «افزودن استوری» را بزنید.',
             'You have not published a story yet — use “Add Story” in the story rail.',

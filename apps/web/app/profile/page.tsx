@@ -174,8 +174,8 @@ export default async function ProfilePage() {
           <ProfileMediaButton kind="cover" label={t('تغییر کاور پروفایل')} />
         </div>
         <div className="px-4 pb-4 sm:px-6">
-          <div className="flex items-end gap-4 sm:gap-5">
-            <div className="relative -mt-9 shrink-0 sm:-mt-11">
+          <div className="flex items-start gap-3.5 sm:gap-5">
+            <div className="relative -mt-10 shrink-0 sm:-mt-12">
               <div className="inline-flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-4 border-card bg-cta-soft text-2xl font-extrabold leading-none text-ink shadow-lg select-none sm:h-24 sm:w-24 sm:text-3xl">
                 {custom?.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -188,9 +188,9 @@ export default async function ProfilePage() {
               </div>
               <ProfileMediaButton kind="avatar" label={t('تغییر عکس پروفایل')} />
             </div>
-            <div className="min-w-0 flex-1 pb-1 ps-1 sm:ps-2">
+            <div className="min-w-0 flex-1 pt-2 sm:pt-2.5">
               <h1 className="truncate text-lg font-extrabold sm:text-xl">{session.displayName}</h1>
-              <p className="mt-1.5 text-xs leading-5 text-muted sm:text-sm">
+              <p className="mt-1 text-xs leading-5 text-muted sm:text-sm">
                 <span dir="ltr">{maskPhone(session.phone)}</span>
                 {isBusiness && (
                   <>
@@ -209,14 +209,14 @@ export default async function ProfilePage() {
           </div>
 
           {custom?.bio?.trim() ? (
-            <p className="mt-3 whitespace-pre-line text-xs leading-6 text-muted sm:text-sm">
+            <p className="mt-2.5 whitespace-pre-line text-xs leading-6 text-muted sm:text-sm">
               {custom.bio}
             </p>
           ) : null}
         </div>
 
         {isBusiness && (
-          <dl className="grid grid-cols-3 gap-2 p-3 sm:p-4">
+          <dl className="grid grid-cols-3 gap-2 border-t border-line p-3 sm:p-4">
             {[
               {
                 label: t('آگهی‌های فعال'),
@@ -276,27 +276,32 @@ export default async function ProfilePage() {
         </section>
       )}
 
-      <section aria-label={t('دسترسی سریع')} className="grid gap-2 sm:grid-cols-2">
-        {shortcuts.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="group flex items-center gap-3 rounded-card border border-line bg-card p-4 transition hover:border-line-strong"
-          >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-page text-ink">
-              <Icon name={item.icon} size={18} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-extrabold text-ink">{item.label}</span>
-              <span className="mt-0.5 block truncate text-xs text-muted">{item.hint}</span>
-            </span>
-            <Icon
-              name="chevronLeft"
-              size={16}
-              className="shrink-0 text-faint transition group-hover:text-ink"
-            />
-          </Link>
-        ))}
+      <section aria-labelledby="profile-shortcuts" className="space-y-2">
+        <h2 id="profile-shortcuts" className="px-1 text-sm font-extrabold">
+          {t('دسترسی سریع')}
+        </h2>
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {shortcuts.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="group flex min-h-[4rem] items-center gap-3 rounded-card border border-line bg-card p-3.5 transition hover:border-line-strong hover:shadow-sm sm:p-4"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-page text-ink">
+                <Icon name={item.icon} size={18} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-extrabold text-ink">{item.label}</span>
+                <span className="mt-0.5 block truncate text-xs text-muted">{item.hint}</span>
+              </span>
+              <Icon
+                name="chevronLeft"
+                size={16}
+                className="shrink-0 text-faint transition group-hover:text-ink"
+              />
+            </Link>
+          ))}
+        </div>
       </section>
 
       <ProfileStories

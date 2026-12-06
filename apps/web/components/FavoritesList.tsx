@@ -13,7 +13,9 @@ import {
 import { Icon } from './Icon';
 import { PriceText } from './PriceText';
 import { ViewModeToggle, type ViewMode } from './SortControl';
+import { FavoritesToolbar } from './FavoritesToolbar';
 import { ListEmptyState } from './ListEmptyState';
+import { formatAmountLatin } from '@alisales/schemas';
 import { isPreSizedSource } from '@/lib/images';
 import { useI18n } from '@/lib/i18n';
 import { translateListingContentToEn } from '@/lib/i18n/content';
@@ -121,32 +123,39 @@ export function FavoritesList() {
   // then the device list appears synchronously after hydration.
   if (items === null) return <div className="min-h-[40vh]" aria-hidden="true" />;
 
+  const countLabel = t(
+    `${formatAmountLatin(items.length)} آگهی`,
+    `${items.length} ${items.length === 1 ? 'listing' : 'listings'}`,
+  );
+
   if (items.length === 0) {
     return (
-      <ListEmptyState
-        icon="bookmark"
-        title={t('هنوز آگهی‌ای ذخیره نکرده‌اید.', 'You have not saved any listings yet.')}
-        description={t(
-          'با ذخیره کردن آگهی‌ها، اینجا فهرست شخصی خود را می‌سازید.',
-          'Save listings with the bookmark and they will appear here.',
-        )}
-        actionHref="/"
-        actionLabel={t('مشاهده آگهی‌ها', 'View listings')}
-        descriptionAlign="start"
-      />
+      <div className="space-y-4">
+        <FavoritesToolbar title={t('ذخیره‌شده‌ها', 'Saved')} countLabel={countLabel}>
+          <ViewModeToggle value={view} onChange={changeView} />
+        </FavoritesToolbar>
+        <ListEmptyState
+          icon="bookmark"
+          title={t('هنوز آگهی‌ای ذخیره نکرده‌اید.', 'You have not saved any listings yet.')}
+          description={t(
+            'با ذخیره کردن آگهی‌ها، اینجا فهرست شخصی خود را می‌سازید.',
+            'Save listings with the bookmark and they will appear here.',
+          )}
+          actionHref="/"
+          actionLabel={t('مشاهده آگهی‌ها', 'View listings')}
+          descriptionAlign="start"
+        />
+      </div>
     );
   }
 
   if (view === 'row') {
     return (
-      <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-bold text-muted">
-            {t(`${items.length} آگهی`, `${items.length} listings`)}
-          </p>
+      <div className="space-y-4">
+        <FavoritesToolbar title={t('ذخیره‌شده‌ها', 'Saved')} countLabel={countLabel}>
           <ViewModeToggle value={view} onChange={changeView} />
-        </div>
-        <ul className="flex flex-col gap-3">
+        </FavoritesToolbar>
+        <ul className="mx-auto flex w-full max-w-3xl flex-col gap-3">
           {items.map((item) => (
             <li
               key={item.slug}
@@ -171,14 +180,11 @@ export function FavoritesList() {
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-bold text-muted">
-          {t(`${items.length} آگهی`, `${items.length} listings`)}
-        </p>
+    <div className="space-y-4">
+      <FavoritesToolbar title={t('ذخیره‌شده‌ها', 'Saved')} countLabel={countLabel}>
         <ViewModeToggle value={view} onChange={changeView} />
-      </div>
-      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      </FavoritesToolbar>
+      <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
         {items.map((item) => (
           <li
             key={item.slug}
