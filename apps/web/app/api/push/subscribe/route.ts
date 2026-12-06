@@ -24,7 +24,7 @@ const SUBSCRIBE_WINDOW_MS = 60 * 60_000;
  * Chrome/Edge (FCM), Firefox, Safari and Windows use.
  */
 const PUSH_HOST_SUFFIXES = [
-  '.googleapis.com', // FCM / legacy GCM
+  'fcm.googleapis.com', // FCM — Chrome, Edge and Android
   '.push.services.mozilla.com',
   '.notify.windows.com',
   'web.push.apple.com',

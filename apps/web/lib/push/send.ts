@@ -83,6 +83,7 @@ export async function sendPushToUser(
             urgency: 'high',
           },
           body: body.buffer as ArrayBuffer,
+          redirect: 'error',
           signal: AbortSignal.timeout(8_000),
         });
         if (response.status === 404 || response.status === 410) {

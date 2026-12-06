@@ -6,6 +6,7 @@ import { markRead, readAt, typingUsers } from '@/lib/data/chat-presence';
 import { notifyChatMessage } from '@/lib/push/send';
 import { rateLimit } from '@/lib/security/rate-limit';
 import { dataUnavailableResponse } from '@/lib/http/data-unavailable';
+import { afterResponse } from '@/lib/after-response';
 
 const MAX_BODY = 2000;
 
@@ -174,11 +175,12 @@ export async function POST(request: Request): Promise<NextResponse> {
     visit,
   });
 
-  // The other participant gets the out-of-tab notification; the message is
-  // already stored, so a push failure must never turn into a send error.
+  // The other participant gets the out-of-tab notification. The message is
+  // already stored, so push goes out after the response: it never delays the
+  // send and a push failure can never turn into a send error.
   const recipientId =
     session.sub === conversation.buyerId ? conversation.sellerId : conversation.buyerId;
-  await notifyChatMessage({ recipientId, conversationId, body: text }).catch(() => undefined);
+  afterResponse(() => notifyChatMessage({ recipientId, conversationId, body: text }));
 
   return NextResponse.json({ ok: true, message });
 }

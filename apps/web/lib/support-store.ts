@@ -3,6 +3,7 @@ import { admin } from './data/s2-store';
 import { recordSupportReplyEvent } from './data/support-events';
 import { notifySupportReply } from './push/send';
 import { newTicketCode } from './support/ticket-code';
+import { afterResponse } from './after-response';
 
 /**
  * Support ticketing — a real thread per ticket.
@@ -479,20 +480,21 @@ export async function addSupportMessage(
   // bell and the inbox dot can show it without reopening `/support`. Guest
   // tickets have no account to notify.
   if (input.role === 'admin' && ticket?.userId) {
+    const ownerId = ticket.userId;
+    const ticketId = ticket.id;
     await recordSupportReplyEvent({
-      ticketId: ticket.id,
-      userId: ticket.userId,
+      ticketId,
+      userId: ownerId,
       code: ticket.code,
       subject: ticket.subject,
       preview: message.body,
       createdAt: message.createdAt,
     });
-    // Same event, out-of-tab: the reply is already stored, so push is quiet.
-    await notifySupportReply({
-      recipientId: ticket.userId,
-      ticketId: ticket.id,
-      body: message.body,
-    }).catch(() => undefined);
+    // Same event, out-of-tab: the reply is already stored, so push is quiet
+    // and goes out after the response instead of holding the reply open.
+    afterResponse(() =>
+      notifySupportReply({ recipientId: ownerId, ticketId, body: message.body }),
+    );
   }
   return message;
 }
