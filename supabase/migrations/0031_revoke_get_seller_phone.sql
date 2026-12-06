@@ -1,0 +1,21 @@
+-- ============================================================================
+-- 0031 — get_seller_phone is not a public read.
+--
+-- The number is only ever shown after an authenticated, rate-limited,
+-- recorded tap on /api/phone-reveal. Letting anon (or any signed-in client)
+-- call the RPC directly returned the seller's phone with no reveal event and
+-- no per-account cap, so reveal analytics and the abuse guard both missed it.
+--
+-- Recording the reveal *inside* the function was considered and rejected:
+-- get_seller_phone is a STABLE read used on the render path, so a write there
+-- would (a) fire on every page view rather than on a tap, inflating counts,
+-- (b) double-count with the route that already records, and (c) could not be
+-- attributed to an anon viewer because phone_reveal_events.viewer_id is NOT
+-- NULL. The counter stays in the application path; this migration just
+-- removes the side door.
+--
+-- service_role keeps execute so the server (detail page + phone-reveal route)
+-- can still fetch the number after it has validated and recorded the tap.
+-- ============================================================================
+revoke all on function public.get_seller_phone(uuid) from public, anon, authenticated;
+grant execute on function public.get_seller_phone(uuid) to service_role;

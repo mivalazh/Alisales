@@ -41,6 +41,7 @@ export const MIGRATION_FILES = [
   '0028_guard_payment_callback.sql',
   '0029_restrict_function_grants.sql',
   '0030_schedule_listing_expiry.sql',
+  '0031_revoke_get_seller_phone.sql',
 ];
 
 /** Rows in `public` that the app reads or writes directly. */

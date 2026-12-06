@@ -250,7 +250,8 @@ describe('sold listings (migration 0005)', () => {
     await db.query(`update public.listings set allow_phone_reveal = true where id = $1`, [
       LISTINGS.denaSold,
     ]);
-    await asAnonymous(db);
+    // Direct client access is revoked (0031); use the server role.
+    await asUser(db, IDS.dave, 'service_role');
     const r = await db.query<{ get_seller_phone: string | null }>(
       `select public.get_seller_phone($1)`,
       [LISTINGS.denaSold],
@@ -296,7 +297,8 @@ describe('admin moderation powers', () => {
 
 describe('phone masking & messaging isolation', () => {
   it('seller phone is masked until the seller reveals it', async () => {
-    await asAnonymous(db);
+    // Direct client access is revoked (0031); the server role still reads it.
+    await asUser(db, IDS.dave, 'service_role');
     const masked = await db.query<{ get_seller_phone: string | null }>(
       `select public.get_seller_phone($1)`,
       [LISTINGS.alice206],
@@ -307,7 +309,7 @@ describe('phone masking & messaging isolation', () => {
     await db.query(`update public.listings set allow_phone_reveal = true where id = $1`, [
       LISTINGS.alice206,
     ]);
-    await asAnonymous(db);
+    await asUser(db, IDS.dave, 'service_role');
     const revealed = await db.query<{ get_seller_phone: string | null }>(
       `select public.get_seller_phone($1)`,
       [LISTINGS.alice206],
@@ -318,6 +320,14 @@ describe('phone masking & messaging isolation', () => {
     await db.query(`update public.listings set allow_phone_reveal = false where id = $1`, [
       LISTINGS.alice206,
     ]);
+
+    // Anon can no longer reach the number directly: it must go through the
+    // authenticated, recorded /api/phone-reveal route.
+    await asAnonymous(db);
+    await expectError(
+      db.query(`select public.get_seller_phone($1)`, [LISTINGS.alice206]),
+      'permission denied',
+    );
   });
 
   it('buyers can only message sellers of public listings', async () => {

@@ -761,7 +761,11 @@ async function availablePhotoMetas(
  * without allow_phone_reveal; the UI hides the call button when null.
  */
 export async function getSellerPhone(listingId: string): Promise<string | null> {
-  const supabase = supabaseClient();
+  // get_seller_phone is revoked for anon/authenticated (0031); only the
+  // service role may call it, so prefer the admin client whenever it exists
+  // (hosted mode) and fall back to the anon client for fixture/dev databases
+  // where the revoke has not been applied.
+  const supabase = admin() ?? supabaseClient();
   if (!supabase) return null; // credential-less fixture mode has no phone data
   const { data, error } = await supabase.rpc('get_seller_phone', {
     p_listing: listingId,
