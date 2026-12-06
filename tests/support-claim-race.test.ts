@@ -5,8 +5,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  *
  * The store claims only an ownerless row, so two accounts can race and a
  * failed write leaves the row unowned. The route re-reads the ticket and may
- * answer success only when this account is now the owner; anything else is a
- * generic 409 that must not carry the subject.
+ * answer success only when this account is now the owner. Unknown, spent and
+ * somebody else's codes all answer the same 404, which never carries the
+ * subject.
  */
 
 const mocks = vi.hoisted(() => ({
@@ -23,17 +24,21 @@ vi.mock('@/lib/support-store', () => ({
 
 const { POST } = await import('../apps/web/app/api/support/claim/route');
 
-const CODE = 'AS-12345678';
+// The current shape: 26 Crockford base32 symbols (130 bits).
+const CODE = 'AS-A1B2C3D4E5F6G7H8J9KMNPQRST';
+// An older ticket keeps its 8-hex code and must stay redeemable.
+const LEGACY_CODE = 'AS-12345678';
 const SUBJECT = 'موضوع محرمانهٔ تیکت';
+const NOT_FOUND = 'تیکتی با این کد پیدا نشد.';
 
-function ticket(userId: string | null) {
+function ticket(userId: string | null, code = CODE) {
   return {
     id: 'ticket-1',
     userId,
     kind: 'ticket',
     topic: 'technical',
     subject: SUBJECT,
-    code: CODE,
+    code,
     status: 'open',
     reply: null,
     name: 'مهمان',
@@ -46,11 +51,11 @@ function ticket(userId: string | null) {
   };
 }
 
-function claim(ip: string): Request {
+function claim(ip: string, code = CODE): Request {
   return new Request('https://example.test/api/support/claim', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
-    body: JSON.stringify({ code: CODE }),
+    body: JSON.stringify({ code }),
   });
 }
 
@@ -77,27 +82,60 @@ describe('POST /api/support/claim — verification after the write', () => {
     expect(mocks.claimSupportRequest).toHaveBeenCalledWith('ticket-1', 'user-a');
   });
 
-  it('answers a generic 409 when another account won the race', async () => {
+  it('answers the not-found 404 when another account won the race', async () => {
     mocks.findSupportByCode
       .mockResolvedValueOnce(ticket(null))
       .mockResolvedValueOnce(ticket('user-b'));
 
     const response = await POST(claim('203.0.113.91'));
 
-    expect(response.status).toBe(409);
-    const text = await response.text();
-    expect(text).not.toContain(SUBJECT);
-    expect(text).not.toContain('"ok"');
-    expect(text).toContain('متصل نشد');
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: NOT_FOUND });
   });
 
-  it('answers 409 when the store write failed and the ticket stayed unowned', async () => {
+  it('answers the same 404 when the write failed and the ticket stayed unowned', async () => {
     mocks.findSupportByCode.mockResolvedValue(ticket(null));
     mocks.claimSupportRequest.mockRejectedValue(new Error('write failed'));
 
     const response = await POST(claim('203.0.113.92'));
 
-    expect(response.status).toBe(409);
-    expect(await response.text()).not.toContain(SUBJECT);
+    expect(response.status).toBe(404);
+    const body = (await response.json()) as { error?: string };
+    expect(body).toEqual({ error: NOT_FOUND });
+    expect(JSON.stringify(body)).not.toContain(SUBJECT);
+  });
+
+  it('answers the same 404 for an already-claimed code, without writing', async () => {
+    mocks.findSupportByCode.mockResolvedValue(ticket('user-b'));
+
+    const response = await POST(claim('203.0.113.93'));
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: NOT_FOUND });
+    expect(mocks.findSupportByCode).toHaveBeenCalledTimes(1);
+    expect(mocks.claimSupportRequest).not.toHaveBeenCalled();
+  });
+
+  it('still redeems an older ticket\'s eight-hex code', async () => {
+    mocks.findSupportByCode
+      .mockResolvedValueOnce(ticket(null, LEGACY_CODE))
+      .mockResolvedValueOnce(ticket('user-a', LEGACY_CODE));
+
+    const response = await POST(claim('203.0.113.94', LEGACY_CODE));
+
+    expect(response.status).toBe(200);
+    expect(mocks.claimSupportRequest).toHaveBeenCalledWith('ticket-1', 'user-a');
+  });
+
+  it('rejects a code that is neither the new shape nor the legacy one', async () => {
+    for (const code of [
+      'AS-A1B2C3D4E5F6G7H8J9KMNPQRS', // 25 characters
+      'AS-IIIIIIIIIIIIIIIIIIIIIIIIII', // 26, but I is not in the alphabet
+      'AS-1234567', // legacy shape, one short
+    ]) {
+      expect((await POST(claim('203.0.113.95', code))).status).toBe(400);
+    }
+    // A malformed code is refused before any lookup.
+    expect(mocks.findSupportByCode).not.toHaveBeenCalled();
   });
 });

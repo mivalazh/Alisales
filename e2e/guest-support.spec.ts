@@ -24,8 +24,8 @@ test('guest creates a ticket and reads the thread back', async ({ page }) => {
 
   await expect(page.getByText(/تیکت شما ثبت شد|Your ticket is in/)).toBeVisible();
 
-  const code = (await page.getByText(/^AS-[0-9A-F]{8}$/).innerText()).trim();
-  expect(code).toMatch(/^AS-[0-9A-F]{8}$/);
+  const code = (await page.getByText(/^AS-[0-9A-HJKMNP-TV-Z]{26}$/).innerText()).trim();
+  expect(code).toMatch(/^AS-[0-9A-HJKMNP-TV-Z]{26}$/);
 
   // The code must be parked, not only printed: that list is the guest's key.
   const stored = await page.evaluate(() => localStorage.getItem('alisales-ticket-codes'));

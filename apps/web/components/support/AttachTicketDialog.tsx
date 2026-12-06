@@ -128,10 +128,10 @@ export function AttachTicketDialog({
               onChange={(event) => setCode(event.target.value)}
               dir="ltr"
               required
-              maxLength={11}
+              maxLength={29}
               autoComplete="off"
               spellCheck={false}
-              placeholder="AS-XXXXXXXX"
+              placeholder="AS-XXXXXXXXXXXXXXXXXXXXXXXXXX"
               className="field font-mono tracking-wider"
             />
           </div>

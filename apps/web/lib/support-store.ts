@@ -2,6 +2,7 @@ import { readJson, writeJson } from './storage/demo-store';
 import { admin } from './data/s2-store';
 import { recordSupportReplyEvent } from './data/support-events';
 import { notifySupportReply } from './push/send';
+import { newTicketCode } from './support/ticket-code';
 
 /**
  * Support ticketing — a real thread per ticket.
@@ -355,7 +356,7 @@ export async function createSupportRequest(input: {
   attachmentUrl?: string | null;
 }): Promise<SupportRequest> {
   const id = crypto.randomUUID();
-  const code = `AS-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}`;
+  const code = newTicketCode();
   const now = new Date().toISOString();
   const entry: SupportRequest = {
     id,

@@ -9,6 +9,10 @@ import type { ThreadMessage, TicketStatus, TicketSummary } from './types';
  * tickets this browser holds — so the request shape and the mapping to
  * `TicketSummary` live here instead of once per surface. (The signed-in ticket
  * list is a third shape — `{ authed, tickets }` — and stays with the centre.)
+ *
+ * A signed-in thread is read by ticket id from the query string. A guest
+ * thread is read by the tracking code, which is a credential, so it travels in
+ * a POST body and never in a URL.
  */
 
 interface SupportResponse {
@@ -24,11 +28,36 @@ interface SupportResponse {
   messages?: ThreadMessage[];
 }
 
-async function fetchTicket(query: string): Promise<SupportResponse | null> {
+async function readJson(response: Response): Promise<SupportResponse | null> {
   try {
-    const response = await fetch(`/api/support?${query}`, { cache: 'no-store' });
-    if (!response.ok) return null;
     return (await response.json()) as SupportResponse;
+  } catch {
+    return null;
+  }
+}
+
+async function getTicket(ticketId: string): Promise<SupportResponse | null> {
+  try {
+    const response = await fetch(`/api/support?ticketId=${encodeURIComponent(ticketId)}`, {
+      cache: 'no-store',
+    });
+    if (!response.ok) return null;
+    return await readJson(response);
+  } catch {
+    return null;
+  }
+}
+
+async function lookupTicket(code: string): Promise<SupportResponse | null> {
+  try {
+    const response = await fetch('/api/support/lookup', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ code }),
+      cache: 'no-store',
+    });
+    if (!response.ok) return null;
+    return await readJson(response);
   } catch {
     return null;
   }
@@ -39,13 +68,11 @@ export async function loadTicketThread(query: {
   ticketId?: string;
   code?: string;
 }): Promise<{ status: TicketStatus; messages: ThreadMessage[] } | null> {
-  const param = query.ticketId
-    ? `ticketId=${encodeURIComponent(query.ticketId)}`
+  const data = query.ticketId
+    ? await getTicket(query.ticketId)
     : query.code
-      ? `code=${encodeURIComponent(query.code)}`
+      ? await lookupTicket(query.code)
       : null;
-  if (!param) return null;
-  const data = await fetchTicket(param);
   if (!data) return null;
   return {
     status: toTicketStatus(data.ticket?.status),
@@ -66,7 +93,7 @@ export async function loadGuestTickets(): Promise<{
   const codes = readTicketCodes().slice(0, MAX_TICKET_CODES);
   const rows = await Promise.all(
     codes.map(async (code): Promise<TicketSummary | null> => {
-      const data = await fetchTicket(`code=${encodeURIComponent(code)}`);
+      const data = await lookupTicket(code);
       const ticket = data?.ticket;
       if (!ticket?.code) return null;
       const messages = Array.isArray(data?.messages) ? data.messages : [];

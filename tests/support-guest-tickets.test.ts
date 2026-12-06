@@ -142,6 +142,21 @@ describe('loadGuestTickets', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('sends the code in a POST body, never in the query string', async () => {
+    localStorage.setItem(TICKET_CODES_KEY, JSON.stringify(['CODE-1']));
+    fetchMock.mockResolvedValueOnce(ticketResponse({ code: 'CODE-1', messages: [] }));
+
+    await loadGuestTickets();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/support/lookup',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ code: 'CODE-1' }),
+      }),
+    );
+  });
+
   it('orders tickets newest-code-first (matching readTicketCodes order)', async () => {
     localStorage.setItem(TICKET_CODES_KEY, JSON.stringify(['FIRST', 'SECOND']));
     fetchMock

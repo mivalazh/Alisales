@@ -141,7 +141,7 @@ describe('platform flows hosted path', () => {
     // A new ticket is open until support answers; the acknowledgement is the
     // first message in the thread, not a claimed answer.
     expect(ticket.status).toBe('open');
-    expect(ticket.code).toMatch(/^AS-[A-F0-9]{8}$/);
+    expect(ticket.code).toMatch(/^AS-[0-9A-HJKMNP-TV-Z]{26}$/);
     await expect(findSupportByCode(ticket.code.toLowerCase())).resolves.toMatchObject({
       id: ticket.id,
       topic: 'advertising',

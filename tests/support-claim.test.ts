@@ -90,6 +90,8 @@ describe('POST /api/support/claim', () => {
 
   it('makes the guest ticket belong to the account, whatever the case', async () => {
     const code = await guestTicket();
+    // 26 Crockford base32 symbols: 130 bits, not the legacy eight hex.
+    expect(code).toMatch(/^AS-[0-9A-HJKMNP-TV-Z]{26}$/);
     const response = await POST(claim(` ${code.toLowerCase()} `));
 
     expect(response.status).toBe(200);
@@ -99,22 +101,55 @@ describe('POST /api/support/claim', () => {
     expect((await findSupportByCode(code))?.userId).toBe('user-a');
   });
 
-  it('is idempotent for the same account', async () => {
+  it('redeems an eight-hex code written before the longer shape', async () => {
+    demo.writeJson('support-requests.json', [
+      {
+        id: 'legacy-ticket',
+        userId: null,
+        kind: 'ticket',
+        topic: 'technical',
+        subject: 'تیکت قدیمی',
+        code: 'AS-0A1B2C3D',
+        status: 'open',
+        reply: null,
+        name: 'مهمان',
+        contact: '09120000001',
+        model: '',
+        message: 'متن تیکت قدیمی',
+        attachmentUrl: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      },
+    ]);
+
+    const response = await POST(claim('AS-0A1B2C3D'));
+
+    expect(response.status).toBe(200);
+    expect((await findSupportByCode('AS-0A1B2C3D'))?.userId).toBe('user-a');
+  });
+
+  it('spends the code once the ticket is claimed', async () => {
     const code = await guestTicket();
     expect((await POST(claim(code))).status).toBe(200);
-    expect((await POST(claim(code))).status).toBe(200);
+    // The receipt is one-time: not even the account that redeemed it can use
+    // it again.
+    expect((await POST(claim(code))).status).toBe(404);
     expect((await findSupportByCode(code))?.userId).toBe('user-a');
   });
 
-  it('refuses a code already attached to another account', async () => {
+  it('refuses a claimed code with the same answer as an unknown code', async () => {
     const code = await guestTicket();
     session.value = { sub: 'user-a', phone: '09120000001', displayName: 'اول' };
     expect((await POST(claim(code))).status).toBe(200);
 
     session.value = { sub: 'user-b', phone: '09120000002', displayName: 'دوم' };
-    const response = await POST(claim(code, '203.0.113.78'));
+    const refused = await POST(claim(code, '203.0.113.78'));
+    const unknown = await POST(claim('AS-00000000', '203.0.113.79'));
 
-    expect(response.status).toBe(409);
+    // Same status and body, so holding a code proves nothing about the ticket.
+    expect(refused.status).toBe(404);
+    expect(unknown.status).toBe(404);
+    expect(await refused.text()).toBe(await unknown.text());
     expect((await findSupportByCode(code))?.userId).toBe('user-a');
   });
 });

@@ -1,9 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth/session';
 import { adminSession } from '@/lib/admin/guard';
-import { clientAddress, rateLimit } from '@/lib/security/rate-limit';
-import { blockedLimitEvent } from '@/lib/monitoring/events';
-import { recordMonitorEvents } from '@/lib/monitoring/store';
+import { rateLimit } from '@/lib/security/rate-limit';
 import {
   markNotificationItemsRead,
   notificationReadState,
@@ -13,7 +11,6 @@ import { deliverTicketCode } from '@/lib/support/delivery';
 import {
   claimSupportRequest,
   createSupportRequest,
-  findSupportByCode,
   findSupportById,
   listSupportMessages,
   listUserTickets,
@@ -23,16 +20,6 @@ import {
 } from '@/lib/support-store';
 
 const TOPICS: SupportTopic[] = ['technical', 'advertising', 'suggestion', 'report'];
-
-/**
- * Guest lookups are keyed by the tracking code alone — an eight-hex-character
- * credential — so they are throttled per address. A history load bursts one
- * request per saved code (at most eight), and several guests can share one
- * carrier address, so the window has to clear a few loads at once; a sweep at
- * this rate would still need tens of years to walk the code space.
- */
-const GUEST_CODE_LIMIT = 60;
-const GUEST_CODE_WINDOW_MS = 60_000;
 
 /**
  * Opening a ticket can send an SMS or an email, so the public write endpoint
@@ -71,12 +58,13 @@ async function inboxRow(ticket: SupportRequest, unread: boolean) {
  *
  *   (no query)    → this account's tickets, newest activity first
  *   ?ticketId=…   → that ticket's full thread (owner or support team only)
- *   ?code=AS-…    → legacy single-ticket lookup by tracking code
+ *
+ * A guest reads their ticket through `POST /api/support/lookup`, so the code
+ * never appears in a URL.
  */
 export async function GET(request: Request): Promise<NextResponse> {
   const url = new URL(request.url);
   const ticketId = url.searchParams.get('ticketId')?.trim();
-  const code = url.searchParams.get('code')?.trim();
   const session = await getSession();
 
   if (ticketId) {
@@ -113,47 +101,6 @@ export async function GET(request: Request): Promise<NextResponse> {
         status: ticket.status,
         createdAt: ticket.createdAt,
         updatedAt: ticket.updatedAt,
-      },
-      messages: await listSupportMessages(ticket.id),
-    });
-  }
-
-  if (code) {
-    const limited = rateLimit({
-      request,
-      bucket: 'support-code',
-      limit: GUEST_CODE_LIMIT,
-      windowMs: GUEST_CODE_WINDOW_MS,
-    });
-    if (!limited.ok) {
-      await recordMonitorEvents([
-        blockedLimitEvent('guest-ticket-code', '/api/support'),
-      ]).catch(() => {});
-      return NextResponse.json(
-        { error: 'درخواست‌های بیش از حد مجاز است. کمی بعد دوباره تلاش کنید.' },
-        { status: 429, headers: { 'Retry-After': String(limited.retryAfterSeconds) } },
-      );
-    }
-    const ticket = await findSupportByCode(code);
-    if (!ticket) {
-      // A miss is the enumeration signal. The code is a credential, so the line
-      // names the caller and never the value it tried.
-      console.warn(
-        `[alisales][support] guest code lookup missed from ${clientAddress(request)}`,
-      );
-      return NextResponse.json({ error: 'تیکتی با این کد پیدا نشد.' }, { status: 404 });
-    }
-    // The tracking code is the guest's credential — the same model 0010 used.
-    return NextResponse.json({
-      ticket: {
-        id: ticket.id,
-        code: ticket.code,
-        topic: ticket.topic,
-        subject: ticket.subject,
-        status: ticket.status,
-        reply: ticket.reply,
-        message: ticket.message,
-        createdAt: ticket.createdAt,
       },
       messages: await listSupportMessages(ticket.id),
     });

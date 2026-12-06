@@ -2,30 +2,37 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth/session';
 import { rateLimit } from '@/lib/security/rate-limit';
 import { claimSupportRequest, findSupportByCode } from '@/lib/support-store';
+import {
+  normalizeTicketCode,
+  TICKET_CODE_NOT_FOUND,
+  TICKET_CODE_SHAPE,
+} from '@/lib/support/ticket-code';
 
 /**
  * POST /api/support/claim — { code }
  *
  * Attach a guest ticket to the signed-in account, so its history survives a
- * cleared browser or a new phone. The tracking code is the guest's credential;
- * the account that redeems it becomes the owner and from then on the ticket
- * appears in the inbox like any other.
+ * cleared browser or a new phone. The tracking code is the guest's receipt: it
+ * opens the ticket until the ticket has an owner, and stops working once it
+ * has one. From then on the ticket appears in the inbox like any other.
  *
- * A code that already belongs to another account is refused with the same
- * generic answer and says nothing about the ticket. Codes are eight random hex
- * characters, and this endpoint is rate-limited per account, so guessing one
+ * Unknown, spent and somebody else's codes all get the same 404, so a holder
+ * of a code learns nothing about whether it ever existed. Codes carry 130
+ * random bits and this endpoint is rate-limited per account, so guessing one
  * is not practical.
  *
  * The claim writes only where the owner is still empty, so two accounts can
- * race and a failed write leaves the ticket unowned. Ownership is therefore
- * decided by re-reading the ticket after the write: success is answered only
- * when this account now owns it, and every other outcome is a generic 409 that
- * never carries the subject.
+ * race and a failed write leaves the ticket unowned. Success is therefore
+ * decided by re-reading the ticket after the write: only a ticket this account
+ * now owns answers 200.
  */
 
 const CLAIM_LIMIT = 10;
 const CLAIM_WINDOW_MS = 60 * 60_000;
-const CODE_SHAPE = /^AS-[0-9A-F]{8}$/;
+
+function notFound(): NextResponse {
+  return NextResponse.json({ error: TICKET_CODE_NOT_FOUND }, { status: 404 });
+}
 
 export async function POST(request: Request): Promise<NextResponse> {
   const session = await getSession();
@@ -56,35 +63,22 @@ export async function POST(request: Request): Promise<NextResponse> {
   } catch {
     return NextResponse.json({ error: 'بدنه درخواست نامعتبر است.' }, { status: 400 });
   }
-  const code = String((raw as { code?: unknown } | null)?.code ?? '')
-    .trim()
-    .toUpperCase();
-  if (!CODE_SHAPE.test(code)) {
+  const code = normalizeTicketCode((raw as { code?: unknown } | null)?.code);
+  if (!TICKET_CODE_SHAPE.test(code)) {
     return NextResponse.json({ error: 'کد پیگیری معتبر نیست.' }, { status: 400 });
   }
 
   const ticket = await findSupportByCode(code);
-  if (!ticket) {
-    return NextResponse.json({ error: 'تیکتی با این کد پیدا نشد.' }, { status: 404 });
-  }
-  // The store writes only where the owner is still empty, so a concurrent
-  // claim cannot overwrite the first account that got here, and a failed
-  // write leaves the ticket unowned. A rejected write is swallowed because
-  // the re-read below decides the answer; a ticket this account already owns
-  // needs no write at all.
-  if (!ticket.userId) {
-    await claimSupportRequest(ticket.id, session.sub).catch(() => {});
-  }
+  // A claimed ticket has spent its code — for this account no less than any
+  // other — and answers exactly like a code that never existed.
+  if (!ticket || ticket.userId) return notFound();
 
-  // Success only for a ticket this account now owns: a lost race and a failed
-  // write both leave it owned by somebody else or by nobody.
+  // The write lands only on an ownerless row, so it cannot overwrite another
+  // account's claim, and a rejected write leaves the ticket unowned. Either
+  // way the re-read below decides, and only this account's ticket succeeds.
+  await claimSupportRequest(ticket.id, session.sub).catch(() => {});
   const claimed = await findSupportByCode(code);
-  if (!claimed || claimed.userId !== session.sub) {
-    return NextResponse.json(
-      { error: 'این کد پیگیری به این حساب متصل نشد.' },
-      { status: 409 },
-    );
-  }
+  if (!claimed || claimed.userId !== session.sub) return notFound();
 
   return NextResponse.json({
     ok: true,

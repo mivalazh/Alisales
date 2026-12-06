@@ -112,9 +112,12 @@ class FakeQuery {
     return Promise.resolve(this.result(true));
   }
 
-  single(): Promise<{ data: Row | null; error: { message: string } | null; count: null }> {
+  single(): Promise<{ data: Row | null; error: { message: string; code?: string } | null; count: null }> {
     const result = this.result(true);
-    if (!result.data) return Promise.resolve({ ...result, error: { message: 'no rows' } });
+    // Keep a real failure (e.g. a unique violation) instead of masking it.
+    if (!result.data && !result.error) {
+      return Promise.resolve({ ...result, error: { message: 'no rows' } });
+    }
     return Promise.resolve(result);
   }
 
