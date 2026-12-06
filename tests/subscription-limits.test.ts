@@ -142,6 +142,7 @@ describe('2-free-listing limit for individuals', () => {
 
 describe('showroom plans & lapsed subscriptions', () => {
   it('showroom with live Basic subscription gets 10 slots and priority 1', async () => {
+    await asSuper(db); // 0029 revokes the internal helper from client roles
     const r = await db.query<{ listing_limit: number; search_priority: number }>(
       `select ep.listing_limit, ep.search_priority from public.effective_plan(null, $1) ep`,
       [IDS.showroom],
@@ -206,6 +207,7 @@ describe('showroom plans & lapsed subscriptions', () => {
   });
 
   it('Pro plan resolves 40 slots and priority 2', async () => {
+    await asSuper(db); // 0029 revokes the internal helper from client roles
     const r = await db.query<{ listing_limit: number; search_priority: number }>(
       `select ep.listing_limit, ep.search_priority from public.effective_plan($1, null) ep`,
       [IDS.dave],

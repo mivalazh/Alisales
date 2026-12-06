@@ -52,31 +52,35 @@ describe('public read model', () => {
     );
   });
 
-  it('license RPC returns rows only for owner/admin', async () => {
+  it('license RPC is server-only after 0029', async () => {
     await asSuper(db);
     await db.query(
       `update public.showrooms set license_photo_path = 'bob/license.webp' where id = $1`,
       [IDS.showroom],
     );
 
+    // Every client role is refused before the owner/admin guard is evaluated;
+    // owner screens read the license through server code with the service key.
+    for (const who of [IDS.carol, IDS.bob, IDS.admin]) {
+      await asUser(db, who);
+      await expectError(
+        db.query(`select * from public.get_showroom_license($1)`, [IDS.showroom]),
+        'permission denied',
+      );
+    }
+
     await asAnonymous(db);
-    const anon = await db.query(`select * from public.get_showroom_license($1)`, [IDS.showroom]);
-    expect(anon.rows).toHaveLength(0);
+    await expectError(
+      db.query(`select * from public.get_showroom_license($1)`, [IDS.showroom]),
+      'permission denied',
+    );
 
-    await asUser(db, IDS.carol); // editor, not owner
-    const staff = await db.query(`select * from public.get_showroom_license($1)`, [IDS.showroom]);
-    expect(staff.rows).toHaveLength(0);
-
-    await asUser(db, IDS.bob); // owner
+    await asUser(db, IDS.bob, 'service_role');
     const owner = await db.query<{ license_photo_path: string }>(
       `select * from public.get_showroom_license($1)`,
       [IDS.showroom],
     );
     expect(owner.rows[0]?.license_photo_path).toBe('bob/license.webp');
-
-    await asUser(db, IDS.admin);
-    const admin = await db.query(`select * from public.get_showroom_license($1)`, [IDS.showroom]);
-    expect(admin.rows).toHaveLength(1);
   });
 });
 
