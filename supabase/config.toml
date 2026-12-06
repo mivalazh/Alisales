@@ -9,6 +9,13 @@ schemas = ["public", "storage"]
 port = 54322
 major_version = 16
 
+# The Zarinpal gateway calls this URL without a Supabase session, so the
+# function authenticates the callback itself (Status + verify API) and runs
+# its database work with the service role.
+[functions.payment-callback]
+enabled = true
+verify_jwt = false
+
 [studio]
 enabled = true
 port = 54323
