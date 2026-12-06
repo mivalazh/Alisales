@@ -108,16 +108,75 @@ describe('payment callback idempotency (apply_payment_result)', () => {
     expect(status.rows[0]?.status).toBe('pending'); // never activated by the replay
   });
 
-  it('the callback RPC is callable by the server (anon + service role) and the ledger is private', async () => {
-    await asAnonymous(db);
-    const r = await db.query<{ apply_payment_result: Record<string, unknown> }>(
-      `select public.apply_payment_result('zarinpal', 'AUTH-3000', $1, 8000000, false, null)`,
+  it('rejects an amount that does not match the plan before writing anything', async () => {
+    await asSuper(db);
+    const before = await periodEnd();
+
+    const cheap = await db.query<{ apply_payment_result: Record<string, unknown> }>(
+      `select public.apply_payment_result('zarinpal', 'AUTH-CHEAP', $1, 1000, true, null)`,
       [DAVE_SUB],
     );
-    expect(r.rows[0]?.apply_payment_result).toMatchObject({ paid: false });
+    expect(cheap.rows[0]?.apply_payment_result).toMatchObject({
+      idempotent: false,
+      paid: false,
+      error: 'amount_mismatch',
+      expected_amount_irr: 8000000,
+    });
+    expect(await periodEnd()).toBe(before);
+
+    const ledger = await db.query(
+      `select id from public.subscription_payments where provider_ref = 'AUTH-CHEAP'`,
+    );
+    expect(ledger.rows).toHaveLength(0);
+  });
+
+  it('rejects an unknown subscription before writing anything', async () => {
+    await asSuper(db);
+    const ghost = await db.query<{ apply_payment_result: Record<string, unknown> }>(
+      `select public.apply_payment_result('zarinpal', 'AUTH-GHOST', '00000000-0000-0000-0000-0000000000ff', 8000000, true, null)`,
+    );
+    expect(ghost.rows[0]?.apply_payment_result).toMatchObject({
+      paid: false,
+      error: 'subscription_not_found',
+    });
+
+    const ledger = await db.query(
+      `select id from public.subscription_payments where provider_ref = 'AUTH-GHOST'`,
+    );
+    expect(ledger.rows).toHaveLength(0);
+  });
+
+  it('the callback RPC is service-role only and the ledger is private', async () => {
+    const callback = (ref: string) =>
+      db.query<{ apply_payment_result: Record<string, unknown> }>(
+        `select public.apply_payment_result('zarinpal', $1, $2, 8000000, false, null)`,
+        [ref, DAVE_SUB],
+      );
+
+    // The 0003 blanket grant and Postgres's default grant to PUBLIC must both
+    // be gone: no ACL entry without a grantee can remain, or a role with no
+    // explicit grant (PUBLIC) reaches the function again.
+    await asSuper(db);
+    const acl = await db.query<{ proacl: string[] | null }>(
+      `select proacl from pg_proc
+        where oid = 'public.apply_payment_result(text,text,uuid,bigint,boolean,jsonb)'::regprocedure`,
+    );
+    const entries = acl.rows[0]?.proacl ?? [];
+    expect(entries.filter((entry) => entry.startsWith('='))).toEqual([]);
+    expect(entries.some((entry) => entry.includes('service_role=X'))).toBe(true);
+
+    await asAnonymous(db);
+    await expect(callback('AUTH-3000')).rejects.toThrow(/permission denied/i);
 
     const ledger = await db.query(`select id from public.subscription_payments`);
     expect(ledger.rows).toHaveLength(0); // anon sees nothing
+
+    await asUser(db, IDS.dave);
+    await expect(callback('AUTH-3000')).rejects.toThrow(/permission denied/i);
+
+    await asUser(db, IDS.dave, 'service_role');
+    const r = await callback('AUTH-3000');
+    expect(r.rows[0]?.apply_payment_result).toMatchObject({ paid: false });
 
     await asUser(db, IDS.dave);
     const mine = await db.query(`select provider_ref from public.subscription_payments order by provider_ref`);
