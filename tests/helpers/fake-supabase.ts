@@ -21,6 +21,7 @@ interface FakeDatabase {
   support_ticket_messages: Row[];
   ai_faq_counts: Row[];
   platform_settings: Row[];
+  push_subscriptions: Row[];
 }
 
 export const socialTables: FakeDatabase = {
@@ -32,6 +33,7 @@ export const socialTables: FakeDatabase = {
   support_ticket_messages: [],
   ai_faq_counts: [],
   platform_settings: [],
+  push_subscriptions: [],
 };
 
 /** In-memory object storage keyed by bucket then object path. */
@@ -47,7 +49,7 @@ export function resetSocialDb(): void {
   for (const bucket of Object.values(socialStorage)) bucket.clear();
 }
 
-type Filter = [string, unknown];
+type Filter = [column: string, value: unknown, kind: 'eq' | 'in'];
 type CountOptions = { count?: 'exact'; head?: boolean } | undefined;
 
 class FakeQuery {
@@ -94,7 +96,12 @@ class FakeQuery {
   }
 
   eq(column: string, value: unknown): this {
-    this.filters.push([column, value]);
+    this.filters.push([column, value, 'eq']);
+    return this;
+  }
+
+  in(column: string, values: unknown[]): this {
+    this.filters.push([column, values, 'in']);
     return this;
   }
 
@@ -129,7 +136,9 @@ class FakeQuery {
   }
 
   private matches(row: Row): boolean {
-    return this.filters.every(([column, value]) => row[column] === value);
+    return this.filters.every(([column, value, kind]) =>
+      kind === 'in' ? (value as unknown[]).includes(row[column]) : row[column] === value,
+    );
   }
 
   private result(single: boolean): {
