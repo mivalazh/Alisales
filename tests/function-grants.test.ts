@@ -93,10 +93,13 @@ describe('0029 function grants', () => {
     expect(found.rows.length).toBeGreaterThan(0);
   });
 
-  it('still grants the sweep to service_role, and only that role', async () => {
-    await asUser(db, IDS.admin, 'service_role');
+  it('leaves the sweep executable only by its owner', async () => {
+    await asSuper(db);
     const r = await db.query<{ n: number }>('select public.expire_stale_listings() as n');
     expect(Number(r.rows[0]?.n)).toBeGreaterThanOrEqual(0);
+
+    await asUser(db, IDS.admin, 'service_role');
+    await expect(db.query('select public.expire_stale_listings()')).rejects.toThrow(denied);
 
     // No grantee-less (PUBLIC) entry may remain on these functions.
     const acl = await db.query<{ proname: string; proacl: string[] | null }>(

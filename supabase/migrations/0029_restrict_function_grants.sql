@@ -8,7 +8,8 @@
 --
 --   * expire_stale_listings() — SECURITY DEFINER, no arguments, no auth
 --     check, and it writes: anyone with the anon key could force the sweep
---     whenever they liked. It is server/cron work, so it keeps service_role.
+--     whenever they liked. It is cron work: 0030 schedules it as the function
+--     owner, so no client role or service_role needs execute.
 --   * the quota helpers count_listing_slots(), listing_limit_for() and
 --     effective_plan() — they answer "how many slots and which plan does this
 --     account have" for any uuid. They exist for the listing triggers, and a
@@ -20,9 +21,9 @@
 --     holding the service key. It loses the PUBLIC, anon and authenticated
 --     grants; the service_role grant from 0003 stays for that server read.
 --
--- Also note: `service_role` is granted only where a server caller exists
--- (expire_stale_listings, for the cleanup job). The trigger bodies and the
--- license RPC need no grant to do their work.
+-- No service_role grant is added for the sweep: the scheduled job runs as the
+-- postgres owner. get_showroom_license keeps its service_role grant from 0003
+-- for the server-side read.
 --
 -- The trigger functions are revoked from every client role too. PostgreSQL
 -- refuses to run a trigger function directly ("trigger functions can only be
@@ -38,8 +39,7 @@
 
 -- ── Server-only work ────────────────────────────────────────────────────────
 revoke execute on function public.expire_stale_listings()
-  from public, anon, authenticated;
-grant execute on function public.expire_stale_listings() to service_role;
+  from public, anon, authenticated, service_role;
 
 -- ── Quota helpers, used from the listing triggers only ──────────────────────
 revoke execute on function public.count_listing_slots(uuid, uuid)
