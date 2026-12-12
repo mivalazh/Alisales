@@ -39,6 +39,32 @@ Rules:
   stays on the previous version. Fix the migration, then push again; do not
   hand-edit the remote schema to "catch up".
 
+## 1a. Scheduled jobs (0030)
+
+`0030_schedule_listing_expiry.sql` registers an hourly `pg_cron` job named
+`expire-stale-listings` (at minute 5 of every hour) that calls
+`public.expire_stale_listings()`. The job exists only if `pg_cron` is
+available on the project:
+
+1. Enable the extension first if it is not already on:
+   Dashboard → Database → Extensions → `pg_cron` → Enable.
+   (The migration also runs `create extension pg_cron;`, but hosted projects
+   may require the dashboard step.)
+2. Apply the migration (`supabase db push`).
+3. Confirm the job is registered:
+
+   ```sql
+   select jobid, jobname, schedule, command, active
+     from cron.job
+    where jobname = 'expire-stale-listings';
+   ```
+
+   Expect one row with `schedule = '5 * * * *'` and
+   `command = 'select public.expire_stale_listings()'`.
+   If the query returns no rows, the extension was unavailable when the
+   migration ran: enable it, then re-run `supabase db push` (the migration is
+   idempotent and re-registers the job).
+
 ## 2. Storage buckets
 
 Migrations create the buckets (`0004_storage.sql`: `listing-photos`,
@@ -156,6 +182,42 @@ both public values to `apps/web/.env.production.local` (or export them in the
 shell that runs the publish) and remove `ALLOW_EMPTY_CATALOGUE`; the build then
 reads the live catalogue and the refusal stays armed. Never commit that file or
 put keys in it — it is gitignored for that reason.
+
+## 3a. Edge functions (payment-callback)
+
+The Zarinpal callback runs as a Supabase Edge Function with JWT verification
+off, because the gateway calls it without a Supabase session. It authenticates
+the callback through Zarinpal and does all database work with the service role.
+
+1. Set the function secrets (Dashboard → Edge Functions → payment-callback →
+   Secrets, or `supabase secrets set`):
+
+   - `ZARINPAL_MERCHANT_ID`
+   - `ZARINPAL_MODE` (`sandbox` or `production`; defaults to `sandbox`)
+
+   Supabase supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to the
+   function automatically. Do not set them as function secrets.
+
+2. Deploy with JWT verification off (already declared in
+   `supabase/config.toml`):
+
+   ```bash
+   [functions.payment-callback]
+   enabled = true
+   verify_jwt = false
+   ```
+
+   ```bash
+   supabase functions deploy payment-callback
+   ```
+
+3. The checkout must set the gateway callback URL to
+   `https://<project>.supabase.co/functions/v1/payment-callback?subscription_id=<uuid>`;
+   Zarinpal appends `Authority` and `Status`. The amount is never taken from
+   the URL — it is read from the plan and re-checked by `apply_payment_result`.
+
+4. Smoke-test with one sandbox payment and confirm the subscription activates
+   and a `subscription_payments` row is written.
 
 ## 4. Key rotation
 
