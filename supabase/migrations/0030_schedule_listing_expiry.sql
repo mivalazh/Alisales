@@ -4,11 +4,8 @@
 -- expire_stale_listings() existed with no caller, so `expires_at` was written
 -- (90 days on activation) and never enforced. This schedules it hourly.
 --
--- The sweep is SECURITY DEFINER owned by postgres, so pg_cron (which runs a
--- job as the user that scheduled it) can call it directly; the 0029 revoke
--- only removes anon/authenticated/public, not the owner. No wrapper function
--- is needed: a wrapper that is itself service_role-owned would still execute
--- the sweep as its postgres owner.
+-- The sweep is SECURITY DEFINER owned by postgres, so pg_cron can call it
+-- directly; 0029 only removes anon/authenticated/public, not the owner.
 --
 -- pg_cron is a hosted extension: if it is not available (local PGlite, a bare
 -- Postgres) the migration installs nothing and only raises a notice. On hosted
@@ -29,18 +26,14 @@ begin
   end if;
 
   -- Re-running the migration must not stack jobs.
-  execute $sql$
-    select cron.unschedule(jobid)
-      from cron.job
-     where jobname = 'expire-stale-listings'
-  $sql$;
+  perform cron.unschedule(jobid)
+     from cron.job
+    where jobname = 'expire-stale-listings';
 
-  execute $sql$
-    select cron.schedule(
-      'expire-stale-listings',
-      '5 * * * *',
-      'select public.expire_stale_listings()'
-    )
-  $sql$;
+  perform cron.schedule(
+    'expire-stale-listings',
+    '5 * * * *',
+    'select public.expire_stale_listings()'
+  );
 end
 $scheduler$;

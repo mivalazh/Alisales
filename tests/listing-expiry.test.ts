@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PGlite } from '@electric-sql/pglite';
-import { IDS, asAnonymous, asSuper, asUser, createDb, expectError } from './helpers/pg';
+import { IDS, asSuper, createDb } from './helpers/pg';
 
 /**
  * 0030 puts expire_stale_listings() on a schedule.
@@ -73,7 +73,7 @@ describe('listing expiry sweep', () => {
         where state = 'active' and expires_at is not null and expires_at < now()`,
     );
 
-    await asUser(db, IDS.admin, 'service_role');
+    await asSuper(db);
     const swept = await db.query<{ n: string }>('select public.expire_stale_listings() as n');
     expect(Number(swept.rows[0]?.n)).toBe(Number(due.rows[0]?.n));
     expect(Number(swept.rows[0]?.n)).toBeGreaterThanOrEqual(1);
@@ -86,7 +86,6 @@ describe('listing expiry sweep', () => {
     expect(await stateOf(SLUGS.alreadyExpired)).toBe('expired');
 
     // Nothing is left due, so a second run is a no-op.
-    await asUser(db, IDS.admin, 'service_role');
     const again = await db.query<{ n: string }>('select public.expire_stale_listings() as n');
     expect(Number(again.rows[0]?.n)).toBe(0);
   });
