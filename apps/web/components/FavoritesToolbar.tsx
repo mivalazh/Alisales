@@ -16,7 +16,7 @@ export function FavoritesToolbar({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+    <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <div className="flex min-w-0 items-center gap-2">
         <h1 className="truncate text-xl font-extrabold">{title}</h1>
         <span className="shrink-0 rounded-[var(--radius-pill)] bg-cta-soft px-2.5 py-1 text-[11px] font-extrabold leading-none text-ink">

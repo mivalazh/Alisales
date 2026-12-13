@@ -92,7 +92,8 @@ function relativeSeen(iso: string | null, lang: 'fa' | 'en'): string {
  *
  * Sticky header (back, avatar, name, online/last-seen) → pinned listing card →
  * date-separated, sender-grouped bubbles with timestamps and read ticks →
- * typing indicator → sticky composer with quick replies and safe-area padding.
+ * typing indicator → slim composer with safe-area padding. No suggestion
+ * chips sit above the input.
  *
  * Direction: my own messages sit on the start edge (right in RTL, right in
  * LTR too, like a standard messenger), navy with white text; incoming messages
@@ -544,9 +545,9 @@ export function ChatThread({
         )}
       </div>
 
-      {/* Composer dock: the only fixed-height footer of this column. The log
+      {/* Composer dock: a slim hairline footer, not a boxed card. The log
           above it is the only scroller, so messages never run under the input. */}
-      <div className="shrink-0 border-t border-line bg-card/95 px-3.5 pb-[calc(14px+env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-md">
+      <div className="shrink-0 border-t border-line/80 bg-card px-3.5 pb-[calc(18px+env(safe-area-inset-bottom))] pt-2">
       {error && (
         <p className="error-text mb-1.5 px-1 text-[11px]" role="alert">
           {error}

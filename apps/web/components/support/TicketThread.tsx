@@ -208,7 +208,7 @@ export function TicketThread({
         )}
       </div>
 
-      <div className="sticky bottom-0 border-t border-line bg-card/95 px-3.5 pb-[calc(14px+env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-md">
+      <div className="sticky bottom-0 border-t border-line/80 bg-card px-3.5 pb-[calc(18px+env(safe-area-inset-bottom))] pt-2">
         {composerNote ? (
           <p className="rounded-xl bg-page px-3 py-2.5 text-center text-xs font-bold text-muted">
             {composerNote}
