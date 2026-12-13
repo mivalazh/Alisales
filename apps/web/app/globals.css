@@ -121,6 +121,10 @@
     color: var(--color-text-primary);
     /* Wide inputs must read from the RTL start edge, never centred. */
     text-align: start;
+    /* 16px floor: iOS zooms any focused control below it. Compact surfaces
+       that set `text-xs` on a field still override this on purpose. */
+    font-size: 16px;
+    line-height: 1.5;
     transition: border-color 100ms var(--motion-ease-standard);
   }
 
@@ -607,14 +611,6 @@ html.app-standalone button {
 
 .listing-entry textarea.field {
   line-height: 26px;
-}
-
-/* iOS zooms any focused control under 16px. Every shared field keeps that
- * floor, including the compact filter inputs that set `text-xs` on top.
- */
-.field {
-  font-size: 16px;
-  line-height: 1.5;
 }
 
 .listing-entry .hint,
