@@ -23,8 +23,7 @@ import {
   otpChallengeMatches,
   readOtpChallenge,
 } from '@/lib/auth/otp-cookie';
-import { smsReadiness } from '@/lib/auth/sms';
-import { instantOtpAllowedFor } from '@/lib/config/mode';
+import { smsReadinessGate } from '@/lib/auth/sms';
 import { createUser, findUserByPhone } from '@/lib/data/s2-store';
 import { profileCustomization, saveProfileCustomization } from '@/lib/data/social-store';
 import { dataUnavailableResponse } from '@/lib/http/data-unavailable';
@@ -88,32 +87,8 @@ async function handlePost(request: Request): Promise<NextResponse> {
 
   // Verify is gated too: a code or signed cookie from elsewhere must never
   // bypass the production allowlist for the instant OTP flow.
-  const sms = smsReadiness();
-  if (
-    !sms.configured &&
-    sms.provider === 'sms_ir' &&
-    sms.missing.includes('SMS_IR_TEMPLATE_ID') &&
-    !instantOtpAllowedFor(phone)
-  ) {
-    return NextResponse.json(
-      {
-        code: 'SMS_IR_TEMPLATE_ID_MISSING',
-        error:
-          'پیکربندی SMS.ir ناقص است: SMS_IR_TEMPLATE_ID تنظیم نشده یا معتبر نیست.',
-      },
-      { status: 503 },
-    );
-  }
-  if (!sms.configured && !instantOtpAllowedFor(phone)) {
-    return NextResponse.json(
-      {
-        code: 'INSTANT_OTP_NOT_ALLOWED',
-        error:
-          'پیامک پیکربندی نشده و این شماره در INSTANT_OTP_ALLOWLIST نیست؛ با پشتیبانی تماس بگیرید.',
-      },
-      { status: 403 },
-    );
-  }
+  const smsGate = smsReadinessGate(phone);
+  if (smsGate) return smsGate;
 
   const code = typeof body.code === 'string' ? body.code : '';
   if (!isOtpCode(code)) {

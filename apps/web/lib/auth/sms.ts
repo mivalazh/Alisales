@@ -23,6 +23,9 @@
  * fallback. This module never logs the code itself and never returns it.
  */
 
+import { NextResponse } from 'next/server';
+import { instantOtpAllowedFor } from '@/lib/config/mode';
+
 export interface SmsDelivery {
   delivered: boolean;
   /**
@@ -127,6 +130,43 @@ export function smsReadiness(): SmsReadiness {
     templateId: null,
     templateIdConfigured: false,
   };
+}
+
+/**
+ * The SMS readiness gate shared by the auth routes.
+ *
+ * Returns the response to send when the deployment cannot deliver a code to
+ * this phone, or null when the request may continue. The error codes and
+ * statuses are unchanged, so callers behave exactly as before.
+ */
+export function smsReadinessGate(phone: string): NextResponse | null {
+  const sms = smsReadiness();
+  if (
+    !sms.configured &&
+    sms.provider === 'sms_ir' &&
+    sms.missing.includes('SMS_IR_TEMPLATE_ID') &&
+    !instantOtpAllowedFor(phone)
+  ) {
+    return NextResponse.json(
+      {
+        code: 'SMS_IR_TEMPLATE_ID_MISSING',
+        error:
+          'پیکربندی SMS.ir ناقص است: SMS_IR_TEMPLATE_ID تنظیم نشده یا معتبر نیست.',
+      },
+      { status: 503 },
+    );
+  }
+  if (!sms.configured && !instantOtpAllowedFor(phone)) {
+    return NextResponse.json(
+      {
+        code: 'INSTANT_OTP_NOT_ALLOWED',
+        error:
+          'پیامک پیکربندی نشده و این شماره در INSTANT_OTP_ALLOWLIST نیست؛ با پشتیبانی تماس بگیرید.',
+      },
+      { status: 403 },
+    );
+  }
+  return null;
 }
 
 export function smsConfigured(): boolean {

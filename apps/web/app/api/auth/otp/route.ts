@@ -3,7 +3,7 @@ import { isValidMobile, normalizePhone, otpRequestSchema } from '@alisales/schem
 import { authSecret, hasAuthSecretConfig } from '@/lib/auth/session';
 import { deleteOtp, generateOtp, resendWaitSeconds, saveOtp } from '@/lib/auth/otp-store';
 import { clearOtpChallenge, setOtpChallenge } from '@/lib/auth/otp-cookie';
-import { sendOtpSms, smsReadiness } from '@/lib/auth/sms';
+import { sendOtpSms, smsReadiness, smsReadinessGate } from '@/lib/auth/sms';
 import {
   demoAuthMode,
   instantOtpAllowedFor,
@@ -12,9 +12,8 @@ import {
 } from '@/lib/config/mode';
 import { findUserByPhone } from '@/lib/data/s2-store';
 import { rateLimit } from '@/lib/security/rate-limit';
-import { blockedLimitEvent, type BlockedLimit } from '@/lib/monitoring/events';
-import { recordMonitorEvents } from '@/lib/monitoring/store';
-import { claimBlockLog } from '@/lib/monitoring/block-log';
+import type { BlockedLimit } from '@/lib/monitoring/events';
+import { recordBlockOnce } from '@/lib/monitoring/block-log';
 import { dataUnavailableResponse } from '@/lib/http/data-unavailable';
 
 /**
@@ -78,9 +77,7 @@ async function tooManyRequests(
   message: string,
   retryAfterSeconds: number,
 ): Promise<NextResponse> {
-  if (claimBlockLog(limit, request, retryAfterSeconds * 1000)) {
-    await recordMonitorEvents([blockedLimitEvent(limit, request.url)]).catch(() => {});
-  }
+  await recordBlockOnce(limit, request, retryAfterSeconds * 1000);
   return NextResponse.json(
     { error: message, retryAfterSeconds },
     { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } },
@@ -120,31 +117,8 @@ async function handlePost(request: Request): Promise<NextResponse> {
   // Refuse before issuing or storing anything: without a usable SMS provider,
   // production may only use instant OTP for the operator's launch accounts.
   const sms = smsReadiness();
-  if (
-    !sms.configured &&
-    sms.provider === 'sms_ir' &&
-    sms.missing.includes('SMS_IR_TEMPLATE_ID') &&
-    !instantOtpAllowedFor(phone)
-  ) {
-    return NextResponse.json(
-      {
-        code: 'SMS_IR_TEMPLATE_ID_MISSING',
-        error:
-          'پیکربندی SMS.ir ناقص است: SMS_IR_TEMPLATE_ID تنظیم نشده یا معتبر نیست.',
-      },
-      { status: 503 },
-    );
-  }
-  if (!sms.configured && !instantOtpAllowedFor(phone)) {
-    return NextResponse.json(
-      {
-        code: 'INSTANT_OTP_NOT_ALLOWED',
-        error:
-          'پیامک پیکربندی نشده و این شماره در INSTANT_OTP_ALLOWLIST نیست؛ با پشتیبانی تماس بگیرید.',
-      },
-      { status: 403 },
-    );
-  }
+  const smsGate = smsReadinessGate(phone);
+  if (smsGate) return smsGate;
 
   // The wide flood guard goes first, so one number cannot hammer the endpoint
   // and fill the monitor feed. A normal person is far below this ceiling.

@@ -20,13 +20,11 @@ import {
   readOtpChallenge,
 } from '@/lib/auth/otp-cookie';
 import { clearPasswordFailures, passwordProblem, saveAccountPassword } from '@/lib/auth/password';
-import { smsReadiness } from '@/lib/auth/sms';
+import { smsReadinessGate } from '@/lib/auth/sms';
 import { instantOtpAllowedFor } from '@/lib/config/mode';
 import { findUserByPhone } from '@/lib/data/s2-store';
 import { rateLimit } from '@/lib/security/rate-limit';
-import { blockedLimitEvent } from '@/lib/monitoring/events';
-import { recordMonitorEvents } from '@/lib/monitoring/store';
-import { claimBlockLog } from '@/lib/monitoring/block-log';
+import { recordBlockOnce } from '@/lib/monitoring/block-log';
 import { dataUnavailableResponse } from '@/lib/http/data-unavailable';
 
 /**
@@ -58,14 +56,14 @@ async function handlePost(request: Request): Promise<NextResponse> {
     windowMs: 10 * 60_000,
   });
   if (!limited.ok) {
-    // Same contract as the sign-in endpoint: exact seconds, plus one monitoring
-    // row per address per window, so a wave of blocked resets is visible after
-    // launch without a row for every repeated tap.
-    if (claimBlockLog('auth-password-reset', request, limited.retryAfterSeconds * 1000)) {
-      await recordMonitorEvents([
-        blockedLimitEvent('auth-password-reset', request.url),
-      ]).catch(() => {});
-    }
+    // Same contract as the sign-in endpoint: exact seconds, plus one row per
+    // address per window, so a wave of blocked resets shows without a row for
+    // every repeated tap.
+    await recordBlockOnce(
+      'auth-password-reset',
+      request,
+      limited.retryAfterSeconds * 1000,
+    );
     return NextResponse.json(
       {
         error: 'تلاش‌های بازیابی زیاد بود؛ چند دقیقه بعد دوباره امتحان کنید.',
@@ -108,32 +106,8 @@ async function handlePost(request: Request): Promise<NextResponse> {
   if (problem) return NextResponse.json({ error: problem }, { status: 400 });
 
   const phone = normalizePhone(phoneRaw);
-  const sms = smsReadiness();
-  if (
-    !sms.configured &&
-    sms.provider === 'sms_ir' &&
-    sms.missing.includes('SMS_IR_TEMPLATE_ID') &&
-    !instantOtpAllowedFor(phone)
-  ) {
-    return NextResponse.json(
-      {
-        code: 'SMS_IR_TEMPLATE_ID_MISSING',
-        error:
-          'پیکربندی SMS.ir ناقص است: SMS_IR_TEMPLATE_ID تنظیم نشده یا معتبر نیست.',
-      },
-      { status: 503 },
-    );
-  }
-  if (!sms.configured && !instantOtpAllowedFor(phone)) {
-    return NextResponse.json(
-      {
-        code: 'INSTANT_OTP_NOT_ALLOWED',
-        error:
-          'پیامک پیکربندی نشده و این شماره در INSTANT_OTP_ALLOWLIST نیست؛ با پشتیبانی تماس بگیرید.',
-      },
-      { status: 403 },
-    );
-  }
+  const smsGate = smsReadinessGate(phone);
+  if (smsGate) return smsGate;
 
   // The store may be empty on another serverless instance; the signed cookie
   // challenge carries the same hash, so a reset never dead-ends there.

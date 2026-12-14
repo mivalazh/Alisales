@@ -70,6 +70,7 @@ vi.mock('@/lib/auth/otp-store', async (importOriginal) => {
 
 vi.mock('@/lib/auth/sms', () => ({
   smsReadiness: () => ({ configured: true, provider: 'sms_ir', missing: [] }),
+  smsReadinessGate: () => null,
 }));
 
 const { POST: verify } = await import('../apps/web/app/api/auth/verify/route');
