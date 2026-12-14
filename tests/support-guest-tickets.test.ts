@@ -114,11 +114,33 @@ describe('loadGuestTickets', () => {
 
   it('sets failed=true when every code fails to resolve', async () => {
     localStorage.setItem(TICKET_CODES_KEY, JSON.stringify(['BAD-1', 'BAD-2']));
-    fetchMock.mockResolvedValue({ ok: false, json: async () => ({}) });
+    fetchMock.mockResolvedValue({ ok: false, status: 503, json: async () => ({}) });
 
     const { tickets, failed } = await loadGuestTickets();
     expect(tickets).toHaveLength(0);
     expect(failed).toBe(true);
+  });
+
+  it('treats a spent code (404) as gone, not as an outage', async () => {
+    localStorage.setItem(TICKET_CODES_KEY, JSON.stringify(['SPENT-1', 'GOOD-2']));
+    fetchMock
+      .mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) })
+      .mockResolvedValueOnce(ticketResponse({ code: 'GOOD-2', messages: [] }));
+
+    const { tickets, failed } = await loadGuestTickets();
+
+    expect(failed).toBe(false);
+    expect(tickets.map((t) => t.code)).toEqual(['GOOD-2']);
+  });
+
+  it('reads a browser holding only spent codes as no tickets', async () => {
+    localStorage.setItem(TICKET_CODES_KEY, JSON.stringify(['SPENT-1']));
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({}) });
+
+    const { tickets, failed } = await loadGuestTickets();
+
+    expect(tickets).toHaveLength(0);
+    expect(failed).toBe(false);
   });
 
   it('sets failed=false when at least one code resolves', async () => {

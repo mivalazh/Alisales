@@ -28,6 +28,18 @@ interface SupportResponse {
   messages?: ThreadMessage[];
 }
 
+/**
+ * What one code read told us.
+ *
+ * `missing` and `error` are different facts: a code whose ticket now belongs to
+ * an account answers 404 on purpose, while an unreachable server answers
+ * nothing at all. Only `error` may read as «تیکت‌ها در دسترس نیستند».
+ */
+type LookupResult =
+  | { state: 'found'; data: SupportResponse }
+  | { state: 'missing' }
+  | { state: 'error' };
+
 async function readJson(response: Response): Promise<SupportResponse | null> {
   try {
     return (await response.json()) as SupportResponse;
@@ -48,7 +60,7 @@ async function getTicket(ticketId: string): Promise<SupportResponse | null> {
   }
 }
 
-async function lookupTicket(code: string): Promise<SupportResponse | null> {
+async function lookupTicket(code: string): Promise<LookupResult> {
   try {
     const response = await fetch('/api/support/lookup', {
       method: 'POST',
@@ -56,10 +68,14 @@ async function lookupTicket(code: string): Promise<SupportResponse | null> {
       body: JSON.stringify({ code }),
       cache: 'no-store',
     });
-    if (!response.ok) return null;
-    return await readJson(response);
+    // Unknown, spent and somebody else's codes all answer 404; that is a
+    // final answer about the code, not a failure of the service.
+    if (response.status === 404) return { state: 'missing' };
+    if (!response.ok) return { state: 'error' };
+    const data = await readJson(response);
+    return data ? { state: 'found', data } : { state: 'error' };
   } catch {
-    return null;
+    return { state: 'error' };
   }
 }
 
@@ -68,51 +84,62 @@ export async function loadTicketThread(query: {
   ticketId?: string;
   code?: string;
 }): Promise<{ status: TicketStatus; messages: ThreadMessage[] } | null> {
-  const data = query.ticketId
-    ? await getTicket(query.ticketId)
-    : query.code
-      ? await lookupTicket(query.code)
-      : null;
-  if (!data) return null;
+  if (query.ticketId) {
+    const data = await getTicket(query.ticketId);
+    if (!data) return null;
+    return {
+      status: toTicketStatus(data.ticket?.status),
+      messages: Array.isArray(data.messages) ? data.messages : [],
+    };
+  }
+  if (!query.code) return null;
+  const result = await lookupTicket(query.code);
+  if (result.state !== 'found') return null;
   return {
-    status: toTicketStatus(data.ticket?.status),
-    messages: Array.isArray(data.messages) ? data.messages : [],
+    status: toTicketStatus(result.data.ticket?.status),
+    messages: Array.isArray(result.data.messages) ? result.data.messages : [],
   };
 }
 
 /**
  * The tickets saved in this browser, newest code first.
  *
- * `failed` is only true when nothing could be read and something went wrong, so
- * an unreachable server never reads as «no tickets».
+ * `failed` is only true when nothing could be read and the server did not
+ * answer, so an unreachable server never reads as «no tickets» — and a code
+ * that is merely spent (its ticket now belongs to an account) never reads as an
+ * outage either: it is simply not a ticket this browser can open any more.
  */
 export async function loadGuestTickets(): Promise<{
   tickets: TicketSummary[];
   failed: boolean;
 }> {
   const codes = readTicketCodes().slice(0, MAX_TICKET_CODES);
-  const rows = await Promise.all(
-    codes.map(async (code): Promise<TicketSummary | null> => {
-      const data = await lookupTicket(code);
-      const ticket = data?.ticket;
-      if (!ticket?.code) return null;
-      const messages = Array.isArray(data?.messages) ? data.messages : [];
-      const last = messages[messages.length - 1] ?? null;
-      const createdAt = ticket.createdAt ?? new Date().toISOString();
-      return {
-        id: ticket.id ?? ticket.code,
-        code: ticket.code,
-        subject: ticket.subject || (last?.body ?? ticket.message ?? '').slice(0, 72),
-        topic: ticket.topic ?? 'technical',
-        status: toTicketStatus(ticket.status),
-        preview: last?.body ?? ticket.message ?? '',
-        createdAt,
-        updatedAt: last?.createdAt ?? createdAt,
-      };
-    }),
-  );
-  const tickets = rows.filter((row): row is TicketSummary => Boolean(row));
-  // Every saved code failed to resolve — an unreachable server must not read as
-  // «no tickets». With no codes saved there is nothing to fail.
-  return { tickets, failed: codes.length > 0 && tickets.length === 0 };
+  const tickets: TicketSummary[] = [];
+  let errors = 0;
+  // At most eight sequential reads: a loop keeps the two outcomes (a ticket, or
+  // a failure) visible instead of hiding them in a mapped closure.
+  for (const code of codes) {
+    const result = await lookupTicket(code);
+    if (result.state === 'missing') continue;
+    if (result.state === 'error') {
+      errors += 1;
+      continue;
+    }
+    const ticket = result.data.ticket;
+    if (!ticket?.code) continue;
+    const messages = Array.isArray(result.data.messages) ? result.data.messages : [];
+    const last = messages[messages.length - 1] ?? null;
+    const createdAt = ticket.createdAt ?? new Date().toISOString();
+    tickets.push({
+      id: ticket.id ?? ticket.code,
+      code: ticket.code,
+      subject: ticket.subject || (last?.body ?? ticket.message ?? '').slice(0, 72),
+      topic: ticket.topic ?? 'technical',
+      status: toTicketStatus(ticket.status),
+      preview: last?.body ?? ticket.message ?? '',
+      createdAt,
+      updatedAt: last?.createdAt ?? createdAt,
+    });
+  }
+  return { tickets, failed: tickets.length === 0 && errors > 0 };
 }

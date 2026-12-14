@@ -145,8 +145,10 @@ export function SupportTicketCenter() {
 
   async function handleCreated(created: CreatedTicket) {
     setCreateOpen(false);
-    // Unknown (list still loading) counts as guest, like the dialog's fields.
-    if (authed !== true) rememberTicketCode(created.code);
+    // Only an ownerless ticket keeps a working code. A ticket the server wrote
+    // against this account has spent its code, so saving it here would leave a
+    // dead entry in the guest list forever.
+    if (!created.owned) rememberTicketCode(created.code);
     const list = await load();
     const fresh = list.find((ticket) => ticket.id === created.id);
     if (fresh) {
@@ -234,6 +236,7 @@ export function SupportTicketCenter() {
               <TicketRow
                 ticket={ticket}
                 active={selectedId === ticket.id}
+                showCode={!authed}
                 onOpen={() => {
                   setTickets((current) =>
                     current.map((row) =>
@@ -294,6 +297,7 @@ export function SupportTicketCenter() {
         <TicketThread
           subject={selected.subject}
           code={selected.code}
+          showCode={!authed}
           status={selected.status}
           messages={thread}
           loading={threadLoading}
@@ -371,6 +375,7 @@ export function SupportTicketCenter() {
           <TicketThread
             subject={selected.subject}
             code={selected.code}
+            showCode={!authed}
             status={selected.status}
             messages={thread}
             loading={threadLoading}

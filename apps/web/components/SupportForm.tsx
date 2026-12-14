@@ -30,6 +30,8 @@ export function SupportForm({
   const [error, setError] = useState('');
   const [result, setResult] = useState<{
     code: string;
+    /** The ticket already belongs to this account, so the code is spent. */
+    owned: boolean;
     reply: string | null;
     delivery?: { channel?: 'sms' | 'email' | null; delivered?: boolean } | null;
   } | null>(null);
@@ -62,6 +64,7 @@ export function SupportForm({
       const data = (await res.json().catch(() => ({}))) as {
         error?: string;
         code?: string;
+        owned?: boolean;
         reply?: string | null;
         delivery?: { channel?: 'sms' | 'email' | null; delivered?: boolean } | null;
       };
@@ -70,8 +73,16 @@ export function SupportForm({
         setStatus('error');
         return;
       }
-      rememberTicketCode(data.code);
-      setResult({ code: data.code, reply: data.reply ?? null, delivery: data.delivery ?? null });
+      // A ticket written against the signed-in account answers 404 at
+      // `/api/support/lookup` from now on, so this browser must not keep its
+      // code — it would only leave a dead row in «تیکت‌های من».
+      if (!data.owned) rememberTicketCode(data.code);
+      setResult({
+        code: data.code,
+        owned: data.owned === true,
+        reply: data.reply ?? null,
+        delivery: data.delivery ?? null,
+      });
       setStatus('done');
       window.dispatchEvent(new CustomEvent('alisales:ticket-created'));
       formEl.reset();
@@ -92,7 +103,7 @@ export function SupportForm({
             <p className="font-extrabold text-ink">
               {t('تیکت شما ثبت شد', 'Your ticket is in')}
             </p>
-            {result?.code && (
+            {result?.code && !result.owned && (
               <p className="mt-0.5 text-[11px] font-bold text-muted" dir="ltr">
                 {result.code}
               </p>
@@ -105,7 +116,12 @@ export function SupportForm({
           </p>
         )}
         <p className="mt-2 text-xs leading-6 text-muted">
-          {result?.delivery?.delivered
+          {result?.owned
+            ? t(
+                'این تیکت به حساب شما وصل است؛ گفتگو با پشتیبانی را از بخش «تیکت‌های من» در صفحه پشتیبانی پیگیری کنید.',
+                'This ticket belongs to your account — follow it from My tickets on the support page.',
+              )
+            : result?.delivery?.delivered
             ? result.delivery.channel === 'email'
               ? t(
                   'کد پیگیری به ایمیل شما ارسال شد؛ همین درخواست و پاسخ آن در بخش «تیکت‌های من» قابل مشاهده است.',

@@ -118,6 +118,7 @@ export function NewTicketDialog({
       const data = (await res.json().catch(() => ({}))) as {
         id?: string;
         code?: string;
+        owned?: boolean;
         error?: string;
       };
       if (!res.ok || !data.id || !data.code) {
@@ -130,6 +131,7 @@ export function NewTicketDialog({
       onCreated({
         id: data.id,
         code: data.code,
+        owned: data.owned === true,
         subject: createdSubject,
         topic,
         message: createdMessage,

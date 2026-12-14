@@ -208,6 +208,10 @@ export async function POST(request: Request): Promise<NextResponse> {
       reply: entry.reply,
       topic: entry.topic,
       subject: entry.subject,
+      // A signed-in ticket belongs to the account, and its code stops working
+      // the moment it has an owner. The client must not keep a code that
+      // `POST /api/support/lookup` will refuse.
+      owned: Boolean(entry.userId),
       delivery,
     },
     { status: 201 },

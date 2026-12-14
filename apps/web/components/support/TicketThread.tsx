@@ -51,6 +51,7 @@ export function ThreadLoading() {
 export function TicketThread({
   subject,
   code,
+  showCode = true,
   status,
   messages,
   role,
@@ -62,7 +63,10 @@ export function TicketThread({
   peerLabel,
 }: {
   subject: string;
+  /** Also wakes the scroll effect when two threads share a message count. */
   code: string;
+  /** A guest's code is a credential; an owned one is spent, so hide it. */
+  showCode?: boolean;
   status: TicketStatus;
   messages: ThreadMessage[];
   /**
@@ -140,8 +144,12 @@ export function TicketThread({
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-extrabold text-ink">{subject}</p>
           <p className="mt-0.5 flex items-center gap-2 text-[10px] font-bold text-faint">
-            <bdi dir="ltr">{code}</bdi>
-            <span aria-hidden>·</span>
+            {showCode && (
+              <>
+                <bdi dir="ltr">{code}</bdi>
+                <span aria-hidden>·</span>
+              </>
+            )}
             <span>{role === 'admin' ? t('نمای پشتیبانی', 'Support view') : t('گفتگو', 'Conversation')}</span>
           </p>
         </div>

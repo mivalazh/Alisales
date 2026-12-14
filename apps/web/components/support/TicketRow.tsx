@@ -12,19 +12,21 @@ const TOPIC_LABELS: Record<string, { fa: string; en: string }> = {
 };
 
 /**
- * One ticket in a list — subject, newest message, status, topic and code.
+ * One ticket in a list — subject, newest message, status and topic.
  *
  * The signed-in inbox and the guest history show the same ticket, so they
- * render the same row; a list only decides its own wrapper (dividers vs cards)
- * and whether a row is the open one.
+ * render the same row. The row also shows the tracking code, but only for a
+ * guest: an owned code is spent, and the lookup refuses it.
  */
 export function TicketRow({
   ticket,
   active = false,
+  showCode = true,
   onOpen,
 }: {
   ticket: TicketSummary;
   active?: boolean;
+  showCode?: boolean;
   onOpen: () => void;
 }) {
   const { t, lang } = useI18n();
@@ -66,9 +68,11 @@ export function TicketRow({
         <span className="text-[10px] font-bold text-faint">
           {topic ? (lang === 'en' ? topic.en : topic.fa) : ticket.topic}
         </span>
-        <bdi dir="ltr" className="ms-auto font-mono text-[10px] font-bold text-faint">
-          {ticket.code}
-        </bdi>
+        {showCode && (
+          <bdi dir="ltr" className="ms-auto font-mono text-[10px] font-bold text-faint">
+            {ticket.code}
+          </bdi>
+        )}
       </span>
     </button>
   );

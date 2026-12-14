@@ -14,6 +14,8 @@ export interface ThreadMessage {
 export interface CreatedTicket {
   id: string;
   code: string;
+  /** The ticket already belongs to the signed-in account, so its code is spent. */
+  owned: boolean;
   subject: string;
   topic: string;
   message: string;
