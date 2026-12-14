@@ -13,6 +13,8 @@
 type Row = Record<string, unknown>;
 
 interface FakeDatabase {
+  users: Row[];
+  listings: Row[];
   profile_customizations: Row[];
   seller_follows: Row[];
   story_submissions: Row[];
@@ -22,9 +24,12 @@ interface FakeDatabase {
   ai_faq_counts: Row[];
   platform_settings: Row[];
   push_subscriptions: Row[];
+  monitor_events: Row[];
 }
 
 export const socialTables: FakeDatabase = {
+  users: [],
+  listings: [],
   profile_customizations: [],
   seller_follows: [],
   story_submissions: [],
@@ -34,6 +39,7 @@ export const socialTables: FakeDatabase = {
   ai_faq_counts: [],
   platform_settings: [],
   push_subscriptions: [],
+  monitor_events: [],
 };
 
 /** In-memory object storage keyed by bucket then object path. */
@@ -49,7 +55,7 @@ export function resetSocialDb(): void {
   for (const bucket of Object.values(socialStorage)) bucket.clear();
 }
 
-type Filter = [column: string, value: unknown, kind: 'eq' | 'in'];
+type Filter = [column: string, value: unknown, kind: 'eq' | 'in' | 'gte' | 'lt'];
 type CountOptions = { count?: 'exact'; head?: boolean } | undefined;
 
 class FakeQuery {
@@ -105,6 +111,17 @@ class FakeQuery {
     return this;
   }
 
+  /** ISO timestamps compare correctly as strings; that is all the stores use. */
+  gte(column: string, value: unknown): this {
+    this.filters.push([column, value, 'gte']);
+    return this;
+  }
+
+  lt(column: string, value: unknown): this {
+    this.filters.push([column, value, 'lt']);
+    return this;
+  }
+
   order(column: string, options?: { ascending?: boolean }): this {
     this.orderBy = { column, ascending: options?.ascending ?? true };
     return this;
@@ -136,9 +153,12 @@ class FakeQuery {
   }
 
   private matches(row: Row): boolean {
-    return this.filters.every(([column, value, kind]) =>
-      kind === 'in' ? (value as unknown[]).includes(row[column]) : row[column] === value,
-    );
+    return this.filters.every(([column, value, kind]) => {
+      if (kind === 'in') return (value as unknown[]).includes(row[column]);
+      if (kind === 'gte') return String(row[column] ?? '') >= String(value ?? '');
+      if (kind === 'lt') return String(row[column] ?? '') < String(value ?? '');
+      return row[column] === value;
+    });
   }
 
   private result(single: boolean): {
@@ -239,6 +259,12 @@ class FakeQuery {
 
 export function fakeAdmin(): {
   from: (table: keyof FakeDatabase) => FakeQuery;
+  auth: {
+    admin: {
+      deleteUser: (id: string) => Promise<{ data: null; error: null }>;
+      getUserById: (id: string) => Promise<{ data: { user: { id: string; user_metadata: Record<string, unknown> } | null }; error: null }>;
+    };
+  };
   storage: {
     from: (bucket: string) => {
       upload: (
@@ -256,6 +282,25 @@ export function fakeAdmin(): {
 } {
   return {
     from: (table: keyof FakeDatabase) => new FakeQuery(table, socialTables),
+    auth: {
+      admin: {
+        deleteUser: async (id: string) => {
+          socialTables.users = socialTables.users.filter((row) => row.id !== id);
+          socialTables.listings = socialTables.listings.filter(
+            (row) => row.created_by !== id,
+          );
+          return { data: null, error: null };
+        },
+        getUserById: async (id: string) => ({
+          data: {
+            user: socialTables.users.find((row) => row.id === id)
+              ? { id, user_metadata: {} }
+              : null,
+          },
+          error: null,
+        }),
+      },
+    },
     storage: {
       from: (bucket: string) => {
         const objects = (socialStorage[bucket] ??= new Map());
