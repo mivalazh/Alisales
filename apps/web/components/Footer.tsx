@@ -28,6 +28,7 @@ const GUIDE_LINKS = [
   { href: '/about', label: 'درباره‌ی ما', en: 'About us' },
   { href: '/guide', label: 'راهنمای ثبت آگهی', en: 'Posting guide' },
   { href: '/terms', label: 'قوانین و حریم خصوصی', en: 'Terms & privacy' },
+  { href: '/privacy', label: 'حریم خصوصی', en: 'Privacy' },
 ] as const;
 
 /** Brand credit — kept without a workshop sub-brand reference. */

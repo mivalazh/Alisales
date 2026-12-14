@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { localizedMetadata } from '@/lib/i18n/metadata';
 import { getLanguage } from '@/lib/i18n/server';
 import { serverT } from '@/lib/i18n/server';
@@ -51,6 +52,17 @@ export default async function TermsPage() {
           <p className="mt-1 text-muted">{section.body}</p>
         </section>
       ))}
+
+      <p className="rounded-card border border-line bg-card p-4 text-muted">
+        {t(
+          'چه داده‌ای ذخیره می‌شود، چرا و چه مدت، در صفحه ',
+          'What data is stored, why and for how long is on the ',
+        )}
+        <Link href="/privacy" className="font-bold text-cta transition hover:text-ink">
+          {t('حریم خصوصی', 'privacy page')}
+        </Link>
+        {t(' آمده است.', '.')}
+      </p>
     </article>
   );
 }
