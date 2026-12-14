@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   BUSINESS_TYPE_LABELS,
+  OTP_RESEND_COOLDOWN_MS,
   accountTypes,
   businessTypes,
   safeNextPath,
@@ -14,6 +15,7 @@ import { Icon } from './Icon';
 import { OtpInput } from './OtpInput';
 import { notifyAccountChanged } from '@/lib/auth/account-events';
 import { useI18n } from '@/lib/i18n';
+import { cooldownMessage } from '@/lib/auth/cooldown-message';
 
 const ACCOUNT_TYPE_EN: Record<AccountType, string> = {
   individual: 'Personal account',
@@ -29,6 +31,15 @@ const ACCOUNT_TYPE_FA: Record<AccountType, string> = {
 // themselves: nothing short of six digits ever reaches the API.
 const COMPLETE_CODE = /^\d{6}$/;
 
+/** The code the API chose to show on screen, if it chose to show one. */
+function shownCode(data: Record<string, unknown>): string | null {
+  for (const key of ['fallbackCode', 'devCode', 'demoCode'] as const) {
+    const value = data[key];
+    if (typeof value === 'string') return value;
+  }
+  return null;
+}
+
 /**
  * Phone + OTP login (S2 / C4).
  *
@@ -43,6 +54,8 @@ const COMPLETE_CODE = /^\d{6}$/;
  * demo notice. That decision is the server's alone, so this form simply renders
  * the notice whenever a code came back — a hosted deployment never sends one.
  */
+
+export { cooldownMessage } from '@/lib/auth/cooldown-message';
 
 export function LoginForm() {
   const router = useRouter();
@@ -80,9 +93,9 @@ export function LoginForm() {
     return () => clearInterval(timer);
   }, [ticking]);
 
-  /** A code went out: the resend button waits the server's cooldown. */
+  /** A code went out: the resend button waits the same cooldown the server counts. */
   function waitForResend(): void {
-    setWait(60);
+    setWait(OTP_RESEND_COOLDOWN_MS / 1000);
     setRefused(false);
   }
 
@@ -103,21 +116,6 @@ export function LoginForm() {
     return true;
   }
 
-  /** Countdown copy: minutes for a long wait, seconds for a short one. */
-  function cooldownMessage(seconds: number): string {
-    if (seconds >= 60) {
-      const minutes = Math.ceil(seconds / 60);
-      return t(
-        `${minutes} دقیقه دیگر دوباره تلاش کنید.`,
-        `Try again in ${minutes} minutes.`,
-      );
-    }
-    return t(
-      `${seconds} ثانیه دیگر دوباره تلاش کنید.`,
-      `Try again in ${seconds} seconds.`,
-    );
-  }
-
   /** A refusal is in force and its wait is still running. */
   const blocked = refused && wait > 0;
 
@@ -125,7 +123,7 @@ export function LoginForm() {
   const feedback =
     blocked ? (
       <p className="error-text text-balance" role="alert">
-        {cooldownMessage(wait)}
+        {cooldownMessage(wait, t)}
       </p>
     ) : error ? (
       <p className="error-text" role="alert">
@@ -155,14 +153,7 @@ export function LoginForm() {
       if (status === 200 || status === 202) {
         setStep('code');
         setNeedsProfile(Boolean(data.needsProfile));
-        const hint =
-          typeof data.fallbackCode === 'string'
-            ? data.fallbackCode
-            : typeof data.devCode === 'string'
-              ? data.devCode
-              : typeof data.demoCode === 'string'
-                ? data.demoCode
-                : null;
+        const hint = shownCode(data);
         setDemoCode(hint);
         if (hint) setCode(hint);
         setNotice(
@@ -203,14 +194,7 @@ export function LoginForm() {
           setError(t('حسابی با این شماره پیدا نشد.', 'No account was found for this number.'));
           return;
         }
-        const hint =
-          typeof data.fallbackCode === 'string'
-            ? data.fallbackCode
-            : typeof data.devCode === 'string'
-              ? data.devCode
-              : typeof data.demoCode === 'string'
-                ? data.demoCode
-                : null;
+        const hint = shownCode(data);
         setDemoCode(hint);
         setCode(hint ?? '');
         setPassword('');
@@ -286,14 +270,7 @@ export function LoginForm() {
     try {
       const { status, data } = await post('/api/auth/otp', { phone });
       if (status === 200 || status === 202) {
-        const hint =
-          typeof data.fallbackCode === 'string'
-            ? data.fallbackCode
-            : typeof data.devCode === 'string'
-              ? data.devCode
-              : typeof data.demoCode === 'string'
-                ? data.demoCode
-                : null;
+        const hint = shownCode(data);
         setDemoCode(hint);
         if (hint) setCode(hint);
         setNotice(t('کد بازیابی دوباره ارسال شد.', 'Reset code sent again.'));
