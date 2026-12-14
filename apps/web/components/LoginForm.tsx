@@ -67,23 +67,23 @@ export function LoginForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** Seconds left before another code may be requested. */
   const [wait, setWait] = useState(0);
-  /** Seconds until the server will accept another code request (429 wait). */
-  const [blocked, setBlocked] = useState(0);
+  /** The last request was refused, so the wait needs a line of its own. */
+  const [refused, setRefused] = useState(false);
 
+  // One ticker for both kinds of wait: a sent code and a refused one.
+  const ticking = wait > 0;
   useEffect(() => {
-    if (wait <= 0 && blocked <= 0) return;
-    const timer = setInterval(() => {
-      setWait((w) => (w > 0 ? w - 1 : 0));
-      setBlocked((b) => (b > 0 ? b - 1 : 0));
-    }, 1000);
+    if (!ticking) return;
+    const timer = setInterval(() => setWait((w) => Math.max(0, w - 1)), 1000);
     return () => clearInterval(timer);
-  }, [wait, blocked]);
+  }, [ticking]);
 
-  /** The exact wait the server asked for, or 0 when it did not say. */
-  function retrySeconds(data: Record<string, unknown>): number {
-    const value = Number(data.retryAfterSeconds);
-    return Number.isFinite(value) && value > 0 ? Math.ceil(value) : 0;
+  /** A code went out: the resend button waits the server's cooldown. */
+  function waitForResend(): void {
+    setWait(60);
+    setRefused(false);
   }
 
   /**
@@ -93,10 +93,12 @@ export function LoginForm() {
    * saying «چند دقیقه» and leaving the person guessing. Returns false when the
    * answer carries no wait, so the caller can show its own message.
    */
-  function startCooldown(seconds: number): boolean {
+  function startCooldown(data: Record<string, unknown>): boolean {
+    const value = Number(data.retryAfterSeconds);
+    const seconds = Number.isFinite(value) && value > 0 ? Math.ceil(value) : 0;
     if (seconds <= 0) return false;
-    setBlocked(seconds);
-    setWait((current) => Math.max(current, seconds));
+    setWait(seconds);
+    setRefused(true);
     setError(null);
     return true;
   }
@@ -106,21 +108,24 @@ export function LoginForm() {
     if (seconds >= 60) {
       const minutes = Math.ceil(seconds / 60);
       return t(
-        `درخواست‌ها زیاد بود؛ تا ${minutes} دقیقه دیگر دوباره تلاش کنید.`,
-        `Too many requests — try again in ${minutes} minutes.`,
+        `${minutes} دقیقه دیگر دوباره تلاش کنید.`,
+        `Try again in ${minutes} minutes.`,
       );
     }
     return t(
-      `درخواست‌ها زیاد بود؛ تا ${seconds} ثانیه دیگر دوباره تلاش کنید.`,
-      `Too many requests — try again in ${seconds} seconds.`,
+      `${seconds} ثانیه دیگر دوباره تلاش کنید.`,
+      `Try again in ${seconds} seconds.`,
     );
   }
 
+  /** A refusal is in force and its wait is still running. */
+  const blocked = refused && wait > 0;
+
   /** One feedback line: the live countdown wins over a stale error. */
   const feedback =
-    blocked > 0 ? (
-      <p className="error-text" role="alert">
-        {cooldownMessage(blocked)}
+    blocked ? (
+      <p className="error-text text-balance" role="alert">
+        {cooldownMessage(wait)}
       </p>
     ) : error ? (
       <p className="error-text" role="alert">
@@ -141,7 +146,7 @@ export function LoginForm() {
   async function requestCode(event?: FormEvent<HTMLFormElement>): Promise<void> {
     event?.preventDefault();
     // Enter submits the form even when the button is disabled.
-    if (busy || blocked > 0) return;
+    if (busy || blocked) return;
     setError(null);
     setNotice(null);
     setBusy(true);
@@ -165,10 +170,10 @@ export function LoginForm() {
             ? t('کد ورود آزمایشی آماده است.', 'Test sign-in code ready.')
             : t('کد تأیید ارسال شد.', 'Verification code sent.'),
         );
-        setWait(60);
+        waitForResend();
         return;
       }
-      if (status === 429 && startCooldown(retrySeconds(data))) return;
+      if (status === 429 && startCooldown(data)) return;
       setError(
         String(
           data.error ??
@@ -216,10 +221,10 @@ export function LoginForm() {
             ? t('کد بازیابی آزمایشی آماده است.', 'Test reset code ready.')
             : t('کد بازیابی ارسال شد.', 'Reset code sent.'),
         );
-        setWait(60);
+        waitForResend();
         return;
       }
-      if (status === 429 && startCooldown(retrySeconds(data))) return;
+      if (status === 429 && startCooldown(data)) return;
       setError(
         String(
           data.error ??
@@ -292,10 +297,10 @@ export function LoginForm() {
         setDemoCode(hint);
         if (hint) setCode(hint);
         setNotice(t('کد بازیابی دوباره ارسال شد.', 'Reset code sent again.'));
-        setWait(60);
+        waitForResend();
         return;
       }
-      if (status === 429 && startCooldown(retrySeconds(data))) return;
+      if (status === 429 && startCooldown(data)) return;
       setError(String(data.error ?? t('ارسال دوباره کد ناموفق بود.', 'Could not resend the code.')));
     } catch {
       setError(t('ارتباط با سرور برقرار نشد.', 'Could not connect to the server.'));
@@ -499,7 +504,7 @@ export function LoginForm() {
               disabled={busy || wait > 0}
               className="flex min-h-10 w-full items-center justify-center text-center text-xs font-bold text-muted disabled:opacity-60"
             >
-              {wait > 0
+              {wait > 0 && !refused
                 ? t(`ارسال دوباره کد تا ${wait} ثانیه`, `Resend code in ${wait} seconds`)
                 : t('ارسال دوباره کد', 'Resend code')}
             </button>
@@ -608,14 +613,12 @@ export function LoginForm() {
 
           <button
             type="submit"
-            disabled={busy || blocked > 0}
+            disabled={busy || blocked}
             className="btn-cta w-full text-sm disabled:opacity-60"
           >
             {busy
               ? t('در حال ارسال…', 'Sending…')
-              : blocked > 0
-                ? t(`دریافت کد تا ${blocked} ثانیه`, `Get code in ${blocked} seconds`)
-                : t('دریافت کد تأیید', 'Get verification code')}
+              : t('دریافت کد تأیید', 'Get verification code')}
           </button>
         </form>
       ) : (
@@ -724,7 +727,7 @@ export function LoginForm() {
             disabled={busy || wait > 0}
             className="flex min-h-10 w-full items-center justify-center text-center text-xs font-bold text-muted disabled:opacity-60"
           >
-            {wait > 0
+            {wait > 0 && !refused
               ? t(
                   `ارسال دوباره کد تا ${wait} ثانیه`,
                   `Resend code in ${wait} seconds`,
