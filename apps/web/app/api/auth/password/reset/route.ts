@@ -26,6 +26,7 @@ import { findUserByPhone } from '@/lib/data/s2-store';
 import { rateLimit } from '@/lib/security/rate-limit';
 import { blockedLimitEvent } from '@/lib/monitoring/events';
 import { recordMonitorEvents } from '@/lib/monitoring/store';
+import { claimBlockLog } from '@/lib/monitoring/block-log';
 import { dataUnavailableResponse } from '@/lib/http/data-unavailable';
 
 /**
@@ -58,10 +59,13 @@ async function handlePost(request: Request): Promise<NextResponse> {
   });
   if (!limited.ok) {
     // Same contract as the sign-in endpoint: exact seconds, plus one monitoring
-    // row so a wave of blocked password resets is visible after launch.
-    await recordMonitorEvents([
-      blockedLimitEvent('auth-password-reset', request.url),
-    ]).catch(() => {});
+    // row per address per window, so a wave of blocked resets is visible after
+    // launch without a row for every repeated tap.
+    if (claimBlockLog('auth-password-reset', request, limited.retryAfterSeconds * 1000)) {
+      await recordMonitorEvents([
+        blockedLimitEvent('auth-password-reset', request.url),
+      ]).catch(() => {});
+    }
     return NextResponse.json(
       {
         error: 'تلاش‌های بازیابی زیاد بود؛ چند دقیقه بعد دوباره امتحان کنید.',

@@ -14,6 +14,7 @@ import { findUserByPhone } from '@/lib/data/s2-store';
 import { rateLimit } from '@/lib/security/rate-limit';
 import { blockedLimitEvent, type BlockedLimit } from '@/lib/monitoring/events';
 import { recordMonitorEvents } from '@/lib/monitoring/store';
+import { claimBlockLog } from '@/lib/monitoring/block-log';
 import { dataUnavailableResponse } from '@/lib/http/data-unavailable';
 
 /**
@@ -62,11 +63,14 @@ const ADDRESS_LIMIT = 120;
 const ADDRESS_WINDOW_MS = 10 * 60_000;
 
 /**
- * A 429 with the exact wait, in seconds, and one monitoring row.
+ * A 429 with the exact wait, in seconds, and at most one monitoring row.
  *
  * The number is in the body so the screen can count down, and in `Retry-After`
  * so any client can too. Blocked sign-ins are recorded after launch: without a
- * row, a surge in 429s is invisible until users complain.
+ * row, a surge in 429s is invisible until users complain. Only the first block
+ * from an address in the remaining wait is written; a double tap on the button
+ * is one person waiting out one wait, not two errors, and the feed keeps room
+ * for real failures.
  */
 async function tooManyRequests(
   request: Request,
@@ -74,7 +78,9 @@ async function tooManyRequests(
   message: string,
   retryAfterSeconds: number,
 ): Promise<NextResponse> {
-  await recordMonitorEvents([blockedLimitEvent(limit, request.url)]).catch(() => {});
+  if (claimBlockLog(limit, request, retryAfterSeconds * 1000)) {
+    await recordMonitorEvents([blockedLimitEvent(limit, request.url)]).catch(() => {});
+  }
   return NextResponse.json(
     { error: message, retryAfterSeconds },
     { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } },
