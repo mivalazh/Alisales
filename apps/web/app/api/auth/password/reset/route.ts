@@ -24,6 +24,8 @@ import { smsReadiness } from '@/lib/auth/sms';
 import { instantOtpAllowedFor } from '@/lib/config/mode';
 import { findUserByPhone } from '@/lib/data/s2-store';
 import { rateLimit } from '@/lib/security/rate-limit';
+import { blockedLimitEvent } from '@/lib/monitoring/events';
+import { recordMonitorEvents } from '@/lib/monitoring/store';
 import { dataUnavailableResponse } from '@/lib/http/data-unavailable';
 
 /**
@@ -46,15 +48,25 @@ export async function POST(request: Request): Promise<NextResponse> {
 }
 
 async function handlePost(request: Request): Promise<NextResponse> {
+  // Per address, and wide enough that a shared carrier connection does not lock
+  // a person out: a reset is a rare action for one account.
   const limited = rateLimit({
     request,
     bucket: 'auth-password-reset',
-    limit: 5,
+    limit: 20,
     windowMs: 10 * 60_000,
   });
   if (!limited.ok) {
+    // Same contract as the sign-in endpoint: exact seconds, plus one monitoring
+    // row so a wave of blocked password resets is visible after launch.
+    await recordMonitorEvents([
+      blockedLimitEvent('auth-password-reset', request.url),
+    ]).catch(() => {});
     return NextResponse.json(
-      { error: 'تلاش‌های بازیابی زیاد بود؛ چند دقیقه بعد دوباره امتحان کنید.' },
+      {
+        error: 'تلاش‌های بازیابی زیاد بود؛ چند دقیقه بعد دوباره امتحان کنید.',
+        retryAfterSeconds: limited.retryAfterSeconds,
+      },
       { status: 429, headers: { 'Retry-After': String(limited.retryAfterSeconds) } },
     );
   }

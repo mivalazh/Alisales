@@ -181,11 +181,21 @@ export function sanitizeMonitorEvent(raw: unknown, now = Date.now()): MonitorEve
   return null;
 }
 
-export type BlockedLimit = 'guest-ticket-code' | 'phone-reveal';
+export type BlockedLimit =
+  | 'guest-ticket-code'
+  | 'phone-reveal'
+  | 'auth-otp-address'
+  | 'auth-otp-cooldown'
+  | 'auth-password-reset';
 
 const BLOCKED_LIMIT_MESSAGE: Record<BlockedLimit, string> = {
   'guest-ticket-code': 'Rate limit blocked a guest ticket-code lookup',
   'phone-reveal': 'Rate limit blocked a phone reveal (account cap)',
+  // Sign-in limits: a burst here is what makes a normal user wait, so it has to
+  // be countable after launch instead of only living in a process map.
+  'auth-otp-address': 'Rate limit blocked sign-in code requests from one address',
+  'auth-otp-cooldown': 'Sign-in code requested before the resend cooldown elapsed',
+  'auth-password-reset': 'Rate limit blocked password-reset attempts from one address',
 };
 
 /**

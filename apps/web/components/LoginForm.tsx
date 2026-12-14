@@ -68,12 +68,65 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
+  /** Seconds until the server will accept another code request (429 wait). */
+  const [blocked, setBlocked] = useState(0);
 
   useEffect(() => {
-    if (wait <= 0) return;
-    const timer = setInterval(() => setWait((w) => (w > 0 ? w - 1 : 0)), 1000);
+    if (wait <= 0 && blocked <= 0) return;
+    const timer = setInterval(() => {
+      setWait((w) => (w > 0 ? w - 1 : 0));
+      setBlocked((b) => (b > 0 ? b - 1 : 0));
+    }, 1000);
     return () => clearInterval(timer);
-  }, [wait]);
+  }, [wait, blocked]);
+
+  /** The exact wait the server asked for, or 0 when it did not say. */
+  function retrySeconds(data: Record<string, unknown>): number {
+    const value = Number(data.retryAfterSeconds);
+    return Number.isFinite(value) && value > 0 ? Math.ceil(value) : 0;
+  }
+
+  /**
+   * Start the visible countdown for a 429.
+   *
+   * The server sends the remaining seconds, so the screen counts down instead of
+   * saying «چند دقیقه» and leaving the person guessing. Returns false when the
+   * answer carries no wait, so the caller can show its own message.
+   */
+  function startCooldown(seconds: number): boolean {
+    if (seconds <= 0) return false;
+    setBlocked(seconds);
+    setWait((current) => Math.max(current, seconds));
+    setError(null);
+    return true;
+  }
+
+  /** Countdown copy: minutes for a long wait, seconds for a short one. */
+  function cooldownMessage(seconds: number): string {
+    if (seconds >= 60) {
+      const minutes = Math.ceil(seconds / 60);
+      return t(
+        `درخواست‌ها زیاد بود؛ تا ${minutes} دقیقه دیگر دوباره تلاش کنید.`,
+        `Too many requests — try again in ${minutes} minutes.`,
+      );
+    }
+    return t(
+      `درخواست‌ها زیاد بود؛ تا ${seconds} ثانیه دیگر دوباره تلاش کنید.`,
+      `Too many requests — try again in ${seconds} seconds.`,
+    );
+  }
+
+  /** One feedback line: the live countdown wins over a stale error. */
+  const feedback =
+    blocked > 0 ? (
+      <p className="error-text" role="alert">
+        {cooldownMessage(blocked)}
+      </p>
+    ) : error ? (
+      <p className="error-text" role="alert">
+        {error}
+      </p>
+    ) : null;
 
   async function post(url: string, body: unknown): Promise<{ status: number; data: Record<string, unknown> }> {
     const res = await fetch(url, {
@@ -87,7 +140,8 @@ export function LoginForm() {
 
   async function requestCode(event?: FormEvent<HTMLFormElement>): Promise<void> {
     event?.preventDefault();
-    if (busy) return;
+    // Enter submits the form even when the button is disabled.
+    if (busy || blocked > 0) return;
     setError(null);
     setNotice(null);
     setBusy(true);
@@ -114,6 +168,7 @@ export function LoginForm() {
         setWait(60);
         return;
       }
+      if (status === 429 && startCooldown(retrySeconds(data))) return;
       setError(
         String(
           data.error ??
@@ -164,6 +219,7 @@ export function LoginForm() {
         setWait(60);
         return;
       }
+      if (status === 429 && startCooldown(retrySeconds(data))) return;
       setError(
         String(
           data.error ??
@@ -239,6 +295,7 @@ export function LoginForm() {
         setWait(60);
         return;
       }
+      if (status === 429 && startCooldown(retrySeconds(data))) return;
       setError(String(data.error ?? t('ارسال دوباره کد ناموفق بود.', 'Could not resend the code.')));
     } catch {
       setError(t('ارتباط با سرور برقرار نشد.', 'Could not connect to the server.'));
@@ -428,11 +485,7 @@ export function LoginForm() {
             </div>
 
             {notice && <p className="text-xs font-bold text-note">{notice}</p>}
-            {error && (
-              <p className="error-text" role="alert">
-                {error}
-              </p>
-            )}
+            {feedback}
 
             <button type="submit" disabled={busy} className="btn-cta w-full text-sm disabled:opacity-60">
               {busy
@@ -511,11 +564,7 @@ export function LoginForm() {
             </p>
           </div>
 
-          {error && (
-            <p className="error-text" role="alert">
-              {error}
-            </p>
-          )}
+          {feedback}
 
           <button type="submit" disabled={busy} className="btn-cta w-full text-sm disabled:opacity-60">
             {busy
@@ -555,16 +604,18 @@ export function LoginForm() {
             </p>
           </div>
 
-          {error && (
-            <p className="error-text" role="alert">
-              {error}
-            </p>
-          )}
+          {feedback}
 
-          <button type="submit" disabled={busy} className="btn-cta w-full text-sm disabled:opacity-60">
+          <button
+            type="submit"
+            disabled={busy || blocked > 0}
+            className="btn-cta w-full text-sm disabled:opacity-60"
+          >
             {busy
               ? t('در حال ارسال…', 'Sending…')
-              : t('دریافت کد تأیید', 'Get verification code')}
+              : blocked > 0
+                ? t(`دریافت کد تا ${blocked} ثانیه`, `Get code in ${blocked} seconds`)
+                : t('دریافت کد تأیید', 'Get verification code')}
           </button>
         </form>
       ) : (
@@ -661,11 +712,7 @@ export function LoginForm() {
           )}
 
           {notice && <p className="text-xs font-bold text-note">{notice}</p>}
-          {error && (
-            <p className="error-text" role="alert">
-              {error}
-            </p>
-          )}
+          {feedback}
 
           <button type="submit" disabled={busy} className="btn-cta w-full text-sm disabled:opacity-60">
             {busy ? t('در حال بررسی…', 'Checking…') : t('ورود', 'Sign in')}

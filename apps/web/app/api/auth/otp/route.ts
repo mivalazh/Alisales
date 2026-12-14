@@ -12,6 +12,8 @@ import {
 } from '@/lib/config/mode';
 import { findUserByPhone } from '@/lib/data/s2-store';
 import { rateLimit } from '@/lib/security/rate-limit';
+import { blockedLimitEvent, type BlockedLimit } from '@/lib/monitoring/events';
+import { recordMonitorEvents } from '@/lib/monitoring/store';
 import { dataUnavailableResponse } from '@/lib/http/data-unavailable';
 
 /**
@@ -48,20 +50,38 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 }
 
-async function handlePost(request: Request): Promise<NextResponse> {
-  const limited = rateLimit({
-    request,
-    bucket: 'auth-otp',
-    limit: 5,
-    windowMs: 10 * 60_000,
-  });
-  if (!limited.ok) {
-    return NextResponse.json(
-      { error: 'درخواست‌های ورود بیش از حد مجاز است؛ چند دقیقه بعد تلاش کنید.' },
-      { status: 429, headers: { 'Retry-After': String(limited.retryAfterSeconds) } },
-    );
-  }
+/**
+ * One address, 120 codes in ten minutes.
+ *
+ * A family, a shop or a whole mobile carrier can share one address, so this is
+ * a flood guard, not a per-person limit. It is deliberately wide: the rule a
+ * person actually meets is the 60-second resend cooldown below, and a shared
+ * carrier address must not lock dozens of new users out of sign-in.
+ */
+const ADDRESS_LIMIT = 120;
+const ADDRESS_WINDOW_MS = 10 * 60_000;
 
+/**
+ * A 429 with the exact wait, in seconds, and one monitoring row.
+ *
+ * The number is in the body so the screen can count down, and in `Retry-After`
+ * so any client can too. Blocked sign-ins are recorded after launch: without a
+ * row, a surge in 429s is invisible until users complain.
+ */
+async function tooManyRequests(
+  request: Request,
+  limit: BlockedLimit,
+  message: string,
+  retryAfterSeconds: number,
+): Promise<NextResponse> {
+  await recordMonitorEvents([blockedLimitEvent(limit, request.url)]).catch(() => {});
+  return NextResponse.json(
+    { error: message, retryAfterSeconds },
+    { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } },
+  );
+}
+
+async function handlePost(request: Request): Promise<NextResponse> {
   if (!authSecret()) {
     const missing = !hasAuthSecretConfig();
     return NextResponse.json(
@@ -120,11 +140,32 @@ async function handlePost(request: Request): Promise<NextResponse> {
     );
   }
 
+  // The wide flood guard goes first, so one number cannot hammer the endpoint
+  // and fill the monitor feed. A normal person is far below this ceiling.
+  const perAddress = rateLimit({
+    request,
+    bucket: 'auth-otp-address',
+    limit: ADDRESS_LIMIT,
+    windowMs: ADDRESS_WINDOW_MS,
+  });
+  if (!perAddress.ok) {
+    return tooManyRequests(
+      request,
+      'auth-otp-address',
+      'درخواست‌های ورود از این اتصال زیاد بود؛ چند دقیقه صبر کنید و دوباره تلاش کنید.',
+      perAddress.retryAfterSeconds,
+    );
+  }
+
   const wait = resendWaitSeconds(phone);
   if (wait > 0) {
-    return NextResponse.json(
-      { error: `برای ارسال دوباره کد ${wait} ثانیه صبر کنید.` },
-      { status: 429 },
+    // Not an abuse limit, but it is still a 429, and a user who hits it needs the
+    // seconds on screen — so it carries the same body and header shape.
+    return tooManyRequests(
+      request,
+      'auth-otp-cooldown',
+      `برای ارسال دوباره کد ${wait} ثانیه صبر کنید.`,
+      wait,
     );
   }
 
