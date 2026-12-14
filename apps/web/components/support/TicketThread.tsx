@@ -65,7 +65,10 @@ export function TicketThread({
   subject: string;
   /** Also wakes the scroll effect when two threads share a message count. */
   code: string;
-  /** A guest's code is a credential; an owned one is spent, so hide it. */
+  /**
+   * Show the code in the header. On by default, like `TicketRow`: a guest must
+   * keep the credential, so only an owned, spent code is hidden.
+   */
   showCode?: boolean;
   status: TicketStatus;
   messages: ThreadMessage[];

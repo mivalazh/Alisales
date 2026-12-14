@@ -15,8 +15,9 @@ const TOPIC_LABELS: Record<string, { fa: string; en: string }> = {
  * One ticket in a list — subject, newest message, status and topic.
  *
  * The signed-in inbox and the guest history show the same ticket, so they
- * render the same row. The row also shows the tracking code, but only for a
- * guest: an owned code is spent, and the lookup refuses it.
+ * render the same row. The row shows the tracking code by default, because for
+ * a guest that code is the only way back to the ticket: a caller has to opt
+ * out, never in. The signed-in inbox does, since an owned code is spent.
  */
 export function TicketRow({
   ticket,
