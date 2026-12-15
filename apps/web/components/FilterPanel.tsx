@@ -44,7 +44,7 @@ function PillChoice({
       type="button"
       aria-pressed={checked}
       onClick={onToggle}
-      className={`inline-flex min-h-8 items-center rounded-full border px-2.5 py-1 text-[11px] leading-tight transition active:scale-[0.98] ${
+      className={`inline-flex min-h-11 items-center rounded-full border px-3 py-2 text-xs leading-tight transition active:scale-[0.98] ${
         checked
           ? 'border-[#F98513] bg-[#F98513] font-bold text-[#111144] shadow-xs'
           : 'border-slate-200/80 bg-[#F4F1EC] font-medium text-slate-700 hover:border-slate-300 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:border-white/20'
@@ -117,7 +117,7 @@ export function FilterPanel({
         <button
           type="button"
           onClick={onClear}
-          className="shrink-0 rounded-full bg-cta-soft px-2.5 py-1 text-[10px] font-extrabold text-ink transition hover:bg-cta hover:text-white"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-cta-soft px-3 py-2 text-xs font-extrabold text-ink transition hover:bg-cta hover:text-white"
         >
           {t('پاک کردن همه', 'Clear all')}
         </button>
@@ -125,7 +125,7 @@ export function FilterPanel({
           type="button"
           onClick={onClose}
           aria-label={t('بستن فیلترها', 'Close filters')}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-cta-soft hover:text-ink"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-cta-soft hover:text-ink"
         >
           <Icon name="close" size={16} />
         </button>

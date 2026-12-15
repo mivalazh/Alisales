@@ -70,7 +70,7 @@ export function SegmentedControl({
             aria-checked={selected}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(option.value)}
-            className={`flex h-10 flex-1 items-center justify-center rounded-[9px] font-medium transition ${
+            className={`flex h-11 flex-1 items-center justify-center rounded-[9px] font-medium transition ${
               size === 'sm' ? 'px-2 text-[13px]' : 'px-3 text-sm'
             } ${
               selected

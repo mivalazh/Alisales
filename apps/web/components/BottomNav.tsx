@@ -51,7 +51,7 @@ export function BottomNav() {
       className="app-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/80 backdrop-blur-2xl backdrop-saturate-150 sm:hidden"
       style={{ paddingBottom: 'var(--nav-safe)' }}
     >
-      <ul dir="ltr" className="mx-auto flex h-14 w-full max-w-lg items-stretch pt-1">
+      <ul dir="ltr" className="mx-auto grid h-14 w-full max-w-lg grid-cols-5 items-stretch gap-1 pt-1">
         {NAV_ITEMS.map((item) => {
           const active = isActive(item.href);
           const label = t(item.label, EN_LABELS[item.key] ?? item.label);
@@ -76,7 +76,7 @@ export function BottomNav() {
                 href={item.href}
                 prefetch
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-11 w-full touch-manipulation flex-col items-center justify-center gap-1 text-[11px] transition active:scale-[0.96] ${
+                className={`flex min-h-11 w-full touch-manipulation flex-col items-center justify-center gap-1 text-xs leading-none transition active:scale-[0.96] ${
                   active
                     ? 'font-extrabold text-[#B45309] dark:text-[#F98513]'
                     : 'font-bold text-muted'

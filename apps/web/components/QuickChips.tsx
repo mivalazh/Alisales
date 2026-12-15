@@ -36,9 +36,9 @@ export function QuickChips({
           type="button"
           aria-pressed={chip.active}
           onClick={chip.apply}
-          className={`rounded-[var(--radius-pill)] border px-3 py-1.5 text-xs font-extrabold transition ${
+          className={`inline-flex min-h-11 items-center rounded-[var(--radius-pill)] border px-3 py-2 text-xs font-extrabold transition ${
             chip.active
-              ? 'border-cta bg-cta-soft text-ink'
+              ? 'border-cta bg-cta text-white'
               : 'border-line bg-card text-muted hover:border-line-strong hover:text-ink'
           }`}
         >

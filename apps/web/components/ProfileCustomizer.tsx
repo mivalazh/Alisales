@@ -74,7 +74,7 @@ export function ProfileCustomizer({
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="ms-auto rounded-[var(--radius-pill)] border border-line px-3 py-1.5 text-xs font-extrabold text-ink transition hover:border-line-strong"
+          className="ms-auto inline-flex min-h-11 items-center rounded-[var(--radius-pill)] border border-line px-3 py-2 text-xs font-extrabold text-ink transition hover:border-line-strong"
         >
           {open ? t('بستن', 'Close') : t('ویرایش پروفایل', 'Edit profile')}
         </button>
@@ -112,7 +112,7 @@ export function ProfileCustomizer({
               type="button"
               onClick={() => void save()}
               disabled={busy}
-              className="btn-cta h-10 px-4 text-sm disabled:opacity-60"
+              className="btn-cta min-h-11 px-4 text-sm disabled:opacity-60"
             >
               {busy ? t('در حال ذخیره…', 'Saving...') : t('ذخیره بایو', 'Save bio')}
             </button>
