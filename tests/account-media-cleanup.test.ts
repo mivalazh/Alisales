@@ -180,13 +180,11 @@ describe('one-time orphan media sweep', () => {
     put('profile-media', `health-probe/probe.txt`);
     put('story-media', `${ORPHAN}/story.webp`);
     put('story-media', `${USER}/story.webp`);
+    put('photos', `${ORPHAN}/photo.webp`);
   });
 
   it('counts orphan account folders on dry run without deleting anything', async () => {
-    const result = await sweepOrphanedAccountMedia(fakeAdmin(), {
-      dryRun: true,
-      buckets: ['profile-media', 'story-media'],
-    });
+    const result = await sweepOrphanedAccountMedia(fakeAdmin(), { dryRun: true });
 
     expect(result).toMatchObject({
       dryRun: true,
@@ -198,12 +196,11 @@ describe('one-time orphan media sweep', () => {
     });
     expect(socialStorage['profile-media']?.has(`${ORPHAN}/avatar.webp`)).toBe(true);
     expect(socialStorage['story-media']?.has(`${ORPHAN}/story.webp`)).toBe(true);
+    expect(socialStorage['photos']?.has(`${ORPHAN}/photo.webp`)).toBe(true);
   });
 
-  it('removes only UUID folders with no account and keeps active/system folders', async () => {
-    const result = await sweepOrphanedAccountMedia(fakeAdmin(), {
-      buckets: ['profile-media', 'story-media'],
-    });
+  it('removes only orphan UUID folders in profile and story media', async () => {
+    const result = await sweepOrphanedAccountMedia(fakeAdmin());
 
     expect(result).toMatchObject({
       dryRun: false,
@@ -217,14 +214,33 @@ describe('one-time orphan media sweep', () => {
     expect(socialStorage['profile-media']?.has(`${USER}/avatar.webp`)).toBe(true);
     expect(socialStorage['story-media']?.has(`${USER}/story.webp`)).toBe(true);
     expect(socialStorage['profile-media']?.has('health-probe/probe.txt')).toBe(true);
+    expect(socialStorage['photos']?.has(`${ORPHAN}/photo.webp`)).toBe(true);
+  });
+
+  it('sweeps orphan folders without logging ids or paths', async () => {
+    const spies = (['log', 'info', 'warn', 'error'] as const).map((name) =>
+      vi.spyOn(console, name).mockImplementation(() => undefined),
+    );
+    try {
+      const result = await sweepOrphanedAccountMedia(fakeAdmin());
+      expect(result.filesRemoved).toBe(2);
+      const text = spies
+        .flatMap((spy) => spy.mock.calls)
+        .map((parts) => parts.map(String).join(' '))
+        .join('\n');
+      expect(text).not.toContain(USER);
+      expect(text).not.toContain(ORPHAN);
+      expect(text).not.toContain('avatar.webp');
+      expect(text).not.toContain('story.webp');
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
   });
 
   it('queues failed sweep deletes for the retry runner', async () => {
     fakeFailures.removeStorage = { bucket: 'profile-media', message: 'down' };
 
-    const result = await sweepOrphanedAccountMedia(fakeAdmin(), {
-      buckets: ['profile-media', 'story-media'],
-    });
+    const result = await sweepOrphanedAccountMedia(fakeAdmin());
 
     expect(result.filesFailed).toBe(1);
     expect(socialTables.account_media_cleanup).toContainEqual(

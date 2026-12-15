@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,9 +16,6 @@ let dir = '';
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'alisales-delete-'));
-  mkdirSync(join(dir, 'media', 'profile-media', USER), { recursive: true });
-  mkdirSync(join(dir, 'media', 'story-media', USER), { recursive: true });
-  mkdirSync(join(dir, 'media', 'profile-media', OTHER), { recursive: true });
   vi.stubEnv('DEMO_DATA_DIR', dir);
   vi.stubEnv('SUPABASE_URL', '');
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '');

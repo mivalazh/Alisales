@@ -68,11 +68,15 @@ describe('POST /api/account/media-cleanup', () => {
 
     const swept = await POST(request({ action: 'sweep', dryRun: true }));
     expect(swept.status).toBe(200);
-    await expect(swept.json()).resolves.toMatchObject({
+    const sweptBody = (await swept.json()) as Record<string, unknown>;
+    expect(sweptBody).toMatchObject({
       ok: true,
       action: 'sweep',
-      result: { dryRun: true, orphanFolders: 1 },
+      result: { dryRun: true, orphanFolders: 1, filesRemoved: 0 },
     });
+    expect(JSON.stringify(sweptBody)).not.toContain(USER);
+    expect(JSON.stringify(sweptBody)).not.toContain('avatar.webp');
+    expect(socialStorage['profile-media'].has(`${USER}/avatar.webp`)).toBe(true);
 
     const bad = await POST(request({ action: 'nope' }));
     expect(bad.status).toBe(400);
