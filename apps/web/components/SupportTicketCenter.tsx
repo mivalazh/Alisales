@@ -253,6 +253,14 @@ export function SupportTicketCenter() {
           ))}
         </ul>
       )}
+      {!authed && (
+        <p className="border-t border-line px-3 py-2 text-[11px] leading-6 text-muted">
+          {t(
+            'این تیکت‌ها فقط در این مرورگر ذخیره شده‌اند. برای نگه داشتن آن‌ها، با همین شماره وارد حساب شوید یا از «افزودن کد پیگیری» کد را به حساب خود اضافه کنید.',
+            'These tickets are saved only in this browser. To keep them, sign in with the same mobile or attach a tracking code to your account.',
+          )}
+        </p>
+      )}
     </div>
   );
 

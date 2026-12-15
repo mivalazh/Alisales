@@ -1,7 +1,13 @@
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth/session';
 import { rateLimit } from '@/lib/security/rate-limit';
-import { claimSupportRequest, findSupportByCode } from '@/lib/support-store';
+import {
+  claimSupportRequest,
+  claimSupportRequestByToken,
+  findSupportByCode,
+  findSupportById,
+  verifyTicketClaimToken,
+} from '@/lib/support-store';
 import {
   normalizeTicketCode,
   TICKET_CODE_NOT_FOUND,
@@ -63,6 +69,30 @@ export async function POST(request: Request): Promise<NextResponse> {
   } catch {
     return NextResponse.json({ error: 'بدنه درخواست نامعتبر است.' }, { status: 400 });
   }
+  const token = (raw as { token?: unknown; claimToken?: unknown } | null)?.token ??
+    (raw as { token?: unknown; claimToken?: unknown } | null)?.claimToken;
+  if (typeof token === 'string' && token.trim()) {
+    const verified = await verifyTicketClaimToken(token.trim());
+    if (!verified) return notFound();
+    const ticket = await findSupportById(verified.ticketId);
+    if (!ticket || ticket.userId) return notFound();
+    await claimSupportRequest(ticket.id, session.sub).catch(() => {});
+    const claimed = await findSupportById(ticket.id);
+    if (!claimed || claimed.userId !== session.sub) return notFound();
+    return NextResponse.json({
+      ok: true,
+      ticket: {
+        id: claimed.id,
+        code: claimed.code,
+        subject: claimed.subject,
+        topic: claimed.topic,
+        status: claimed.status,
+        createdAt: claimed.createdAt,
+        updatedAt: claimed.updatedAt,
+      },
+    });
+  }
+
   const code = normalizeTicketCode((raw as { code?: unknown } | null)?.code);
   if (!TICKET_CODE_SHAPE.test(code)) {
     return NextResponse.json({ error: 'کد پیگیری معتبر نیست.' }, { status: 400 });

@@ -1,6 +1,7 @@
 import { isValidMobile, normalizePhone } from '@alisales/schemas';
 import { sendSupportCodeSms } from '@/lib/auth/sms';
 import { sendSupportCodeEmail } from './email';
+import { createTicketClaimToken } from '@/lib/support-store';
 
 /**
  * Deliver a guest ticket's tracking code over whichever contact they typed.
@@ -34,6 +35,7 @@ export function ticketContactChannel(contact: string): TicketContactChannel | nu
 export async function deliverTicketCode(
   contact: string,
   code: string,
+  ticketId?: string,
 ): Promise<TicketCodeDelivery> {
   const channel = ticketContactChannel(contact);
   if (!channel) return { channel: null, delivered: false };
@@ -45,7 +47,8 @@ export async function deliverTicketCode(
       : { channel, delivered: false, ...(result.reason ? { reason: result.reason } : {}) };
   }
 
-  const result = await sendSupportCodeEmail(contact.trim(), code);
+  const claimToken = ticketId ? await createTicketClaimToken(ticketId).catch(() => null) : null;
+  const result = await sendSupportCodeEmail(contact.trim(), code, claimToken ?? undefined);
   return result.delivered
     ? { channel, delivered: true }
     : { channel, delivered: false, ...(result.reason ? { reason: result.reason } : {}) };

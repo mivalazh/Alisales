@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { isValidMobile } from '@alisales/schemas';
 import { useI18n } from '@/lib/i18n';
 import { CarLoader } from './CarLoader';
 import { CustomSelect } from './CustomSelect';
@@ -32,6 +33,8 @@ export function SupportForm({
     code: string;
     /** The ticket already belongs to this account, so the code is spent. */
     owned: boolean;
+    /** What the guest typed, so the panel can name the way back to the ticket. */
+    contact: string;
     reply: string | null;
     delivery?: { channel?: 'sms' | 'email' | null; delivered?: boolean } | null;
   } | null>(null);
@@ -80,6 +83,7 @@ export function SupportForm({
       setResult({
         code: data.code,
         owned: data.owned === true,
+        contact: payload.contact,
         reply: data.reply ?? null,
         delivery: data.delivery ?? null,
       });

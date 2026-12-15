@@ -36,11 +36,17 @@ function escapeHtml(value: string): string {
 }
 
 /** Email one tracking code. Never throws: a failed send must not fail a ticket. */
-export async function sendSupportCodeEmail(to: string, code: string): Promise<EmailDelivery> {
+export async function sendSupportCodeEmail(
+  to: string,
+  code: string,
+  claimToken?: string,
+): Promise<EmailDelivery> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) return { delivered: false, reason: 'not_configured' };
 
   const safeCode = escapeHtml(code);
+  const origin = process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://alisales.ir';
+  const claimUrl = claimToken ? `${origin}/support?claim=${encodeURIComponent(claimToken)}` : null;
   const subject = 'کد پیگیری تیکت پشتیبانی Alisales';
   const text = [
     'سلام،',
@@ -48,6 +54,8 @@ export async function sendSupportCodeEmail(to: string, code: string): Promise<Em
     'تیکت شما در علی‌سیلز ثبت شد.',
     `کد پیگیری: ${code}`,
     '',
+    claimUrl ? `پیوند اتصال به حساب: ${claimUrl}` : '',
+    claimUrl ? '' : '',
     'این کد را نگه دارید؛ با آن می‌توانید گفتگو را در بخش پشتیبانی پیگیری کنید یا آن را به حساب خود متصل کنید.',
     '',
     'علی‌سیلز — پشتیبانی',

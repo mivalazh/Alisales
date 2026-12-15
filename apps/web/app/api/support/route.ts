@@ -197,7 +197,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   // A signed-in seller finds the ticket in their inbox; only a guest needs the
   // code on another device. Delivery is best-effort: the code is in this
   // response either way, and a provider failure never undoes the ticket.
-  const delivery = session ? null : await deliverTicketCode(contact, entry.code);
+  const delivery = session ? null : await deliverTicketCode(contact, entry.code, entry.id);
 
   return NextResponse.json(
     {
