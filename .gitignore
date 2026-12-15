@@ -22,3 +22,6 @@ apps/web/.dev-data/
 
 # Local demo store (JSON fixtures written by the app)
 .dev-data/
+
+# Loose verification screenshots at repo root
+/*.png
