@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { clientAddress, rateLimit } from '@/lib/security/rate-limit';
-import { blockedLimitEvent } from '@/lib/monitoring/events';
-import { recordMonitorEvents } from '@/lib/monitoring/store';
+import { recordBlockOnce } from '@/lib/monitoring/block-log';
 import { findSupportByCode, listSupportMessages } from '@/lib/support-store';
 import {
   normalizeTicketCode,
@@ -37,9 +36,13 @@ export async function POST(request: Request): Promise<NextResponse> {
     windowMs: GUEST_CODE_WINDOW_MS,
   });
   if (!limited.ok) {
-    await recordMonitorEvents([
-      blockedLimitEvent('guest-ticket-code', '/api/support/lookup'),
-    ]).catch(() => {});
+    // One row per address per wait: a retried history load or a sweep hits this
+    // limit again and again, and that is still one caller waiting out one wait.
+    await recordBlockOnce(
+      'guest-ticket-code',
+      request,
+      limited.retryAfterSeconds * 1000,
+    );
     return NextResponse.json(
       { error: 'درخواست‌های بیش از حد مجاز است. کمی بعد دوباره تلاش کنید.' },
       { status: 429, headers: { 'Retry-After': String(limited.retryAfterSeconds) } },

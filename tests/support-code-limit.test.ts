@@ -179,6 +179,18 @@ describe('POST /api/support/lookup', () => {
     expect(String(events[0]?.message)).not.toContain('AS-');
   });
 
+  it('writes one monitor row for a repeated block, not one per request', async () => {
+    mocks.findSupportByCode.mockResolvedValue(null);
+    const ip = '203.0.113.17';
+
+    for (let i = 0; i < CODE_LIMIT; i++) await POST(request(ip));
+    expect(mocks.recordMonitorEvents).not.toHaveBeenCalled();
+
+    // The sweep keeps hitting the wall; the feed keeps one row for it.
+    for (let i = 0; i < 5; i++) expect((await POST(request(ip))).status).toBe(429);
+    expect(mocks.recordMonitorEvents).toHaveBeenCalledTimes(1);
+  });
+
   it('refuses a code of the wrong shape without touching the store', async () => {
     mocks.findSupportByCode.mockResolvedValue(ticket());
 

@@ -3,8 +3,7 @@ import { getSession } from '@/lib/auth/session';
 import { admin, accountPhone, listingById, recordPhoneReveal } from '@/lib/data/s2-store';
 import { FIXTURE_SELLER_PHONE, getSellerPhone } from '@/lib/data/listings';
 import { rateLimit } from '@/lib/security/rate-limit';
-import { blockedLimitEvent } from '@/lib/monitoring/events';
-import { recordMonitorEvents } from '@/lib/monitoring/store';
+import { recordBlockOnce } from '@/lib/monitoring/block-log';
 
 /**
  * Reveals are capped per account, not per listing: the number is the asset a
@@ -64,9 +63,14 @@ export async function POST(request: Request): Promise<NextResponse> {
     windowMs: REVEAL_WINDOW_MS,
   });
   if (!limited.ok) {
-    await recordMonitorEvents([
-      blockedLimitEvent('phone-reveal', '/api/phone-reveal'),
-    ]).catch(() => {});
+    // The cap counts the account, so the row does too: one blocked tap per
+    // account per wait, never one per tap.
+    await recordBlockOnce(
+      'phone-reveal',
+      request,
+      limited.retryAfterSeconds * 1000,
+      session.sub,
+    );
     return NextResponse.json(
       { error: 'نمایش شماره برای این حساب به سقف رسیده است. کمی بعد دوباره تلاش کنید.' },
       { status: 429, headers: { 'Retry-After': String(limited.retryAfterSeconds) } },

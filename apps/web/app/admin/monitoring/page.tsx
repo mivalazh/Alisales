@@ -5,6 +5,8 @@ import { Icon } from '@/components/Icon';
 import { adminGate } from '@/lib/admin/guard';
 import type { MonitorVitalSummary, VitalRating } from '@/lib/monitoring/events';
 import { monitorSnapshot } from '@/lib/monitoring/store';
+import { dailyEventCount } from '@/lib/data/daily-events';
+import { listSearchMisses } from '@/lib/data/search-misses';
 
 export const metadata: Metadata = {
   title: 'پایش و سلامت',
@@ -103,7 +105,9 @@ export default async function MonitoringPage() {
   if (access === 'guest') redirect('/login?next=/admin/monitoring');
   if (access !== 'admin' || !session) notFound();
 
-  const summary = monitorSnapshot();
+  const summary = await monitorSnapshot();
+  const todayEvents = await dailyEventCount();
+  const searchMisses = listSearchMisses();
   const vitalBy = new Map(summary.vitals.map((vital) => [vital.metric, vital]));
   const hasSamples = summary.vitals.some((vital) => vital.count > 0);
 
@@ -242,6 +246,28 @@ export default async function MonitoringPage() {
         )}
       </section>
 
+      <section className="space-y-2">
+        <h2 className="text-sm font-extrabold">جستجوهای بدون نتیجه</h2>
+        {searchMisses.length === 0 ? (
+          <p className="rounded-card border border-line bg-card px-4 py-3 text-xs text-muted">
+            هنوز جستجوی بدون نتیجه‌ای ثبت نشده است.
+          </p>
+        ) : (
+          <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-card">
+            {searchMisses.slice(0, 25).map((miss, index) => (
+              <li key={`${miss.query}-${index}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+                <span className="min-w-0 flex-1 break-words text-xs font-bold" dir="auto">
+                  {miss.query}
+                </span>
+                <span className="text-[11px] text-faint" dir="ltr">
+                  {faDateTime(miss.at)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <section className="rounded-card border border-line bg-card p-4 text-xs leading-6 text-muted">
         <h2 className="mb-1 text-sm font-extrabold text-ink">مقصد داده‌ها و بررسی در دسترس بودن</h2>
         <ul className="list-inside list-disc space-y-1">
@@ -275,6 +301,13 @@ export default async function MonitoringPage() {
               </span>
             </li>
           ) : null}
+          <li>
+            رویدادهای امروز (ثبت‌نام، انتشار، بازدید، نمایش شماره، شروع گفتگو، تیکت، پرداخت):{' '}
+            <span className="font-bold text-ink" dir="ltr">
+              {faNumber(todayEvents)}
+            </span>{' '}
+            — فقط شمارش روزانه، بدون شناسه یا داده شخصی.
+          </li>
           <li>
             برای خواندن همین داده به‌صورت JSON، با هدر{' '}
             <span dir="ltr">Authorization: Bearer …</span> به{' '}

@@ -42,6 +42,7 @@ export const MIGRATION_FILES = [
   '0029_restrict_function_grants.sql',
   '0030_schedule_listing_expiry.sql',
   '0031_revoke_get_seller_phone.sql',
+  '0032_monitor_events.sql',
 ];
 
 /** Rows in `public` that the app reads or writes directly. */
@@ -77,6 +78,7 @@ export const TABLES = [
   { name: 'listing_events', migration: '0012_notification_history.sql' },
   { name: 'notification_reads', migration: '0012_notification_history.sql' },
   { name: 'health_probes', migration: '0013_health_probes.sql' },
+  { name: 'monitor_events', migration: '0032_monitor_events.sql' },
   { name: 'push_subscriptions', migration: '0025_push_subscriptions.sql' },
 ];
 

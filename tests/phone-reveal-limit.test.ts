@@ -140,6 +140,15 @@ describe('POST /api/phone-reveal', () => {
     expect(String(events[0]?.message)).not.toContain('user-h');
   });
 
+  it('writes one monitor row for a repeated capped tap, not one per tap', async () => {
+    mocks.getSession.mockResolvedValue({ sub: 'user-dedupe' });
+    for (let i = 0; i < REVEAL_LIMIT; i++) expect((await POST(request())).status).toBe(200);
+
+    // The buyer taps again after the cap; the feed keeps one row for it.
+    for (let i = 0; i < 5; i++) expect((await POST(request())).status).toBe(429);
+    expect(mocks.recordMonitorEvents).toHaveBeenCalledTimes(1);
+  });
+
   it('does not spend allowance on a refusal or a 404', async () => {
     mocks.getSession.mockResolvedValue({ sub: 'user-g' });
 

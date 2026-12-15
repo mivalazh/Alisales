@@ -125,7 +125,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
 
-  return NextResponse.json(monitorSnapshot(), {
+  return NextResponse.json(await monitorSnapshot(), {
     headers: { 'Cache-Control': 'no-store' },
   });
 }
