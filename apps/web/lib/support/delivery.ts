@@ -2,6 +2,8 @@ import { isValidMobile, normalizePhone } from '@alisales/schemas';
 import { sendSupportCodeSms } from '@/lib/auth/sms';
 import { sendSupportCodeEmail } from './email';
 import { createTicketClaimToken } from '@/lib/support-store';
+import { ticketDeliveryFailureEvent, type TicketDeliveryFailure } from '@/lib/monitoring/events';
+import { recordMonitorEvents } from '@/lib/monitoring/store';
 
 /**
  * Deliver a guest ticket's tracking code over whichever contact they typed.
@@ -31,6 +33,13 @@ export function ticketContactChannel(contact: string): TicketContactChannel | nu
   return isValidMobile(value) ? 'sms' : null;
 }
 
+async function reportFailure(
+  channel: 'sms' | 'email' | 'unknown',
+  reason: TicketDeliveryFailure,
+): Promise<void> {
+  await recordMonitorEvents([ticketDeliveryFailureEvent(channel, reason)]).catch(() => {});
+}
+
 /** Send the code; never throws, and never blocks the ticket on a provider. */
 export async function deliverTicketCode(
   contact: string,
@@ -38,18 +47,22 @@ export async function deliverTicketCode(
   ticketId?: string,
 ): Promise<TicketCodeDelivery> {
   const channel = ticketContactChannel(contact);
-  if (!channel) return { channel: null, delivered: false };
+  if (!channel) {
+    await reportFailure('unknown', 'unrecognised_contact');
+    return { channel: null, delivered: false };
+  }
 
   if (channel === 'sms') {
     const result = await sendSupportCodeSms(normalizePhone(contact), code);
-    return result.delivered
-      ? { channel, delivered: true }
-      : { channel, delivered: false, ...(result.reason ? { reason: result.reason } : {}) };
+    if (result.delivered) return { channel, delivered: true };
+    await reportFailure('sms', result.reason ?? 'provider_error');
+    return { channel, delivered: false, ...(result.reason ? { reason: result.reason } : {}) };
   }
 
   const claimToken = ticketId ? await createTicketClaimToken(ticketId).catch(() => null) : null;
+  if (ticketId && !claimToken) await reportFailure('email', 'claim_link_unavailable');
   const result = await sendSupportCodeEmail(contact.trim(), code, claimToken ?? undefined);
-  return result.delivered
-    ? { channel, delivered: true }
-    : { channel, delivered: false, ...(result.reason ? { reason: result.reason } : {}) };
+  if (result.delivered) return { channel, delivered: true };
+  await reportFailure('email', result.reason ?? 'provider_error');
+  return { channel, delivered: false, ...(result.reason ? { reason: result.reason } : {}) };
 }

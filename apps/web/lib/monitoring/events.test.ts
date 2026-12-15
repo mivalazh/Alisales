@@ -5,6 +5,7 @@ import {
   rateVital,
   sanitizeMonitorEvent,
   summarizeMonitorEvents,
+  ticketDeliveryFailureEvent,
   type MonitorEvent,
 } from './events';
 
@@ -146,6 +147,17 @@ describe('summarizeMonitorEvents', () => {
     expect(summary.slowRoutes[0]?.rating).toBe('poor');
   });
 
+  it('counts failed guest tracking-code sends separately', () => {
+    const failures = [
+      ticketDeliveryFailureEvent('sms', 'provider_error', NOW),
+      ticketDeliveryFailureEvent('email', 'not_configured', NOW),
+      ticketDeliveryFailureEvent('unknown', 'unrecognised_contact', NOW),
+    ];
+    const summary = summarizeMonitorEvents([...events, ...failures], { now: NOW });
+    expect(summary.ticketDeliveryFailures).toBe(3);
+    expect(summary.errorCount).toBe(8);
+  });
+
   it('ignores reports outside the window', () => {
     const stale = sanitizeMonitorEvent(
       { kind: 'error', message: 'old', at: new Date(NOW - 48 * 60 * 60_000).toISOString() },
@@ -153,6 +165,7 @@ describe('summarizeMonitorEvents', () => {
     )!;
     const summary = summarizeMonitorEvents([...events, stale], { now: NOW, windowHours: 24 });
     expect(summary.errorCount).toBe(5);
+    expect(summary.ticketDeliveryFailures).toBe(0);
     expect(summary.totalEvents).toBe(events.length);
   });
 });

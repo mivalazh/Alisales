@@ -14,10 +14,15 @@ import { verifyTicketClaimToken } from '../apps/web/lib/support-store';
  */
 
 const fetchMock = vi.fn();
+const mocks = vi.hoisted(() => ({ recordMonitorEvents: vi.fn() }));
+
+vi.mock('@/lib/monitoring/store', () => ({ recordMonitorEvents: mocks.recordMonitorEvents }));
 
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
+  mocks.recordMonitorEvents.mockReset();
+  mocks.recordMonitorEvents.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -100,6 +105,28 @@ describe('deliverTicketCode — email', () => {
       delivered: false,
       reason: 'provider_error',
     });
+    expect(mocks.recordMonitorEvents).toHaveBeenCalledTimes(1);
+    const [events] = mocks.recordMonitorEvents.mock.calls[0] as [Array<Record<string, unknown>>];
+    expect(events[0]).toMatchObject({
+      kind: 'error',
+      route: '/api/support',
+      source: 'server',
+    });
+    const message = String(events[0]?.message);
+    expect(message).toContain('email');
+    expect(message).toContain('provider_error');
+    expect(message).not.toContain('buyer@example.com');
+    expect(message).not.toContain('AS-1234ABCD');
+  });
+
+  it('counts a failure when no provider is configured', async () => {
+    await expect(deliverTicketCode('09121234567', 'AS-1234ABCD')).resolves.toEqual({
+      channel: 'sms',
+      delivered: false,
+      reason: 'not_configured',
+    });
+    const [events] = mocks.recordMonitorEvents.mock.calls[0] as [Array<Record<string, unknown>>];
+    expect(String(events[0]?.message)).toContain('sms: not_configured');
   });
 
   it('does not call the provider when no key is configured', async () => {
@@ -150,11 +177,14 @@ describe('deliverTicketCode — SMS', () => {
 });
 
 describe('deliverTicketCode — unrecognised contact', () => {
-  it('sends nothing and reports no channel', async () => {
+  it('sends nothing, reports no channel, and counts the failed delivery', async () => {
     await expect(deliverTicketCode('AS-1234', 'AS-1234ABCD')).resolves.toEqual({
       channel: null,
       delivered: false,
     });
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(mocks.recordMonitorEvents).toHaveBeenCalledTimes(1);
+    const [events] = mocks.recordMonitorEvents.mock.calls[0] as [Array<Record<string, unknown>>];
+    expect(String(events[0]?.message)).toContain('unknown: unrecognised_contact');
   });
 });

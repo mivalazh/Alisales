@@ -221,6 +221,36 @@ export function blockedLimitEvent(
   };
 }
 
+export const TICKET_DELIVERY_FAILURE_PREFIX = 'Guest ticket code delivery failed';
+
+export type TicketDeliveryChannel = 'sms' | 'email' | 'unknown';
+export type TicketDeliveryFailure =
+  | 'not_configured'
+  | 'provider_error'
+  | 'sandbox'
+  | 'unrecognised_contact'
+  | 'claim_link_unavailable';
+
+/**
+ * Server-side event for a guest tracking code or claim link that did not go
+ * out. The message names only the channel and reason — never the contact or
+ * the code — so repeat failures group into one countable row.
+ */
+export function ticketDeliveryFailureEvent(
+  channel: TicketDeliveryChannel,
+  reason: TicketDeliveryFailure,
+  now = Date.now(),
+): ErrorMonitorEvent {
+  return {
+    kind: 'error',
+    id: eventId(undefined),
+    at: new Date(now).toISOString(),
+    route: '/api/support',
+    source: 'server',
+    message: `${TICKET_DELIVERY_FAILURE_PREFIX} (${channel}: ${reason})`,
+  };
+}
+
 /** Nearest-rank percentile on a copy, so the caller's array is untouched. */
 export function percentile(values: readonly number[], p: number): number {
   if (values.length === 0) return 0;
@@ -261,6 +291,8 @@ export interface MonitorSummary {
   windowHours: number;
   totalEvents: number;
   errorCount: number;
+  /** Failed guest tracking-code or claim-link sends in the window. */
+  ticketDeliveryFailures: number;
   /** Repeated failures collapse into one row with a count. */
   errors: MonitorErrorGroup[];
   vitals: MonitorVitalSummary[];
@@ -324,6 +356,11 @@ export function summarizeMonitorEvents(
     (a, b) => b.count - a.count || b.lastSeen.localeCompare(a.lastSeen),
   );
 
+  const ticketDeliveryFailures = inWindow.filter(
+    (event) =>
+      event.kind === 'error' && event.message.startsWith(TICKET_DELIVERY_FAILURE_PREFIX),
+  ).length;
+
   const byMetricRoute = new Map<string, number[]>();
   const byMetric = new Map<VitalName, number[]>();
   for (const event of inWindow) {
@@ -374,6 +411,7 @@ export function summarizeMonitorEvents(
     windowHours,
     totalEvents: inWindow.length,
     errorCount: errors.reduce((sum, group) => sum + group.count, 0),
+    ticketDeliveryFailures,
     errors,
     vitals,
     slowRoutes,

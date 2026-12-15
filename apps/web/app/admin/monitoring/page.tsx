@@ -154,6 +154,22 @@ export default async function MonitoringPage() {
         )}
       </section>
 
+      <section
+        className={`rounded-card border p-4 ${
+          summary.ticketDeliveryFailures > 0
+            ? 'border-bad/40 bg-bad-soft'
+            : 'border-line bg-card'
+        }`}
+      >
+        <h2 className="text-sm font-extrabold">ارسال‌های ناموفق کد پیگیری مهمان</h2>
+        <p className="mt-1 text-2xl font-extrabold">
+          {faNumber(summary.ticketDeliveryFailures)}
+        </p>
+        <p className="mt-1 text-xs text-muted">
+          ارسال کد یا پیوند اتصال مهمان از طریق پیامک یا ایمیل که در این بازه ناموفق بوده است.
+        </p>
+      </section>
+
       <section className="space-y-3">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-sm font-extrabold">شاخص‌های وب حیاتی (p75)</h2>
