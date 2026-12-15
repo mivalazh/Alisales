@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { demoDataDir } from '../config/mode';
 import { nodeFs } from './node-fs';
 
@@ -114,9 +114,9 @@ export function writeBytes(name: string, data: Uint8Array): void {
     memory().set(name, data);
     return;
   }
-  const dir = demoDataDir();
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(fileFor(name), data);
+  const file = fileFor(name);
+  fs.mkdirSync(dirname(file), { recursive: true });
+  fs.writeFileSync(file, data);
 }
 
 /** Removes a stored blob in fixture mode; missing keys are ignored. */

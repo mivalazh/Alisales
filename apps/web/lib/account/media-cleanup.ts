@@ -9,7 +9,7 @@ import { LEGACY_PHOTO_BUCKET, PHOTO_BUCKET } from '../data/photo-rules';
  * table `account_media_cleanup` (0034). A retry run removes due rows, deletes
  * each row after storage confirms the object is gone, and backs off failures
  * with only a generic reason code. The one-time sweep lists account folders in
- * the owned buckets and removes folders whose account no longer exists.
+ * the profile and story buckets and removes folders whose account no longer exists.
  *
  * No function here logs paths, user ids, phone numbers or provider messages.
  */
@@ -22,12 +22,7 @@ const CLEANUP_BUCKETS = new Set<string>([
   PHOTO_BUCKET,
   LEGACY_PHOTO_BUCKET,
 ]);
-export const SWEEP_BUCKETS = [
-  PROFILE_MEDIA_BUCKET,
-  STORY_MEDIA_BUCKET,
-  PHOTO_BUCKET,
-  LEGACY_PHOTO_BUCKET,
-] as const;
+const SWEEP_BUCKETS = [PROFILE_MEDIA_BUCKET, STORY_MEDIA_BUCKET] as const;
 
 export interface MediaCleanupTarget {
   bucket: string;
@@ -107,7 +102,7 @@ export async function clearPendingMediaCleanup(
 }
 
 function retryDelayMs(attempts: number): number {
-  return Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** Math.min(Math.max(attempts - 1, 0), 10));
+  return Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** Math.max(attempts - 1, 0));
 }
 
 interface QueuedRow {
@@ -235,17 +230,16 @@ async function listRootFolders(sb: SupabaseClient, bucket: string): Promise<stri
 }
 
 /**
- * One-time cleanup for files left by past account deletions: in the owned
- * buckets, folders named like an account id with no matching `users` row are
- * removed. Non-UUID folders are left alone. Failed deletes are queued for the
- * retry runner. `dryRun` only counts what would be removed.
+ * One-time cleanup for files left by past account deletions: in the profile
+ * and story buckets, folders named like an account id with no matching `users`
+ * row are removed. Non-UUID folders are left alone. Failed deletes are queued
+ * for the retry runner. `dryRun` only counts what would be removed.
  */
 export async function sweepOrphanedAccountMedia(
   sb: SupabaseClient | null,
-  options: { dryRun?: boolean; buckets?: readonly string[] } = {},
+  options: { dryRun?: boolean } = {},
 ): Promise<MediaSweepResult> {
   const dryRun = options.dryRun === true;
-  const buckets = (options.buckets ?? SWEEP_BUCKETS).filter(isCleanupBucket);
   const result: MediaSweepResult = {
     dryRun,
     scannedFolders: 0,
@@ -256,7 +250,7 @@ export async function sweepOrphanedAccountMedia(
   };
   if (!sb) return result;
 
-  for (const bucket of buckets) {
+  for (const bucket of SWEEP_BUCKETS) {
     const folders = await listRootFolders(sb, bucket);
     result.scannedFolders += folders.length;
     if (folders.length === 0) continue;
