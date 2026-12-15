@@ -28,6 +28,7 @@ import { visibleCatalog } from './demo-seed';
 import { storeVersion } from '../storage/demo-store';
 import { supabaseFetch } from './supabase-fetch';
 import { mergeMyListings, readMyListings } from './my-listings-cookie';
+import { recordSearchMiss } from './search-misses';
 import { photoRowUrl } from './photo-rules';
 
 /** Structured part data for a non-vehicle listing (`parts_listings`). */
@@ -555,7 +556,9 @@ export async function searchListings(
   category?: VehicleCategory,
   page?: CataloguePage,
 ): Promise<ListingCardData[]> {
-  return search(filters, category, true, page);
+  const rows = await search(filters, category, true, page);
+  if (filters?.q?.trim() && rows.length === 0) recordSearchMiss(filters.q);
+  return rows;
 }
 
 /**
@@ -568,7 +571,9 @@ export async function searchPublicListings(
   category?: VehicleCategory,
   page?: CataloguePage,
 ): Promise<ListingCardData[]> {
-  return search(filters, category, false, page);
+  const rows = await search(filters, category, false, page);
+  if (filters?.q?.trim() && rows.length === 0) recordSearchMiss(filters.q);
+  return rows;
 }
 
 const UUID_RE =
