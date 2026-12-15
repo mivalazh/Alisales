@@ -133,3 +133,18 @@ export function deleteBytes(name: string): void {
     // A missing/unreadable fixture file is already cleaned up.
   }
 }
+
+/** Removes every stored object under a key prefix, including orphan files. */
+export function deleteBytesWithPrefix(prefix: string): void {
+  bumpVersion();
+  const fs = nodeFs();
+  const dir = prefix.replace(/\/$/, '');
+  if (!fs) {
+    const store = memory();
+    for (const key of [...store.keys()]) {
+      if (key === dir || key.startsWith(`${dir}/`)) store.delete(key);
+    }
+    return;
+  }
+  fs.rmSync(fileFor(dir), { recursive: true, force: true });
+}

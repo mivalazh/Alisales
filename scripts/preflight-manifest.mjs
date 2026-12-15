@@ -44,6 +44,7 @@ export const MIGRATION_FILES = [
   '0031_revoke_get_seller_phone.sql',
   '0032_monitor_events.sql',
   '0033_support_contact_verified.sql',
+  '0034_account_media_cleanup.sql',
 ];
 
 /** Rows in `public` that the app reads or writes directly. */
@@ -80,6 +81,7 @@ export const TABLES = [
   { name: 'notification_reads', migration: '0012_notification_history.sql' },
   { name: 'health_probes', migration: '0013_health_probes.sql' },
   { name: 'monitor_events', migration: '0032_monitor_events.sql' },
+  { name: 'account_media_cleanup', migration: '0034_account_media_cleanup.sql' },
   { name: 'push_subscriptions', migration: '0025_push_subscriptions.sql' },
 ];
 

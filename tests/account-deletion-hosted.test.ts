@@ -1,0 +1,192 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@supabase/supabase-js', async () => {
+  const { fakeAdmin } = await import('./helpers/fake-supabase');
+  return { createClient: () => fakeAdmin() };
+});
+
+import { deleteAccount } from '../apps/web/lib/data/s2-store';
+import {
+  fakeFailures,
+  resetSocialDb,
+  socialStorage,
+  socialTables,
+} from './helpers/fake-supabase';
+
+const USER = '00000000-0000-0000-0000-0000000000a1';
+const OTHER = '00000000-0000-0000-0000-0000000000b2';
+const BASE = 'https://fake.supabase.co/storage/v1/object/public';
+
+beforeAll(() => {
+  vi.stubEnv('SUPABASE_URL', 'https://fake.supabase.co');
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://fake.supabase.co');
+  vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'service-role-key');
+  vi.stubEnv('SUPABASE_SECRET_KEY', '');
+});
+
+afterAll(() => {
+  vi.unstubAllEnvs();
+});
+
+function put(bucket: string, path: string): void {
+  socialStorage[bucket] ??= new Map();
+  socialStorage[bucket]!.set(path, new Uint8Array([1, 2, 3]));
+}
+
+function seedAccount(): void {
+  socialStorage['listing-photos'] = new Map();
+  socialStorage['photos'] = new Map();
+
+  socialTables.users.push(
+    { id: USER, phone: '09120000001' },
+    { id: OTHER, phone: '09120000002' },
+  );
+  socialTables.profile_customizations.push(
+    {
+      user_id: USER,
+      avatar_url: `${BASE}/profile-media/${USER}/avatar.webp`,
+      cover_url: `${BASE}/profile-media/${USER}/cover.webp`,
+    },
+    {
+      user_id: OTHER,
+      avatar_url: `${BASE}/profile-media/${OTHER}/avatar.webp`,
+      cover_url: null,
+    },
+  );
+  put('profile-media', `${USER}/avatar.webp`);
+  put('profile-media', `${USER}/cover.webp`);
+  put('profile-media', `${USER}/orphan.webp`);
+  put('profile-media', `${OTHER}/avatar.webp`);
+
+  socialTables.story_submissions.push(
+    {
+      id: 'story-1',
+      author_id: USER,
+      media_url: `${BASE}/story-media/${USER}/story.webp`,
+    },
+    {
+      id: 'story-2',
+      author_id: OTHER,
+      media_url: `${BASE}/story-media/${OTHER}/story.webp`,
+    },
+  );
+  put('story-media', `${USER}/story.webp`);
+  put('story-media', `${USER}/orphan.mp4`);
+  put('story-media', `${OTHER}/story.webp`);
+
+  socialTables.listings.push(
+    { id: 'listing-1', created_by: USER },
+    { id: 'listing-2', created_by: OTHER },
+  );
+  socialTables.listing_photos.push(
+    {
+      listing_id: 'listing-1',
+      storage_path: `${USER}/photo.webp`,
+      bucket: 'listing-photos',
+    },
+    {
+      listing_id: 'listing-2',
+      storage_path: `${OTHER}/photo.webp`,
+      bucket: 'listing-photos',
+    },
+  );
+  put('listing-photos', `${USER}/photo.webp`);
+  put('listing-photos', `${OTHER}/photo.webp`);
+
+  socialTables.support_requests.push(
+    { id: 'ticket-1', user_id: USER },
+    { id: 'ticket-2', user_id: OTHER },
+  );
+  socialTables.conversations.push(
+    { id: 'conv-buyer', buyer_id: USER, seller_id: OTHER },
+    { id: 'conv-seller', buyer_id: OTHER, seller_id: USER },
+    { id: 'conv-other', buyer_id: OTHER, seller_id: 'user-z' },
+  );
+}
+
+beforeEach(() => {
+  resetSocialDb();
+  seedAccount();
+});
+
+describe('hosted deleteAccount cleanup', () => {
+  it('deletes all profile/story media, orphans, listing photos and owned rows', async () => {
+    await deleteAccount(USER);
+
+    expect([...(socialStorage['profile-media']?.keys() ?? [])]).toEqual([
+      `${OTHER}/avatar.webp`,
+    ]);
+    expect([...(socialStorage['story-media']?.keys() ?? [])]).toEqual([
+      `${OTHER}/story.webp`,
+    ]);
+    expect([...(socialStorage['listing-photos']?.keys() ?? [])]).toEqual([
+      `${OTHER}/photo.webp`,
+    ]);
+
+    expect(socialTables.users.map((row) => row.id)).toEqual([OTHER]);
+    expect(socialTables.profile_customizations.map((row) => row.user_id)).toEqual([OTHER]);
+    expect(socialTables.story_submissions.map((row) => row.id)).toEqual(['story-2']);
+    expect(socialTables.listings.map((row) => row.id)).toEqual(['listing-2']);
+    expect(socialTables.listing_photos.map((row) => row.listing_id)).toEqual(['listing-2']);
+    expect(socialTables.support_requests.map((row) => row.id)).toEqual(['ticket-2']);
+    expect(socialTables.conversations.map((row) => row.id)).toEqual(['conv-other']);
+  });
+
+  it('stops before database deletion when a storage delete fails, then succeeds on retry', async () => {
+    fakeFailures.removeStorage = { bucket: 'story-media', message: 'storage down' };
+
+    await expect(deleteAccount(USER)).rejects.toThrow(/storage/);
+
+    expect(socialTables.users.some((row) => row.id === USER)).toBe(true);
+    expect(socialTables.profile_customizations.some((row) => row.user_id === USER)).toBe(true);
+    expect(socialTables.story_submissions.some((row) => row.author_id === USER)).toBe(true);
+    expect(socialTables.listings.some((row) => row.id === 'listing-1')).toBe(true);
+    expect(socialTables.support_requests.some((row) => row.user_id === USER)).toBe(true);
+    expect(socialStorage['story-media']?.has(`${USER}/story.webp`)).toBe(true);
+
+    fakeFailures.removeStorage = null;
+    await deleteAccount(USER);
+
+    expect(socialTables.users.some((row) => row.id === USER)).toBe(false);
+    expect(socialStorage['story-media']?.has(`${USER}/story.webp`)).toBe(false);
+    expect(socialStorage['story-media']?.has(`${USER}/orphan.mp4`)).toBe(false);
+    expect(socialTables.story_submissions.some((row) => row.author_id === USER)).toBe(false);
+  });
+
+  it('stops before deleting anything when storage listing fails, then retries', async () => {
+    fakeFailures.listStorage = { bucket: 'profile-media', message: 'list failed' };
+
+    await expect(deleteAccount(USER)).rejects.toThrow(/storage/);
+
+    expect(socialStorage['profile-media']?.has(`${USER}/avatar.webp`)).toBe(true);
+    expect(socialStorage['story-media']?.has(`${USER}/story.webp`)).toBe(true);
+    expect(socialTables.users.some((row) => row.id === USER)).toBe(true);
+
+    fakeFailures.listStorage = null;
+    await deleteAccount(USER);
+
+    expect(socialStorage['profile-media']?.has(`${USER}/orphan.webp`)).toBe(false);
+    expect(socialTables.users.some((row) => row.id === USER)).toBe(false);
+  });
+
+  it('keeps the account row when a database delete fails, and retry finishes cleanup', async () => {
+    fakeFailures.deleteTable = { table: 'support_requests', message: 'db down' };
+
+    await expect(deleteAccount(USER)).rejects.toThrow(/database/);
+
+    // Storage is already clean, but the user row and support tickets stay so
+    // the signed-in account can call DELETE again.
+    expect(socialStorage['profile-media']?.has(`${USER}/avatar.webp`)).toBe(false);
+    expect(socialStorage['story-media']?.has(`${USER}/story.webp`)).toBe(false);
+    expect(socialTables.support_requests.some((row) => row.user_id === USER)).toBe(true);
+    expect(socialTables.users.some((row) => row.id === USER)).toBe(true);
+
+    fakeFailures.deleteTable = null;
+    await deleteAccount(USER);
+
+    expect(socialTables.support_requests.some((row) => row.user_id === USER)).toBe(false);
+    expect(socialTables.users.some((row) => row.id === USER)).toBe(false);
+    expect(socialTables.profile_customizations.some((row) => row.user_id === USER)).toBe(false);
+    expect(socialTables.story_submissions.some((row) => row.author_id === USER)).toBe(false);
+  });
+});

@@ -1,9 +1,15 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { supabaseFetch } from './supabase-fetch';
-import { readJson, writeJson } from '../storage/demo-store';
-import { photoRowUrl } from './photo-rules';
+import { deleteBytesWithPrefix, readJson, writeJson } from '../storage/demo-store';
+import { PROFILE_MEDIA_BUCKET, STORY_MEDIA_BUCKET } from '../media-rules';
+import { photoBucket, photoRowUrl } from './photo-rules';
 import { serverSupabaseServiceKey, serverSupabaseUrl } from '../config/mode';
 import { dataUnavailable } from './unavailable';
+import {
+  clearPendingMediaCleanup,
+  listMediaObjects,
+  queueFailedMediaCleanup,
+} from '../account/media-cleanup';
 import type {
   AccountType,
   ListingOwnerStats,
@@ -755,16 +761,96 @@ export async function ownerStats(ownerId: string): Promise<ListingOwnerStats[]> 
   });
 }
 
+type AccountStepError = { message?: string } | null | undefined;
+
+function assertAccountDb(action: string, error: AccountStepError): void {
+  if (error) {
+    // Fixed message: provider errors can echo row values or object paths.
+    throw new Error(`account deletion database step failed (${action})`);
+  }
+}
+
+function assertAccountStorage(action: string, error: AccountStepError): void {
+  if (error) {
+    // Fixed message: provider errors can echo object paths.
+    throw new Error(`account deletion storage step failed (${action})`);
+  }
+}
+
+async function checkedDelete(
+  request: PromiseLike<{ error: { message?: string } | null }>,
+  action: string,
+): Promise<void> {
+  const { error } = await request;
+  assertAccountDb(action, error);
+}
+
+function addStoragePath(
+  byBucket: Map<string, Set<string>>,
+  bucket: string,
+  path: string,
+): void {
+  const paths = byBucket.get(bucket) ?? new Set<string>();
+  paths.add(path);
+  byBucket.set(bucket, paths);
+}
+
+async function removeMediaObjects(
+  sb: SupabaseClient,
+  byBucket: Map<string, Set<string>>,
+): Promise<void> {
+  for (const [bucket, paths] of byBucket) {
+    const list = [...paths];
+    for (let index = 0; index < list.length; index += 100) {
+      const { error } = await sb.storage
+        .from(bucket)
+        .remove(list.slice(index, index + 100));
+      assertAccountStorage(`delete ${bucket}`, error);
+    }
+  }
+}
+
 /** Removes an account and the data that belongs only to it.
  *
- * Fixture mode rewrites the demo store; hosted mode deletes the account's
- * listings and profile row and lets the auth user deletion cascade through
- * the database. Passwords are cleared by the caller, since they are keyed
- * by phone.
+ * Safe retryable order: delete every stored media file and verify the account
+ * folders are empty, then delete the owned database rows, then let the caller
+ * delete the auth user. Any storage or database failure throws before the
+ * login is removed, so the signed-in account can call DELETE again to finish.
+ * Passwords are cleared by the caller, since they are keyed by phone.
  */
 export async function deleteAccount(userId: string): Promise<void> {
   const sb = admin();
   if (!sb) {
+    // Remove stored profile and story media, including orphaned uploads.
+    for (const bucket of [PROFILE_MEDIA_BUCKET, STORY_MEDIA_BUCKET]) {
+      deleteBytesWithPrefix(`media/${bucket}/${userId}`);
+    }
+
+    const social = readJson<{
+      follows?: Array<{ userId: string; sellerId: string; createdAt: string }>;
+      profiles?: Record<string, unknown>;
+    }>('social.json', () => ({ follows: [], profiles: {} }));
+    const socialProfiles = social.profiles ?? {};
+    const socialFollows = Array.isArray(social.follows) ? social.follows : [];
+    const nextFollows = socialFollows.filter(
+      (row) => row.userId !== userId && row.sellerId !== userId,
+    );
+    const hadProfile = Object.prototype.hasOwnProperty.call(socialProfiles, userId);
+    if (hadProfile) delete socialProfiles[userId];
+    if (hadProfile || nextFollows.length !== socialFollows.length) {
+      writeJson('social.json', { follows: nextFollows, profiles: socialProfiles });
+    }
+
+    const platform = readJson<{
+      stories?: Array<{ authorId?: string; mediaUrl?: string }>;
+      [key: string]: unknown;
+    }>('platform.json', () => ({}));
+    const stories = Array.isArray(platform.stories) ? platform.stories : [];
+    const remainingStories = stories.filter((story) => story.authorId !== userId);
+    if (remainingStories.length !== stories.length) {
+      writeJson('platform.json', { ...platform, stories: remainingStories });
+    }
+
     const data = readData();
     data.users = data.users.filter((u) => u.id !== userId);
     data.favorites = data.favorites.filter((f) => f.userId !== userId);
@@ -823,66 +909,73 @@ export async function deleteAccount(userId: string): Promise<void> {
     return;
   }
 
-  // Hosted mode: collect the user's listings and their photo objects first,
-  // so storage files go with the account instead of outliving it.
-  let listingIds: string[] = [];
-  try {
-    const { data } = await sb.from('listings').select('id').eq('created_by', userId);
-    listingIds = ((data ?? []) as Array<{ id: string }>).map((row) => String(row.id));
-  } catch (error) {
-    console.warn('[alisales] listing lookup unavailable:', error);
-  }
+  // Hosted mode: collect every file first, delete storage and verify it is
+  // empty, then delete the account row. A failure leaves the account usable so
+  // the same signed-in request can be retried.
+  const listingsResult = await sb.from('listings').select('id').eq('created_by', userId);
+  assertAccountDb('list listings', listingsResult.error);
+  const listingIds = ((listingsResult.data ?? []) as Array<{ id: string }>).map((row) =>
+    String(row.id),
+  );
 
+  const mediaByBucket = new Map<string, Set<string>>();
   if (listingIds.length > 0) {
-    try {
-      const { data } = await sb
-        .from('listing_photos')
-        .select('storage_path, bucket')
-        .in('listing_id', listingIds);
-      const byBucket = new Map<string, string[]>();
-      for (const row of (data ?? []) as Array<{ storage_path: string; bucket: string | null }>) {
-        const bucket = row.bucket === 'listing-photos' ? 'listing-photos' : 'photos';
-        const list = byBucket.get(bucket) ?? [];
-        list.push(row.storage_path);
-        byBucket.set(bucket, list);
-      }
-      for (const [bucket, paths] of byBucket) {
-        try {
-          await sb.storage.from(bucket).remove(paths);
-        } catch (error) {
-          console.warn('[alisales] photo file cleanup unavailable:', error);
-        }
-      }
-    } catch (error) {
-      console.warn('[alisales] photo lookup unavailable:', error);
+    const photosResult = await sb
+      .from('listing_photos')
+      .select('storage_path, bucket')
+      .in('listing_id', listingIds);
+    assertAccountDb('list listing photos', photosResult.error);
+    for (const row of (photosResult.data ?? []) as Array<{
+      storage_path: string;
+      bucket: string | null;
+    }>) {
+      addStoragePath(mediaByBucket, photoBucket(row.bucket), row.storage_path);
     }
   }
 
+  // Also list the account folders so orphaned uploads with no row are removed.
+  for (const bucket of [PROFILE_MEDIA_BUCKET, STORY_MEDIA_BUCKET]) {
+    for (const path of await listMediaObjects(sb, bucket, userId)) {
+      addStoragePath(mediaByBucket, bucket, path);
+    }
+  }
+
+  const storageTargets = [...mediaByBucket].flatMap(([bucket, paths]) =>
+    [...paths].map((path) => ({ bucket, path })),
+  );
   try {
-    await sb.from('listing_photos').delete().in('listing_id', listingIds.length > 0 ? listingIds : ['00000000-0000-0000-0000-000000000000']);
+    await removeMediaObjects(sb, mediaByBucket);
+    for (const bucket of [PROFILE_MEDIA_BUCKET, STORY_MEDIA_BUCKET]) {
+      const remaining = await listMediaObjects(sb, bucket, userId);
+      if (remaining.length > 0) {
+        throw new Error(
+          `account deletion storage step failed (verify ${bucket}): ${remaining.length} file(s) remain`,
+        );
+      }
+    }
   } catch (error) {
-    console.warn('[alisales] photo row cleanup unavailable:', error);
+    // Save the objects so a retry worker can finish even if this user stops.
+    try {
+      await queueFailedMediaCleanup(sb, storageTargets);
+    } catch {
+      console.warn('[alisales] pending media cleanup save failed');
+    }
+    throw error;
   }
   try {
-    await sb.from('listings').delete().eq('created_by', userId);
-  } catch (error) {
-    console.warn('[alisales] listing cleanup unavailable:', error);
+    await clearPendingMediaCleanup(sb, userId);
+  } catch {
+    console.warn('[alisales] pending media cleanup clear failed');
   }
-  try {
-    await sb.from('support_requests').delete().eq('user_id', userId);
-  } catch (error) {
-    console.warn('[alisales] support cleanup unavailable:', error);
-  }
-  try {
-    await sb.from('conversations').delete().or(`buyer_id.eq.${userId},seller_id.eq.${userId}`);
-  } catch (error) {
-    console.warn('[alisales] chat cleanup unavailable:', error);
-  }
-  try {
-    await sb.from('users').delete().eq('id', userId);
-  } catch (error) {
-    console.warn('[alisales] profile cleanup unavailable:', error);
-  }
+
+  // Support tickets are owned by the account but do not cascade from users.
+  await checkedDelete(
+    sb.from('support_requests').delete().eq('user_id', userId),
+    'delete support tickets',
+  );
+  // Deleting the account row cascades listings, photos, stories, profile,
+  // conversations and messages in one statement.
+  await checkedDelete(sb.from('users').delete().eq('id', userId), 'delete account row');
 }
 
 /**

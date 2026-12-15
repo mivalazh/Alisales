@@ -15,6 +15,9 @@ type Row = Record<string, unknown>;
 interface FakeDatabase {
   users: Row[];
   listings: Row[];
+  listing_photos: Row[];
+  conversations: Row[];
+  messages: Row[];
   profile_customizations: Row[];
   seller_follows: Row[];
   story_submissions: Row[];
@@ -25,11 +28,15 @@ interface FakeDatabase {
   platform_settings: Row[];
   push_subscriptions: Row[];
   monitor_events: Row[];
+  account_media_cleanup: Row[];
 }
 
 export const socialTables: FakeDatabase = {
   users: [],
   listings: [],
+  listing_photos: [],
+  conversations: [],
+  messages: [],
   profile_customizations: [],
   seller_follows: [],
   story_submissions: [],
@@ -40,6 +47,7 @@ export const socialTables: FakeDatabase = {
   platform_settings: [],
   push_subscriptions: [],
   monitor_events: [],
+  account_media_cleanup: [],
 };
 
 /** In-memory object storage keyed by bucket then object path. */
@@ -48,14 +56,34 @@ export const socialStorage: Record<string, Map<string, Uint8Array>> = {
   'story-media': new Map(),
 };
 
+/** Mutable failure switches used by account-deletion retry tests. */
+export const fakeFailures: {
+  listStorage: { bucket?: string; message: string } | null;
+  removeStorage: { bucket?: string; message: string } | null;
+  selectTable: { table: keyof FakeDatabase; message: string } | null;
+  deleteTable: { table: keyof FakeDatabase; message: string } | null;
+  deleteUser: { message: string } | null;
+} = {
+  listStorage: null,
+  removeStorage: null,
+  selectTable: null,
+  deleteTable: null,
+  deleteUser: null,
+};
+
 export function resetSocialDb(): void {
   for (const key of Object.keys(socialTables) as Array<keyof FakeDatabase>) {
     socialTables[key] = [];
   }
   for (const bucket of Object.values(socialStorage)) bucket.clear();
+  fakeFailures.listStorage = null;
+  fakeFailures.removeStorage = null;
+  fakeFailures.selectTable = null;
+  fakeFailures.deleteTable = null;
+  fakeFailures.deleteUser = null;
 }
 
-type Filter = [column: string, value: unknown, kind: 'eq' | 'in' | 'gte' | 'lt'];
+type Filter = [column: string, value: unknown, kind: 'eq' | 'in' | 'gte' | 'lte' | 'lt' | 'like'];
 type CountOptions = { count?: 'exact'; head?: boolean } | undefined;
 
 class FakeQuery {
@@ -66,6 +94,7 @@ class FakeQuery {
   private orderBy: { column: string; ascending: boolean } | null = null;
   private maxRows: number | null = null;
   private countOptions: CountOptions = undefined;
+  private ignoreDuplicates = false;
 
   constructor(
     private readonly table: keyof FakeDatabase,
@@ -83,10 +112,11 @@ class FakeQuery {
     return this;
   }
 
-  upsert(payload: Row | Row[], options?: { onConflict?: string }): this {
+  upsert(payload: Row | Row[], options?: { onConflict?: string; ignoreDuplicates?: boolean }): this {
     this.operation = 'upsert';
     this.payload = payload;
     this.conflict = options?.onConflict ?? 'id';
+    this.ignoreDuplicates = options?.ignoreDuplicates === true;
     return this;
   }
 
@@ -117,8 +147,18 @@ class FakeQuery {
     return this;
   }
 
+  lte(column: string, value: unknown): this {
+    this.filters.push([column, value, 'lte']);
+    return this;
+  }
+
   lt(column: string, value: unknown): this {
     this.filters.push([column, value, 'lt']);
+    return this;
+  }
+
+  like(column: string, pattern: string): this {
+    this.filters.push([column, pattern, 'like']);
     return this;
   }
 
@@ -156,7 +196,14 @@ class FakeQuery {
     return this.filters.every(([column, value, kind]) => {
       if (kind === 'in') return (value as unknown[]).includes(row[column]);
       if (kind === 'gte') return String(row[column] ?? '') >= String(value ?? '');
+      if (kind === 'lte') return String(row[column] ?? '') <= String(value ?? '');
       if (kind === 'lt') return String(row[column] ?? '') < String(value ?? '');
+      if (kind === 'like') {
+        const pattern = String(value ?? '');
+        return pattern.endsWith('%')
+          ? String(row[column] ?? '').startsWith(pattern.slice(0, -1))
+          : row[column] === value;
+      }
       return row[column] === value;
     });
   }
@@ -167,6 +214,15 @@ class FakeQuery {
     count: number | null;
   } {
     const rows = this.db[this.table];
+    const failing =
+      this.operation === 'delete'
+        ? fakeFailures.deleteTable
+        : this.operation === 'select'
+          ? fakeFailures.selectTable
+          : null;
+    if (failing && failing.table === this.table) {
+      return { data: null, error: { message: failing.message }, count: null };
+    }
     if (this.operation === 'insert' || this.operation === 'upsert') {
       const payloads = Array.isArray(this.payload) ? this.payload : [this.payload ?? {}];
       const written: Row[] = [];
@@ -194,9 +250,14 @@ class FakeQuery {
             };
           }
         }
-        const existingIndex = rows.findIndex((row) => row[this.conflict] === payload[this.conflict]);
+        const conflictColumns = this.conflict.split(',').map((column) => column.trim());
+        const existingIndex = rows.findIndex((row) =>
+          conflictColumns.every((column) => row[column] === payload[column]),
+        );
         if (this.operation === 'upsert' && existingIndex >= 0) {
-          rows[existingIndex] = { ...rows[existingIndex], ...payload };
+          if (!this.ignoreDuplicates) {
+            rows[existingIndex] = { ...rows[existingIndex], ...payload };
+          }
           written.push(rows[existingIndex]!);
           continue;
         }
@@ -232,7 +293,9 @@ class FakeQuery {
     }
 
     if (this.operation === 'delete') {
+      const removed = rows.filter((row) => this.matches(row));
       this.db[this.table] = rows.filter((row) => !this.matches(row));
+      if (this.table === 'users') cascadeUserDelete(this.db, removed);
       return { data: null, error: null, count: null };
     }
 
@@ -257,11 +320,43 @@ class FakeQuery {
   }
 }
 
+function cascadeUserDelete(db: FakeDatabase, removed: Row[]): void {
+  const userIds = new Set(removed.map((row) => String(row.id)));
+  const listingIds = new Set(
+    db.listings
+      .filter((row) => userIds.has(String(row.created_by)))
+      .map((row) => String(row.id)),
+  );
+  db.listing_photos = db.listing_photos.filter(
+    (row) => !listingIds.has(String(row.listing_id)),
+  );
+  db.listings = db.listings.filter((row) => !userIds.has(String(row.created_by)));
+  const conversationIds = new Set(
+    db.conversations
+      .filter(
+        (row) => userIds.has(String(row.buyer_id)) || userIds.has(String(row.seller_id)),
+      )
+      .map((row) => String(row.id)),
+  );
+  db.messages = db.messages.filter(
+    (row) => !conversationIds.has(String(row.conversation_id)),
+  );
+  db.conversations = db.conversations.filter(
+    (row) => !userIds.has(String(row.buyer_id)) && !userIds.has(String(row.seller_id)),
+  );
+  db.profile_customizations = db.profile_customizations.filter(
+    (row) => !userIds.has(String(row.user_id)),
+  );
+  db.story_submissions = db.story_submissions.filter(
+    (row) => !userIds.has(String(row.author_id)),
+  );
+}
+
 export function fakeAdmin(): {
   from: (table: keyof FakeDatabase) => FakeQuery;
   auth: {
     admin: {
-      deleteUser: (id: string) => Promise<{ data: null; error: null }>;
+      deleteUser: (id: string) => Promise<{ data: null; error: { message: string } | null }>;
       getUserById: (id: string) => Promise<{ data: { user: { id: string; user_metadata: Record<string, unknown> } | null }; error: null }>;
     };
   };
@@ -273,6 +368,10 @@ export function fakeAdmin(): {
       ) => Promise<{ data: { path: string }; error: { message: string } | null }>;
       getPublicUrl: (path: string) => { data: { publicUrl: string } };
       remove: (paths: string[]) => Promise<{ data: null; error: { message: string } | null }>;
+      list: (
+        prefix: string,
+        options?: { limit?: number; offset?: number },
+      ) => Promise<{ data: Array<{ name: string; id: string | null }> | null; error: { message: string } | null }>;
     };
   };
   rpc: (
@@ -285,6 +384,9 @@ export function fakeAdmin(): {
     auth: {
       admin: {
         deleteUser: async (id: string) => {
+          if (fakeFailures.deleteUser) {
+            return { data: null, error: { message: fakeFailures.deleteUser.message } };
+          }
           socialTables.users = socialTables.users.filter((row) => row.id !== id);
           socialTables.listings = socialTables.listings.filter(
             (row) => row.created_by !== id,
@@ -315,8 +417,47 @@ export function fakeAdmin(): {
             },
           }),
           remove: async (paths: string[]) => {
+            const failure = fakeFailures.removeStorage;
+            if (failure && (!failure.bucket || failure.bucket === bucket)) {
+              return { data: null, error: { message: failure.message } };
+            }
             for (const path of paths) objects.delete(path);
             return { data: null, error: null };
+          },
+          list: async (prefix: string, options?: { limit?: number; offset?: number }) => {
+            const failure = fakeFailures.listStorage;
+            if (failure && (!failure.bucket || failure.bucket === bucket)) {
+              return { data: null, error: { message: failure.message } };
+            }
+            const dir = prefix.replace(/\/$/, '');
+            const names = [...objects.keys()]
+              .filter((path) => path.startsWith(`${dir}/`))
+              .map((path) => path.slice(dir.length + 1))
+              .filter((name) => !name.includes('/'))
+              .sort();
+            const start = options?.offset ?? 0;
+            const limit = options?.limit ?? 100;
+            if (dir === '') {
+              const folders = [
+                ...new Set(
+                  [...objects.keys()]
+                    .map((path) => path.split('/')[0])
+                    .filter((name): name is string => Boolean(name)),
+                ),
+              ].sort();
+              return {
+                data: folders
+                  .slice(start, start + limit)
+                  .map((name) => ({ name, id: null })),
+                error: null,
+              };
+            }
+            return {
+              data: names
+                .slice(start, start + limit)
+                .map((name) => ({ name, id: `id:${name}` })),
+              error: null,
+            };
           },
         };
       },

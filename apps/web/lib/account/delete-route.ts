@@ -6,9 +6,10 @@ import { deletePassword } from '@/lib/auth/password';
 /**
  * DELETE account handler shared by every route alias.
  *
- * The session cookie is the only authority. `deleteAccount` removes the
- * account, its listings, photos, messages and related rows in both hosted and
- * fixture mode; the cookie is always cleared afterwards.
+ * The session cookie is the only authority. `deleteAccount` removes stored
+ * media and owned rows first; only after that succeeds is the auth user
+ * deleted. Any failure keeps the login so the same request can be retried,
+ * and the cookie is cleared only after the full deletion succeeds.
  */
 export async function DELETE(request: Request): Promise<NextResponse> {
   const session = await getSession();
@@ -35,8 +36,9 @@ export async function DELETE(request: Request): Promise<NextResponse> {
     deletePassword(session.phone);
     await clearSessionCookie();
     return NextResponse.json({ ok: true });
-  } catch (error) {
-    console.warn('[alisales] account deletion failed:', error);
+  } catch {
+    // Never log account ids, phone numbers, storage paths or provider text.
+    console.warn('[alisales] account deletion failed');
     return NextResponse.json(
       { error: 'حذف حساب انجام نشد؛ دوباره تلاش کنید.' },
       { status: 500 },
