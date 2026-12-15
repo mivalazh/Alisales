@@ -96,6 +96,10 @@ vi.mock('@supabase/supabase-js', () => ({
   }),
 }));
 
+vi.mock('@/lib/monitoring/readiness', () => ({
+  recordGuestRecoveryFailureOnce: async () => false,
+}));
+
 const { GET } = await import('../apps/web/app/api/health/route');
 const probes = await import('../apps/web/lib/health/data-probes');
 

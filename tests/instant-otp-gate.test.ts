@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   instantOtpAllowedFor,
   instantOtpEmergencyAllowedFor,
@@ -20,6 +20,10 @@ const ENV_KEYS = [
   'NEXT_PUBLIC_SUPABASE_URL',
   'SUPABASE_SERVICE_ROLE_KEY',
 ] as const;
+vi.mock('@/lib/monitoring/readiness', () => ({
+  recordGuestRecoveryFailureOnce: async () => false,
+}));
+
 const saved = new Map<string, string | undefined>();
 
 function setEnv(key: (typeof ENV_KEYS)[number], value: string | undefined): void {

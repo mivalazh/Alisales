@@ -4,6 +4,7 @@ import {
   percentile,
   rateVital,
   sanitizeMonitorEvent,
+  guestRecoveryReadinessFailureEvent,
   summarizeMonitorEvents,
   ticketDeliveryFailureEvent,
   type MonitorEvent,
@@ -156,6 +157,28 @@ describe('summarizeMonitorEvents', () => {
     const summary = summarizeMonitorEvents([...events, ...failures], { now: NOW });
     expect(summary.ticketDeliveryFailures).toBe(3);
     expect(summary.errorCount).toBe(8);
+  });
+
+  it('names missing guest recovery keys and drops anything that is not a key name', () => {
+    const event = guestRecoveryReadinessFailureEvent(
+      [
+        'RESEND_API_KEY',
+        'SMS_IR_SUPPORT_TEMPLATE_ID',
+        'RESEND_API_KEY',
+        '09120000000',
+        'guest@example.com',
+      ],
+      NOW,
+    );
+    expect(event).toMatchObject({
+      kind: 'error',
+      route: '/api/health',
+      source: 'server',
+      message:
+        'Guest recovery readiness check failed (missing RESEND_API_KEY, SMS_IR_SUPPORT_TEMPLATE_ID)',
+    });
+    expect(event.message).not.toContain('09120000000');
+    expect(event.message).not.toContain('guest@example.com');
   });
 
   it('ignores reports outside the window', () => {

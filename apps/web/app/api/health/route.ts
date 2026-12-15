@@ -4,6 +4,7 @@ import { smsReadiness, supportSmsReadiness } from '@/lib/auth/sms';
 import { emailReadiness } from '@/lib/support/email';
 import { instantOtpAllowlistSize, sandboxOtpFallbackEnabled } from '@/lib/config/mode';
 import { dataPathChecks } from '@/lib/health/data-probes';
+import { recordGuestRecoveryFailureOnce } from '@/lib/monitoring/readiness';
 
 export const dynamic = 'force-dynamic';
 
@@ -74,6 +75,8 @@ export async function GET(): Promise<NextResponse> {
     if (!guestRecoveryMissing.includes(name)) guestRecoveryMissing.push(name);
   }
   if (!siteUrlRaw) guestRecoveryMissing.push('NEXT_PUBLIC_SITE_URL');
+  const guestRecoveryAlertMissing = [...guestRecoveryMissing];
+  if (!authSecret.ok) guestRecoveryAlertMissing.unshift('AUTH_SECRET');
   const guestRecovery = {
     ok: authSecret.ok && email.configured && supportSms.configured && siteUrlValid,
     missing: guestRecoveryMissing,
@@ -81,6 +84,9 @@ export async function GET(): Promise<NextResponse> {
     sms: { configured: supportSms.configured, missing: supportSms.missing },
     siteUrl: { configured: Boolean(siteUrlRaw), valid: siteUrlValid },
   };
+  if (!guestRecovery.ok) {
+    await recordGuestRecoveryFailureOnce(guestRecoveryAlertMissing).catch(() => {});
+  }
   // The real account-takeover boundary: with a provider configured, every
   // allowlisted number can sign in from an on-screen code the moment delivery
   // fails, whether or not the legacy flag is set.

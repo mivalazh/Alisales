@@ -251,6 +251,44 @@ export function ticketDeliveryFailureEvent(
   };
 }
 
+export const GUEST_RECOVERY_FAILURE_PREFIX = 'Guest recovery readiness check failed';
+
+const CONFIG_NAME = /^[A-Z][A-Z0-9_]{1,63}$/;
+
+/** Only configuration key names are kept; values and free text are dropped. */
+export function guestRecoveryMissingNames(missing: readonly string[]): string[] {
+  const names: string[] = [];
+  for (const raw of missing) {
+    const name = typeof raw === 'string' ? raw.trim() : '';
+    if (!CONFIG_NAME.test(name) || names.includes(name)) continue;
+    names.push(name);
+    if (names.length >= 8) break;
+  }
+  return names;
+}
+
+/**
+ * Server-side event for a guest recovery readiness check that cannot pass.
+ *
+ * The message names the missing setting keys only — never their values, URLs
+ * or contacts — so repeated health probes group into one countable row.
+ */
+export function guestRecoveryReadinessFailureEvent(
+  missing: readonly string[],
+  now = Date.now(),
+): ErrorMonitorEvent {
+  const names = guestRecoveryMissingNames(missing);
+  const detail = names.length > 0 ? `missing ${names.join(', ')}` : 'configuration incomplete';
+  return {
+    kind: 'error',
+    id: eventId(undefined),
+    at: new Date(now).toISOString(),
+    route: '/api/health',
+    source: 'server',
+    message: `${GUEST_RECOVERY_FAILURE_PREFIX} (${detail})`,
+  };
+}
+
 /** Nearest-rank percentile on a copy, so the caller's array is untouched. */
 export function percentile(values: readonly number[], p: number): number {
   if (values.length === 0) return 0;

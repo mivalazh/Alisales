@@ -13,6 +13,13 @@ vi.mock('@/lib/health/data-probes', () => ({
   }),
 }));
 
+const readinessMocks = vi.hoisted(() => ({
+  recordGuestRecoveryFailureOnce: vi.fn(async (_missing: readonly string[]) => true),
+}));
+vi.mock('@/lib/monitoring/readiness', () => ({
+  recordGuestRecoveryFailureOnce: readinessMocks.recordGuestRecoveryFailureOnce,
+}));
+
 const ENV_KEYS = [
   'NODE_ENV',
   'AUTH_SECRET',
@@ -31,6 +38,7 @@ const ENV_KEYS = [
 const saved = new Map<string, string | undefined>();
 
 beforeEach(() => {
+  readinessMocks.recordGuestRecoveryFailureOnce.mockClear();
   for (const key of ENV_KEYS) {
     saved.set(key, process.env[key]);
     if (key !== 'NODE_ENV') delete process.env[key];
@@ -156,6 +164,10 @@ describe('AUTH_SECRET readiness', () => {
     expect(missingBody.warnings?.some((warning: string) => /Guest recovery/.test(warning))).toBe(
       true,
     );
+    expect(readinessMocks.recordGuestRecoveryFailureOnce).toHaveBeenCalledTimes(1);
+    expect(readinessMocks.recordGuestRecoveryFailureOnce).toHaveBeenCalledWith(
+      expect.arrayContaining(['RESEND_API_KEY', 'NEXT_PUBLIC_SITE_URL']),
+    );
 
     process.env.RESEND_API_KEY = 're_test_key';
     process.env.EMAIL_FROM = 'Alisales <support@alisales.ir>';
@@ -172,6 +184,7 @@ describe('AUTH_SECRET readiness', () => {
       sms: { configured: true, missing: [] },
       siteUrl: { configured: true, valid: true },
     });
+    expect(readinessMocks.recordGuestRecoveryFailureOnce).toHaveBeenCalledTimes(1);
   });
 
   it('names the missing support SMS template for guest recovery', async () => {
@@ -186,6 +199,9 @@ describe('AUTH_SECRET readiness', () => {
       missing: ['SMS_IR_SUPPORT_TEMPLATE_ID'],
     });
     expect(body.checks.guestRecovery.missing).toContain('SMS_IR_SUPPORT_TEMPLATE_ID');
+    expect(readinessMocks.recordGuestRecoveryFailureOnce).toHaveBeenCalledWith(
+      expect.arrayContaining(['SMS_IR_SUPPORT_TEMPLATE_ID']),
+    );
   });
 
   it('keeps the local fallback outside production only', async () => {
