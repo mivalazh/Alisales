@@ -14,12 +14,14 @@ const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
   findSupportByCode: vi.fn(),
   claimSupportRequest: vi.fn(),
+  claimSupportRequestByToken: vi.fn(),
 }));
 
 vi.mock('@/lib/auth/session', () => ({ getSession: mocks.getSession }));
 vi.mock('@/lib/support-store', () => ({
   findSupportByCode: mocks.findSupportByCode,
   claimSupportRequest: mocks.claimSupportRequest,
+  claimSupportRequestByToken: mocks.claimSupportRequestByToken,
 }));
 
 const { POST } = await import('../apps/web/app/api/support/claim/route');

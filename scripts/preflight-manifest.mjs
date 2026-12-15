@@ -43,6 +43,7 @@ export const MIGRATION_FILES = [
   '0030_schedule_listing_expiry.sql',
   '0031_revoke_get_seller_phone.sql',
   '0032_monitor_events.sql',
+  '0033_support_contact_verified.sql',
 ];
 
 /** Rows in `public` that the app reads or writes directly. */

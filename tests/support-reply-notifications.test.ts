@@ -457,7 +457,7 @@ describe('the inbox unread rule', () => {
 });
 
 describe('claiming an ownerless ticket on open', () => {
-  it('writes the account onto a ticket matched by its phone, then clears its events', async () => {
+  it('writes the account onto an old contact-matched ticket, then clears its events', async () => {
     demo.files.set(TICKETS, [
       ticketSeed({ id: 't-guest', userId: null, code: 'AS-GUEST', contact: PHONE }),
     ]);
@@ -475,9 +475,15 @@ describe('claiming an ownerless ticket on open', () => {
     expect(await unreadByTicket()).toMatchObject({ 't-guest': false });
   });
 
-  it('leaves a ticket that belongs to another phone untouched', async () => {
+  it('leaves a new unproven ticket untouched, even when the phone matches', async () => {
     demo.files.set(TICKETS, [
-      ticketSeed({ id: 't-guest', userId: null, code: 'AS-GUEST', contact: '09129999999' }),
+      ticketSeed({
+        id: 't-guest',
+        userId: null,
+        code: 'AS-GUEST',
+        contact: PHONE,
+        createdAt: '2026-12-14T12:00:00.000Z',
+      }),
     ]);
     seedReadItems({});
 

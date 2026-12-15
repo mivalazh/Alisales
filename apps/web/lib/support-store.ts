@@ -1,7 +1,7 @@
 import { isValidMobile, normalizePhone } from '@alisales/schemas';
 import { readJson, writeJson } from './storage/demo-store';
 import { admin } from './data/s2-store';
-import { DEMO_AUTH_SECRET } from './config/mode';
+import { authSecret, hmacSha256 } from './auth/session';
 import { recordSupportReplyEvent } from './data/support-events';
 import { notifySupportReply } from './push/send';
 import { newTicketCode } from './support/ticket-code';
@@ -50,8 +50,7 @@ export interface SupportRequest {
   reply: string | null;
   name: string;
   contact: string;
-  contactVerified?: boolean;
-  contactProven?: boolean;
+  contactVerified: boolean;
   model: string;
   message: string;
   attachmentUrl: string | null;
@@ -94,9 +93,7 @@ interface TicketRow {
   name: string;
   contact: string;
   contactVerified?: boolean;
-  contactProven?: boolean;
   contact_verified?: boolean;
-  contact_proven?: boolean;
   model: string;
   message: string;
   attachment_url?: string | null;
@@ -136,10 +133,7 @@ function mapTicket(row: TicketRow): SupportRequest {
     reply: row.reply ?? null,
     name: row.name,
     contact: row.contact,
-    contactVerified:
-      row.contact_verified ?? row.contactVerified ?? row.contact_proven ?? row.contactProven,
-    contactProven:
-      row.contact_proven ?? row.contactProven ?? row.contact_verified ?? row.contactVerified,
+    contactVerified: (row.contact_verified ?? row.contactVerified) === true,
     model: row.model,
     message: row.message,
     attachmentUrl: row.attachment_url ?? row.attachmentUrl ?? null,
@@ -208,74 +202,35 @@ function mobileKey(value: string): string | null {
   return trimmed && isValidMobile(trimmed) ? normalizePhone(trimmed) : null;
 }
 
-/**
- * Whether this account may read and answer a ticket.
- *
- * A ticket written before ownership existed has `userId: null` and is tracked
- * by its contact; the account holding that phone is its seller. Every read and
- * write path uses this one rule, so the inbox list and the thread agree.
- *
- * That contact match is the guest's second way back. A guest who typed their
- * own mobile recovers the ticket by signing in with that number, even after
- * the browser's saved codes are gone; the comparison is normalized, so `+98`,
- * `0098`, spaced and Persian-digit forms all reach the same account. An email
- * contact has no account behind it and matches only itself.
- */
+/** Old unproven tickets created before this date keep legacy contact recovery. */
 export const GUEST_TICKET_RECOVERY_CUTOFF = new Date('2026-12-14T00:00:00.000Z');
-export const SUPPORT_GUEST_RECOVERY_CUTOFF = GUEST_TICKET_RECOVERY_CUTOFF;
-const DEFAULT_GUEST_RECOVERY_CUTOFF = GUEST_TICKET_RECOVERY_CUTOFF;
 
-function guestRecoveryCutoff(): Date {
-  const raw =
-    process.env.SUPPORT_GUEST_RECOVERY_CUTOFF?.trim() ||
-    process.env.GUEST_TICKET_RECOVERY_CUTOFF?.trim();
-  if (raw) {
-    const parsed = new Date(raw);
-    if (!Number.isNaN(parsed.getTime())) return parsed;
-  }
-  return DEFAULT_GUEST_RECOVERY_CUTOFF;
+function createdBeforeCutoff(ticket: { createdAt?: string; created_at?: string | null }): boolean {
+  const raw = ticket.createdAt ?? ticket.created_at;
+  if (typeof raw !== 'string') return false;
+  const time = Date.parse(raw);
+  return Number.isFinite(time) && time < GUEST_TICKET_RECOVERY_CUTOFF.getTime();
 }
 
-function guestRecoveryEnabled(): boolean {
-  const raw =
-    process.env.SUPPORT_GUEST_RECOVERY_SAFEGUARD?.trim() ||
-    process.env.GUEST_TICKET_RECOVERY_SAFEGUARD?.trim();
-  if (raw === '0' || raw === 'false') return false;
-  return true;
-}
-
-function isProvenContact(ticket: Record<string, unknown>): boolean {
-  return ticket.contactVerified === true || ticket.contactProven === true;
-}
-
-function ticketCreatedAt(ticket: Record<string, unknown>): Date | null {
-  const raw =
-    ticket.createdAt ?? ticket.created_at ?? ticket.created ?? ticket.createdOn;
-  if (typeof raw === 'string' || typeof raw === 'number' || raw instanceof Date) {
-    const parsed = new Date(raw as string | number | Date);
-    if (!Number.isNaN(parsed.getTime())) return parsed;
-  }
-  return null;
+/** Phone contacts compare normalized; anything else matches only itself. */
+function sameContact(ticketContact: string, typed: string): boolean {
+  const ticketPhone = mobileKey(ticketContact);
+  const accountPhone = mobileKey(typed);
+  if (ticketPhone && accountPhone) return ticketPhone === accountPhone;
+  return ticketContact === typed;
 }
 
 /**
  * Whether this account may read and answer a ticket.
  *
- * A ticket written before ownership existed has `userId: null` and is tracked
- * by its contact; the account holding that phone is its seller. Every read and
- * write path uses this one rule, so the inbox list and the thread agree.
+ * Every read and write path uses this one rule, so the inbox list and the
+ * thread agree. An owned ticket belongs only to its owner.
  *
- * That contact match is the guest's second way back. A guest who typed their
- * own mobile recovers the ticket by signing in with that number, even after
- * the browser's saved codes are gone; the comparison is normalized, so `+98`,
- * `0098`, spaced and Persian-digit forms all reach the same account. An email
- * contact has no account behind it and matches only itself.
- *
- * Safeguard: a guest contact mobile is trusted only when it was proven (for
- * example by a signed-in account). Tickets created on or after the recovery
- * cutoff without a proven mobile are not recoverable by contact, so a ticket
- * filed with someone else's number can no longer land in that person's inbox.
- * Older tickets keep the legacy behaviour.
+ * An ownerless ticket matches an account by its contact only when the contact
+ * was verified (for example by a signed-in account) or when the ticket is old
+ * data created before the recovery cutoff. Newer unverified tickets need the
+ * tracking code or a signed email claim link, so a ticket filed with someone
+ * else's mobile or email cannot land in that person's inbox.
  */
 export function ticketBelongsTo(
   ticket: any,
@@ -283,26 +238,11 @@ export function ticketBelongsTo(
   contact?: string,
 ): boolean {
   if (ticket.userId) return ticket.userId === userId;
+  if (!userId) return false;
   const typed = contact?.trim();
   if (!typed) return false;
-  const ticketPhone = mobileKey(ticket.contact);
-  const accountPhone = mobileKey(typed);
-  const isPhone = Boolean(ticketPhone && accountPhone);
-  // Email contacts match only themselves and are not subject to mobile recovery.
-  if (!isPhone) return ticket.contact === typed;
-
-  if (!guestRecoveryEnabled()) return ticketPhone === accountPhone;
-
-  if (isProvenContact(ticket)) return ticketPhone === accountPhone;
-
-  const created = ticketCreatedAt(ticket);
-  const cutoff = guestRecoveryCutoff();
-  // Tickets created before the safeguard (or with no recorded date) keep the
-  // legacy behaviour; newer unproven tickets are not recoverable by contact.
-  if (!created || created.getTime() < cutoff.getTime()) {
-    return ticketPhone === accountPhone;
-  }
-  return false;
+  if (!sameContact(String(ticket.contact ?? ''), typed)) return false;
+  return ticket.contactVerified === true || createdBeforeCutoff(ticket);
 }
 
 /** One account's tickets. Old rows (no owner) fall back to their contact. */
@@ -315,11 +255,11 @@ export async function listUserTickets(
 }
 
 /**
- * Give an ownerless ticket its account on first open.
+ * Give an ownerless ticket its account.
  *
  * Ownership is written only where it is still empty, so a real owner is never
- * overwritten, and a failed claim must not block the seller: matching on the
- * ticket's contact keeps working on its own.
+ * overwritten and two accounts claiming at once cannot both win. Callers
+ * re-read the ticket to check the write landed.
  */
 export async function claimSupportRequest(
   ticketId: string,
@@ -449,7 +389,6 @@ export async function createSupportRequest(input: {
   name: string;
   contact: string;
   contactVerified?: boolean;
-  contactProven?: boolean;
   model: string;
   message: string;
   subject?: string;
@@ -470,8 +409,7 @@ export async function createSupportRequest(input: {
     reply: null,
     name: input.name,
     contact: input.contact,
-    contactVerified: input.contactVerified ?? input.contactProven ?? (input.userId ? true : false),
-    contactProven: input.contactProven ?? input.contactVerified ?? (input.userId ? true : false),
+    contactVerified: input.contactVerified ?? Boolean(input.userId),
     model: input.model,
     message: input.message,
     attachmentUrl: input.attachmentUrl ?? null,
@@ -501,47 +439,26 @@ export async function createSupportRequest(input: {
     return entry;
   }
 
-  const row = {
-    id: entry.id,
-    kind: entry.kind,
-    topic: entry.topic,
-    code: entry.code,
-    status: entry.status,
-    reply: entry.reply,
-    name: entry.name,
-    contact: entry.contact,
-    model: entry.model,
-    message: entry.message,
-  };
-
-  let inserted = await sb
+  const inserted = await sb
     .from('support_requests')
     .insert({
-      ...row,
+      id: entry.id,
+      kind: entry.kind,
+      topic: entry.topic,
+      code: entry.code,
+      status: entry.status,
+      reply: entry.reply,
+      name: entry.name,
+      contact: entry.contact,
+      model: entry.model,
+      message: entry.message,
       user_id: entry.userId,
       subject: entry.subject,
       attachment_url: entry.attachmentUrl,
       contact_verified: entry.contactVerified,
-      contact_proven: entry.contactProven,
     })
     .select('*')
     .single();
-  // A deployment that has not applied the new columns keeps working on legacy.
-  if (inserted.error) {
-    inserted = await sb
-      .from('support_requests')
-      .insert({
-        ...row,
-        user_id: entry.userId,
-        subject: entry.subject,
-        attachment_url: entry.attachmentUrl,
-      })
-      .select('*')
-      .single();
-  }
-  if (inserted.error) {
-    inserted = await sb.from('support_requests').insert(row).select('*').single();
-  }
   if (inserted.error || !inserted.data) {
     throw new Error(
       `create support request failed: ${inserted.error?.message ?? 'no row returned'}`,
@@ -635,13 +552,13 @@ export async function updateSupportStatus(
   return !error;
 }
 
-function toBase64UrlString(value: string): string {
-  return btoa(value).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
 function fromBase64UrlString(value: string): string {
   const padded = value.replace(/-/g, '+').replace(/_/g, '/');
   return atob(padded);
+}
+
+function toBase64UrlString(value: string): string {
+  return btoa(value).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 function safeEqualStrings(a: string, b: string): boolean {
@@ -653,55 +570,27 @@ function safeEqualStrings(a: string, b: string): boolean {
 
 const CLAIM_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
-function claimSecret(): string {
-  const configured =
-    process.env.AUTH_SECRET?.trim() || process.env.SESSION_SECRET?.trim();
-  if (configured && configured.length >= 16) return configured;
-  if (process.env.NODE_ENV !== 'production') return DEMO_AUTH_SECRET;
-  return configured || '';
-}
-
-const claimEncoder = new TextEncoder();
-
-function bytesToBase64Url(bytes: Uint8Array): string {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-async function claimHmac(secret: string, value: string): Promise<string> {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    claimEncoder.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-  const signature = await crypto.subtle.sign('HMAC', key, claimEncoder.encode(value));
-  return bytesToBase64Url(new Uint8Array(signature));
-}
-
 /** Sign a short-lived token that lets a signed-in account attach one ticket. */
 export async function createTicketClaimToken(
   ticketId: string,
   now: number = Date.now(),
 ): Promise<string> {
-  const secret = claimSecret();
+  const secret = authSecret();
   if (!secret) throw new Error('AUTH_SECRET is not configured');
   const payload = { ticketId, exp: now + CLAIM_TOKEN_TTL_MS };
   const body = toBase64UrlString(JSON.stringify(payload));
-  return `${body}.${await claimHmac(secret, body)}`;
+  return `${body}.${await hmacSha256(secret, body)}`;
 }
 
 export async function verifyTicketClaimToken(
   token: string | null | undefined,
   now: number = Date.now(),
 ): Promise<{ ticketId: string } | null> {
-  const secret = claimSecret();
+  const secret = authSecret();
   if (!secret || !token) return null;
   const [body, signature] = token.split('.');
   if (!body || !signature) return null;
-  const expected = await claimHmac(secret, body);
+  const expected = await hmacSha256(secret, body);
   if (!safeEqualStrings(signature, expected)) return null;
   try {
     const payload = JSON.parse(fromBase64UrlString(body)) as {
@@ -730,9 +619,4 @@ export async function claimSupportRequestByToken(
   return claimed;
 }
 
-// Aliases for callers/tests that use other names.
-export const signTicketClaimToken = createTicketClaimToken;
-export const makeTicketClaimToken = createTicketClaimToken;
-export const checkTicketClaimToken = verifyTicketClaimToken;
-export const redeemTicketClaimToken = claimSupportRequestByToken;
-export const attachTicketByToken = claimSupportRequestByToken;
+

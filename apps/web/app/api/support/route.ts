@@ -3,6 +3,11 @@ import { getSession } from '@/lib/auth/session';
 import { adminSession } from '@/lib/admin/guard';
 import { rateLimit } from '@/lib/security/rate-limit';
 import {
+  CONTACT_RECOVERY_LIMIT,
+  contactRecoveryLimit,
+  contactRecoveryRefusal,
+} from '@/lib/support/contact-recovery';
+import {
   markNotificationItemsRead,
   notificationReadState,
 } from '@/lib/data/notification-store';
@@ -71,16 +76,19 @@ export async function GET(request: Request): Promise<NextResponse> {
     const ticket = await findSupportById(ticketId);
     if (!ticket) return NextResponse.json({ error: 'تیکت پیدا نشد.' }, { status: 404 });
     const staff = await adminSession();
-    // The ticket's account, or the seller whose phone the ownerless ticket was
-    // written against — the same rule the inbox list uses to show it.
+    // The ticket's account, a proven or old contact that matches it, or the
+    // support team — the same rule the inbox list uses to show it.
     const owner = Boolean(
       session && ticketBelongsTo(ticket, session.sub, session.phone),
     );
     if (!owner && !staff) {
       return NextResponse.json({ error: 'این تیکت متعلق به حساب شما نیست.' }, { status: 403 });
     }
-    // First open claims an ownerless ticket, so later reads need no contact.
+    // First open claims an ownerless ticket that matched by contact, so later
+    // reads need only the owner. Contact recovery is capped per account.
     if (owner && session && !ticket.userId) {
+      const limited = contactRecoveryLimit(request, session.sub);
+      if (!limited.ok) return contactRecoveryRefusal(limited);
       await claimSupportRequest(ticket.id, session.sub);
     }
     // Reading the thread clears exactly this ticket's reply events, on every
@@ -110,6 +118,19 @@ export async function GET(request: Request): Promise<NextResponse> {
     return NextResponse.json({ authed: false, tickets: [] });
   }
   const tickets = await listUserTickets(session.sub, session.phone);
+  // Ownerless tickets in this list came from contact recovery. Cap how many
+  // one list exposes and count the list against the account's allowance.
+  if (tickets.some((ticket) => !ticket.userId)) {
+    const limited = contactRecoveryLimit(request, session.sub);
+    if (!limited.ok) return contactRecoveryRefusal(limited);
+  }
+  let recoveredShown = 0;
+  const visibleTickets = tickets.filter((ticket) => {
+    if (ticket.userId) return true;
+    if (recoveredShown >= CONTACT_RECOVERY_LIMIT) return false;
+    recoveredShown += 1;
+    return true;
+  });
   // An unread dot is a reply event whose id is not in this account's read list.
   // If the read state cannot be read, no dot is invented: an unknown marker
   // must not claim a reply is new on every ticket the account has.
@@ -129,7 +150,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   return NextResponse.json({
     authed: true,
     tickets: await Promise.all(
-      tickets.slice(0, 40).map((ticket) => inboxRow(ticket, unread.has(ticket.id))),
+      visibleTickets.slice(0, 40).map((ticket) => inboxRow(ticket, unread.has(ticket.id))),
     ),
   });
 }

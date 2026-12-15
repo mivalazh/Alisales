@@ -55,11 +55,13 @@ export async function sendSupportCodeEmail(
     `کد پیگیری: ${code}`,
     '',
     claimUrl ? `پیوند اتصال به حساب: ${claimUrl}` : '',
-    claimUrl ? '' : '',
     'این کد را نگه دارید؛ با آن می‌توانید گفتگو را در بخش پشتیبانی پیگیری کنید یا آن را به حساب خود متصل کنید.',
     '',
     'علی‌سیلز — پشتیبانی',
   ].join('\n');
+  const claimHtml = claimUrl
+    ? `<p style="margin:16px 0 0;font-size:13px;line-height:24px"><a href="${escapeHtml(claimUrl)}">اتصال این تیکت به حساب کاربری</a></p>`
+    : '';
   const html = `<!doctype html>
 <html lang="fa" dir="rtl">
   <body style="margin:0;padding:24px;background:#f6f4ef;font-family:Tahoma,Arial,sans-serif;color:#111144">
@@ -69,6 +71,7 @@ export async function sendSupportCodeEmail(
         برای پیگیری گفتگو با پشتیبانی علی‌سیلز از کد زیر استفاده کنید.
       </p>
       <p dir="ltr" style="margin:0;padding:12px 16px;background:#f6f4ef;border-radius:12px;text-align:center;font-size:20px;font-weight:bold;letter-spacing:2px">${safeCode}</p>
+      ${claimHtml}
       <p style="margin:16px 0 0;font-size:12px;line-height:22px;color:#4a4a5a">
         این کد را نگه دارید؛ با آن می‌توانید گفتگو را در بخش پشتیبانی پیگیری کنید یا آن را به حساب خود متصل کنید.
       </p>

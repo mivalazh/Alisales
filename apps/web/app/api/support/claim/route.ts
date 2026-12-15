@@ -5,8 +5,7 @@ import {
   claimSupportRequest,
   claimSupportRequestByToken,
   findSupportByCode,
-  findSupportById,
-  verifyTicketClaimToken,
+  type SupportRequest,
 } from '@/lib/support-store';
 import {
   normalizeTicketCode,
@@ -15,12 +14,13 @@ import {
 } from '@/lib/support/ticket-code';
 
 /**
- * POST /api/support/claim — { code }
+ * POST /api/support/claim — { code } or { token }
  *
  * Attach a guest ticket to the signed-in account, so its history survives a
- * cleared browser or a new phone. The tracking code is the guest's receipt: it
- * opens the ticket until the ticket has an owner, and stops working once it
- * has one. From then on the ticket appears in the inbox like any other.
+ * cleared browser or a new phone. The tracking code and the signed email link
+ * are the guest's receipts: they open the ticket until it has an owner, and
+ * stop working once it has one. From then on the ticket appears in the inbox
+ * like any other.
  *
  * Unknown, spent and somebody else's codes all get the same 404, so a holder
  * of a code learns nothing about whether it ever existed. Codes carry 130
@@ -38,6 +38,21 @@ const CLAIM_WINDOW_MS = 60 * 60_000;
 
 function notFound(): NextResponse {
   return NextResponse.json({ error: TICKET_CODE_NOT_FOUND }, { status: 404 });
+}
+
+function claimedResponse(ticket: SupportRequest): NextResponse {
+  return NextResponse.json({
+    ok: true,
+    ticket: {
+      id: ticket.id,
+      code: ticket.code,
+      subject: ticket.subject,
+      topic: ticket.topic,
+      status: ticket.status,
+      createdAt: ticket.createdAt,
+      updatedAt: ticket.updatedAt,
+    },
+  });
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -63,37 +78,20 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  let raw: unknown;
+  let raw: { token?: unknown; code?: unknown } | null;
   try {
-    raw = await request.json();
+    raw = (await request.json()) as { token?: unknown; code?: unknown } | null;
   } catch {
     return NextResponse.json({ error: 'بدنه درخواست نامعتبر است.' }, { status: 400 });
   }
-  const token = (raw as { token?: unknown; claimToken?: unknown } | null)?.token ??
-    (raw as { token?: unknown; claimToken?: unknown } | null)?.claimToken;
-  if (typeof token === 'string' && token.trim()) {
-    const verified = await verifyTicketClaimToken(token.trim());
-    if (!verified) return notFound();
-    const ticket = await findSupportById(verified.ticketId);
-    if (!ticket || ticket.userId) return notFound();
-    await claimSupportRequest(ticket.id, session.sub).catch(() => {});
-    const claimed = await findSupportById(ticket.id);
-    if (!claimed || claimed.userId !== session.sub) return notFound();
-    return NextResponse.json({
-      ok: true,
-      ticket: {
-        id: claimed.id,
-        code: claimed.code,
-        subject: claimed.subject,
-        topic: claimed.topic,
-        status: claimed.status,
-        createdAt: claimed.createdAt,
-        updatedAt: claimed.updatedAt,
-      },
-    });
+
+  const token = typeof raw?.token === 'string' ? raw.token.trim() : '';
+  if (token) {
+    const claimed = await claimSupportRequestByToken(token, session.sub);
+    return claimed ? claimedResponse(claimed) : notFound();
   }
 
-  const code = normalizeTicketCode((raw as { code?: unknown } | null)?.code);
+  const code = normalizeTicketCode(raw?.code);
   if (!TICKET_CODE_SHAPE.test(code)) {
     return NextResponse.json({ error: 'کد پیگیری معتبر نیست.' }, { status: 400 });
   }
@@ -110,16 +108,5 @@ export async function POST(request: Request): Promise<NextResponse> {
   const claimed = await findSupportByCode(code);
   if (!claimed || claimed.userId !== session.sub) return notFound();
 
-  return NextResponse.json({
-    ok: true,
-    ticket: {
-      id: claimed.id,
-      code: claimed.code,
-      subject: claimed.subject,
-      topic: claimed.topic,
-      status: claimed.status,
-      createdAt: claimed.createdAt,
-      updatedAt: claimed.updatedAt,
-    },
-  });
+  return claimedResponse(claimed);
 }

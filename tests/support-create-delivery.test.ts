@@ -75,7 +75,11 @@ describe('POST /api/support — guest code delivery', () => {
     expect(response.status).toBe(201);
     expect(body.code).toBe('AS-1234ABCD');
     expect(body.delivery).toEqual({ channel: 'sms', delivered: true });
-    expect(mocks.deliverTicketCode).toHaveBeenCalledWith('09121234567', 'AS-1234ABCD');
+    expect(mocks.deliverTicketCode).toHaveBeenCalledWith(
+      '09121234567',
+      'AS-1234ABCD',
+      'ticket-1',
+    );
   });
 
   it('still creates the ticket when delivery fails', async () => {

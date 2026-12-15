@@ -192,6 +192,14 @@ export function TicketHistoryDialog() {
                   ))}
                 </ul>
               )}
+              {/* The codes live in this browser only. Name both ways back, so a
+                  cleared browser or a new phone is not the end of the thread. */}
+              <p className="mt-3 rounded-xl border border-dashed border-line bg-page px-3 py-2 text-[11px] leading-6 text-muted">
+                {t(
+                  'مرورگر را پاک می‌کنید یا گوشی عوض می‌کنید؟ از صفحه پشتیبانی با «افزودن کد پیگیری» کد را به حساب خود اضافه کنید، یا از پیوند ایمیل استفاده کنید.',
+                  'Clearing this browser or switching phones? Attach the code with “Attach a tracking code” on the support page, or use the emailed link.',
+                )}
+              </p>
             </div>
           </>
         )}

@@ -1,33 +1,56 @@
 import { describe, expect, it } from 'vitest';
-import { ticketBelongsTo } from '../apps/web/lib/support-store';
+import {
+  GUEST_TICKET_RECOVERY_CUTOFF,
+  ticketBelongsTo,
+} from '../apps/web/lib/support-store';
 
 const OWNER = 'user-a';
 const PHONE = '09120000001';
+const FUTURE = new Date(GUEST_TICKET_RECOVERY_CUTOFF.getTime() + 60_000).toISOString();
+const PAST = new Date(GUEST_TICKET_RECOVERY_CUTOFF.getTime() - 60_000).toISOString();
 
-describe('guest ticket recovery safeguard', () => {
-  it('blocks unproven tickets created on or after the cutoff', () => {
-    const future = new Date(Date.now() + 60_000).toISOString();
-    expect(
-      ticketBelongsTo({ userId: null, contact: PHONE, createdAt: future }, OWNER, PHONE),
-    ).toBe(false);
+describe('ticketBelongsTo', () => {
+  it('gives an owned ticket only to its owner', () => {
+    expect(ticketBelongsTo({ userId: OWNER, contact: PHONE }, OWNER, PHONE)).toBe(true);
+    expect(ticketBelongsTo({ userId: 'user-b', contact: PHONE }, OWNER, PHONE)).toBe(false);
+    expect(ticketBelongsTo({ userId: OWNER, contact: '' }, OWNER, PHONE)).toBe(true);
   });
 
-  it('allows legacy tickets created before the cutoff', () => {
-    const past = '2020-01-01T00:00:00.000Z';
+  it('blocks unproven tickets created on or after the cutoff, or with no date', () => {
+    for (const createdAt of [FUTURE, undefined]) {
+      expect(
+        ticketBelongsTo({ userId: null, contact: PHONE, ...(createdAt ? { createdAt } : {}) }, OWNER, PHONE),
+      ).toBe(false);
+      expect(
+        ticketBelongsTo(
+          { userId: null, contact: 'buyer@example.com', ...(createdAt ? { createdAt } : {}) },
+          OWNER,
+          'buyer@example.com',
+        ),
+      ).toBe(false);
+    }
+  });
+
+  it('allows old unproven tickets created before the cutoff', () => {
     expect(
-      ticketBelongsTo({ userId: null, contact: PHONE, createdAt: past }, OWNER, PHONE),
+      ticketBelongsTo({ userId: null, contact: PHONE, createdAt: PAST }, OWNER, PHONE),
     ).toBe(true);
   });
 
-  it('allows tickets with a proven contact mobile', () => {
-    const future = new Date(Date.now() + 60_000).toISOString();
+  it('allows tickets with a proven contact', () => {
     expect(
       ticketBelongsTo(
-        { userId: null, contact: PHONE, createdAt: future, contactVerified: true },
+        { userId: null, contact: PHONE, createdAt: FUTURE, contactVerified: true },
         OWNER,
         PHONE,
       ),
     ).toBe(true);
+    expect(
+      ticketBelongsTo(
+        { userId: null, contact: 'buyer@example.com', createdAt: FUTURE, contactVerified: true },
+        OWNER,
+        'buyer@example.com',
+      ),
+    ).toBe(true);
   });
-
 });

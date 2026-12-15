@@ -28,14 +28,30 @@ const session = vi.hoisted(() => ({
   } | null,
 }));
 
-vi.mock('@/lib/auth/session', () => ({ getSession: async () => session.value }));
+vi.mock('@/lib/auth/session', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../apps/web/lib/auth/session')>();
+  return { ...actual, getSession: async () => session.value };
+});
 
 const { POST } = await import('../apps/web/app/api/support/claim/route');
-const { createSupportRequest, createTicketClaimToken } = await import(
+const { createSupportRequest, createTicketClaimToken, findSupportById } = await import(
   '../apps/web/lib/support-store'
 );
 
 const IP = { 'x-forwarded-for': '203.0.113.78' };
+const CLAIM_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+async function guestTicket(userId?: string) {
+  return createSupportRequest({
+    topic: 'technical',
+    name: 'مهمان',
+    contact: 'buyer@example.com',
+    model: '',
+    message: 'متن پیام مهمان برای تست',
+    subject: 'موضوع تیکت مهمان',
+    ...(userId ? { userId } : {}),
+  });
+}
 
 function claim(body: unknown, ip = IP['x-forwarded-for']): Request {
   return new Request('https://example.test/api/support/claim', {
@@ -76,19 +92,46 @@ describe('POST /api/support/claim with a signed token', () => {
     expect(response.status).toBe(404);
   });
 
+  it('refuses a link with a wrong signature', async () => {
+    const ticket = await guestTicket();
+    const token = await createTicketClaimToken(ticket.id);
+    const [body, signature] = token.split('.');
+    const tampered = `${body}.${signature[0] === 'A' ? 'B' : 'A'}${signature.slice(1)}`;
+
+    const response = await POST(claim({ token: tampered }));
+
+    expect(response.status).toBe(404);
+    expect((await findSupportById(ticket.id))?.userId).toBeNull();
+  });
+
+  it('refuses an expired link', async () => {
+    const ticket = await guestTicket();
+    const expiredAt = Date.now() - CLAIM_TOKEN_TTL_MS - 60_000;
+    const token = await createTicketClaimToken(ticket.id, expiredAt);
+
+    const response = await POST(claim({ token }));
+
+    expect(response.status).toBe(404);
+    expect((await findSupportById(ticket.id))?.userId).toBeNull();
+  });
+
+  it('refuses a link for an already-owned ticket', async () => {
+    const ticket = await guestTicket('user-b');
+    const token = await createTicketClaimToken(ticket.id);
+
+    const response = await POST(claim({ token }));
+
+    expect(response.status).toBe(404);
+    expect((await findSupportById(ticket.id))?.userId).toBe('user-b');
+  });
+
   it('refuses a reused link', async () => {
-    const ticket = await createSupportRequest({
-      topic: 'technical',
-      name: 'مهمان',
-      contact: 'buyer@example.com',
-      model: '',
-      message: 'متن پیام مهمان برای تست',
-      subject: 'موضوع تیکت مهمان',
-    });
+    const ticket = await guestTicket();
     const token = await createTicketClaimToken(ticket.id);
     const first = await POST(claim({ token }));
     expect(first.status).toBe(200);
     const second = await POST(claim({ token }, '203.0.113.79'));
     expect(second.status).toBe(404);
+    expect((await findSupportById(ticket.id))?.userId).toBe('user-a');
   });
 });

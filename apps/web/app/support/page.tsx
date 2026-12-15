@@ -1,8 +1,12 @@
+import { redirect } from 'next/navigation';
+import { loginHref } from '@alisales/schemas';
 import { localizedMetadata } from '@/lib/i18n/metadata';
 import { Icon } from '@/components/Icon';
 import { SupportTicketCenter } from '@/components/SupportTicketCenter';
 import { SupportHelpCenter } from '@/components/SupportHelpCenter';
 import { getLanguage, serverT } from '@/lib/i18n/server';
+import { getSession } from '@/lib/auth/session';
+import { claimSupportRequestByToken } from '@/lib/support-store';
 
 export const generateMetadata = localizedMetadata(
   { title: 'پشتیبانی و راهنما' },
@@ -12,11 +16,28 @@ export const generateMetadata = localizedMetadata(
 export default async function SupportPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ guide?: string | string[] }>;
+  searchParams?: Promise<{
+    guide?: string | string[];
+    claim?: string | string[];
+  }>;
 }) {
+  const params = (await searchParams) ?? {};
+  // The signed email link lands here: claim the ticket for the signed-in
+  // account, sending a guest through sign-in first. The redirect drops the
+  // one-time token from the address bar.
+  const rawClaim = Array.isArray(params.claim) ? params.claim[0] : params.claim;
+  const claimToken = rawClaim?.trim();
+  if (claimToken) {
+    const session = await getSession();
+    if (!session) {
+      redirect(loginHref(`/support?claim=${encodeURIComponent(claimToken)}`));
+    }
+    await claimSupportRequestByToken(claimToken, session.sub);
+    redirect('/support');
+  }
+
   const lang = await getLanguage();
   const t = (fa: string, en: string) => serverT(lang, fa, en);
-  const params = (await searchParams) ?? {};
   // `?guide=safe-buy` is the assistant's «مشاهده راهنمای خرید» target: the
   // safe-trade guide opens on arrival instead of dropping the buyer on the
   // seller-facing posting guide.

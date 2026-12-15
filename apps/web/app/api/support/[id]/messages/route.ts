@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth/session';
 import { adminSession } from '@/lib/admin/guard';
+import { contactRecoveryLimit, contactRecoveryRefusal } from '@/lib/support/contact-recovery';
 import {
   addSupportMessage,
   claimSupportRequest,
@@ -30,12 +31,14 @@ export async function POST(
   if (!ticket) return NextResponse.json({ error: 'تیکت پیدا نشد.' }, { status: 404 });
   const staff = await adminSession();
   // The same ownership rule as the thread read: an ownerless ticket belongs to
-  // the account its contact belongs to, and is claimed by that account here.
+  // the account whose proven or old contact matches it, and is claimed here.
   const owner = ticketBelongsTo(ticket, session.sub, session.phone);
   if (!owner && !staff) {
     return NextResponse.json({ error: 'این تیکت متعلق به حساب شما نیست.' }, { status: 403 });
   }
   if (owner && !ticket.userId) {
+    const limited = contactRecoveryLimit(request, session.sub);
+    if (!limited.ok) return contactRecoveryRefusal(limited);
     await claimSupportRequest(ticket.id, session.sub);
   }
 

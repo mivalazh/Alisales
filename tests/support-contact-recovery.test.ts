@@ -2,16 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { ticketBelongsTo } from '../apps/web/lib/support-store';
 
 /**
- * The guest's second way back to a ticket.
+ * Contact matching for ownerless tickets.
  *
- * A guest ticket has no owner, so the account whose verified mobile the contact
- * field carries is its owner. That is what lets someone who cleared their
- * browser sign in with the same number and find the conversation again, and
- * it only works if the comparison ignores how the number was written.
+ * Only a proven contact or old data from before the recovery cutoff may match
+ * a signed-in account. New unproven tickets are recovered only with the
+ * tracking code or a signed email claim link.
  */
 
 const OWNER = 'user-a';
 const ACCOUNT_PHONE = '09120000001';
+const PROVEN = { contactVerified: true };
 
 describe('ticketBelongsTo', () => {
   it('matches the account mobile in every written form', () => {
@@ -23,22 +23,36 @@ describe('ticketBelongsTo', () => {
       '0912-000-0001',
       '۰۹۱۲۰۰۰۰۰۰۱',
     ]) {
-      expect(ticketBelongsTo({ userId: null, contact }, OWNER, ACCOUNT_PHONE)).toBe(true);
+      expect(
+        ticketBelongsTo({ userId: null, contact, ...PROVEN }, OWNER, ACCOUNT_PHONE),
+      ).toBe(true);
     }
   });
 
   it('keeps a different number out of the inbox', () => {
-    expect(ticketBelongsTo({ userId: null, contact: '09120000002' }, OWNER, ACCOUNT_PHONE)).toBe(
-      false,
-    );
+    expect(
+      ticketBelongsTo(
+        { userId: null, contact: '09120000002', ...PROVEN },
+        OWNER,
+        ACCOUNT_PHONE,
+      ),
+    ).toBe(false);
   });
 
   it('treats an email contact as its own key, never as a phone', () => {
-    expect(ticketBelongsTo({ userId: null, contact: 'buyer@example.com' }, OWNER, ACCOUNT_PHONE)).toBe(
-      false,
-    );
     expect(
-      ticketBelongsTo({ userId: null, contact: 'buyer@example.com' }, OWNER, 'buyer@example.com'),
+      ticketBelongsTo(
+        { userId: null, contact: 'buyer@example.com', ...PROVEN },
+        OWNER,
+        ACCOUNT_PHONE,
+      ),
+    ).toBe(false);
+    expect(
+      ticketBelongsTo(
+        { userId: null, contact: 'buyer@example.com', ...PROVEN },
+        OWNER,
+        'buyer@example.com',
+      ),
     ).toBe(true);
   });
 
