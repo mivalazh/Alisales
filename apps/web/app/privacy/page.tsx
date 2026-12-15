@@ -32,8 +32,8 @@ export default async function PrivacyPage() {
     {
       title: t('عکس‌ها', 'Photos'),
       body: t(
-        'عکس آگهی، عکس پروفایل و استوری در فضای ذخیره‌سازی Supabase نگه داشته می‌شوند. عکس آگهی عمومی است و هر بازدیدکننده آن را می‌بیند؛ عکس پروفایل و استوری هم برای کاربران نمایش داده می‌شود. با حذف آگهی، رکورد عکس‌های آن هم حذف می‌شود. اگر می‌خواهید فایل عکس هم پاک شود، از پشتیبانی بخواهید.',
-        'Listing photos, your profile photo and stories are stored in Supabase storage. A listing photo is public and every visitor sees it; the profile photo and stories are shown to users too. Deleting a listing removes its photo records. Ask support if you also want the image file removed.',
+        'عکس آگهی، عکس پروفایل و استوری در فضای ذخیره‌سازی Supabase نگه داشته می‌شوند. عکس آگهی عمومی است و هر بازدیدکننده آن را می‌بیند؛ عکس پروفایل و استوری هم برای کاربران نمایش داده می‌شود. با حذف آگهی، رکورد عکس‌های آن هم حذف می‌شود و با حذف حساب، فایل عکس‌ها نیز پاک می‌شوند.',
+        'Listing photos, your profile photo and stories are stored in Supabase storage. A listing photo is public and every visitor sees it; the profile photo and stories are shown to users too. Deleting a listing removes its photo records, and deleting your account removes the image files too.',
       ),
     },
     {
@@ -79,10 +79,17 @@ export default async function PrivacyPage() {
       ),
     },
     {
+      title: t('شمارش رویدادها', 'Event counts'),
+      body: t(
+        'برای سنجش سلامت سرویس، فقط شمار روزانهٔ چند رویداد (ثبت‌نام، انتشار آگهی، بازدید، نمایش شماره، شروع گفتگو، تیکت، پرداخت) نگه داشته می‌شود. این شمارش شامل هیچ شناسه، شماره تماس یا داده شخصی نیست.',
+        'To measure service health we keep only a daily count of a few events (sign-up, publish, view, phone reveal, chat start, ticket, payment). This count contains no identifier, phone number or personal data.',
+      ),
+    },
+    {
       title: t('حذف حساب و داده‌ها', 'Deleting your account and data'),
       body: t(
-        'حذف کامل حساب هنوز در خود برنامه فعال نیست. برای حذف حساب، آگهی‌ها و عکس‌ها، از support@alisales.ir بخواهید. درخواست شما بررسی و داده‌ها پاک می‌شود.',
-        'Full account deletion is not yet enabled in the app itself. To remove your account, listings and photos, write to support@alisales.ir. We review the request and delete the data.',
+        'می‌توانید حساب خود را از صفحه تنظیمات حذف کنید. با حذف حساب، آگهی‌ها، عکس‌ها، گفتگوها و داده‌های مرتبط پاک می‌شوند. این کار برگشت‌پذیر نیست.',
+        'You can delete your account from the account settings page. Deleting it removes your listings, photos, chats and related data. This cannot be undone.',
       ),
     },
   ];

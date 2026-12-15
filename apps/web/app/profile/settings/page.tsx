@@ -7,6 +7,7 @@ import { AccountModeForm } from '@/components/AccountModeForm';
 import { getSession } from '@/lib/auth/session';
 import { hasAccountPassword } from '@/lib/auth/password';
 import { LogoutButton } from '@/components/LogoutButton';
+import { DeleteAccountButton } from '@/components/DeleteAccountButton';
 import { DataUnavailableNotice } from '@/components/DataUnavailableNotice';
 import { isDataUnavailable } from '@/lib/data/unavailable';
 import { PasswordForm } from '@/components/PasswordForm';
@@ -21,9 +22,8 @@ export const generateMetadata = localizedMetadata(
  * Account settings.
  *
  * The password is real now: setting one makes repeat logins instant on
- * /login (the SMS code stays available as the recovery path). Account deletion
- * is still an honest placeholder — the endpoint does not exist yet, so the row
- * says so instead of shipping a button that fails.
+ * /login (the SMS code stays available as the recovery path). Account
+ * deletion removes the account, its listings and related data, then signs out.
  */
 export default async function SettingsPage() {
   const [session, lang] = await Promise.all([getSession(), getLanguage()]);
@@ -98,14 +98,12 @@ export default async function SettingsPage() {
           <h2 className="font-extrabold">{t('حذف حساب', 'Delete account')}</h2>
           <p className="mt-0.5 text-xs text-muted">
             {t(
-              'حذف کامل حساب و آگهی‌ها در گام بعدی فعال می‌شود.',
-              'Full account and listing deletion will be enabled in a later release.',
+              'با حذف حساب، آگهی‌ها و داده‌های مرتبط شما پاک می‌شوند. این کار برگشت‌پذیر نیست.',
+              'Deleting your account removes your listings and related data. This cannot be undone.',
             )}
           </p>
         </div>
-        <span className="rounded-[var(--radius-pill)] border border-line px-3 py-1 text-xs font-bold text-faint">
-          {t('به‌زودی', 'Coming soon')}
-        </span>
+        <DeleteAccountButton />
       </section>
 
       <section className="rounded-card border border-line bg-card p-4">

@@ -1,0 +1,1 @@
+export { DELETE } from '@/lib/account/delete-route';

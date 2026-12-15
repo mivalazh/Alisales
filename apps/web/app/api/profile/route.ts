@@ -133,3 +133,5 @@ export async function PUT(request: Request): Promise<NextResponse> {
 
   return NextResponse.json({ ok: true, profile: saved });
 }
+
+export { DELETE } from '@/lib/account/delete-route';

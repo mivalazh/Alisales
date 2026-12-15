@@ -112,6 +112,13 @@ export function savePasswordHash(phone: string, hash: string): void {
   writeJson(FILE, rows);
 }
 
+/** Removes the demo credential hash for a phone number. */
+export function deletePassword(phone: string): void {
+  const normalized = normalizePhone(phone);
+  const rows = readRows().filter((row) => row.phone !== normalized);
+  writeJson(FILE, rows);
+}
+
 /** Verifies against the demo credential store. */
 export async function verifyStoredPassword(phone: string, password: string): Promise<boolean> {
   const normalized = normalizePhone(phone);

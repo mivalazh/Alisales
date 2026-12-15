@@ -755,6 +755,136 @@ export async function ownerStats(ownerId: string): Promise<ListingOwnerStats[]> 
   });
 }
 
+/** Removes an account and the data that belongs only to it.
+ *
+ * Fixture mode rewrites the demo store; hosted mode deletes the account's
+ * listings and profile row and lets the auth user deletion cascade through
+ * the database. Passwords are cleared by the caller, since they are keyed
+ * by phone.
+ */
+export async function deleteAccount(userId: string): Promise<void> {
+  const sb = admin();
+  if (!sb) {
+    const data = readData();
+    data.users = data.users.filter((u) => u.id !== userId);
+    data.favorites = data.favorites.filter((f) => f.userId !== userId);
+    data.views = data.views.filter((v) => v.viewerId !== userId);
+    data.reveals = data.reveals.filter((r) => r.viewerId !== userId);
+    const remaining = data.conversations.filter(
+      (c) => c.buyerId !== userId && c.sellerId !== userId,
+    );
+    const remainingIds = new Set(remaining.map((c) => c.id));
+    data.conversations = remaining;
+    data.messages = data.messages.filter(
+      (m) => m.senderId !== userId && remainingIds.has(m.conversationId),
+    );
+    data.reports = data.reports.filter((r) => r.reporterId !== userId);
+    writeData(data);
+
+    // Remove the user's support tickets and their thread messages too.
+    try {
+      const { readJson, writeJson } = await import('../storage/demo-store');
+      const tickets = readJson<Array<{ id: string; user_id?: string | null; userId?: string | null }>>(
+        'support-requests.json',
+        () => [],
+      );
+      const owned = new Set(
+        tickets
+          .filter((ticket) => (ticket.user_id ?? ticket.userId) === userId)
+          .map((ticket) => ticket.id),
+      );
+      writeJson(
+        'support-requests.json',
+        tickets.filter((ticket) => !(ticket.user_id ?? ticket.userId) || (ticket.user_id ?? ticket.userId) !== userId),
+      );
+      const messages = readJson<Array<{ ticket_id?: string; ticketId?: string }>>(
+        'support-ticket-messages.json',
+        () => [],
+      );
+      writeJson(
+        'support-ticket-messages.json',
+        messages.filter((message) => {
+          const ticketId = message.ticket_id ?? message.ticketId;
+          return !ticketId || !owned.has(ticketId);
+        }),
+      );
+    } catch (error) {
+      console.warn('[alisales] support cleanup unavailable:', error);
+    }
+
+    try {
+      const { devListings, removeDevListing } = await import('./dev-store');
+      for (const listing of devListings().filter((l) => l.sellerId === userId)) {
+        removeDevListing(listing.id);
+      }
+    } catch (error) {
+      console.warn('[alisales] dev listing cleanup unavailable:', error);
+    }
+    return;
+  }
+
+  // Hosted mode: collect the user's listings and their photo objects first,
+  // so storage files go with the account instead of outliving it.
+  let listingIds: string[] = [];
+  try {
+    const { data } = await sb.from('listings').select('id').eq('created_by', userId);
+    listingIds = ((data ?? []) as Array<{ id: string }>).map((row) => String(row.id));
+  } catch (error) {
+    console.warn('[alisales] listing lookup unavailable:', error);
+  }
+
+  if (listingIds.length > 0) {
+    try {
+      const { data } = await sb
+        .from('listing_photos')
+        .select('storage_path, bucket')
+        .in('listing_id', listingIds);
+      const byBucket = new Map<string, string[]>();
+      for (const row of (data ?? []) as Array<{ storage_path: string; bucket: string | null }>) {
+        const bucket = row.bucket === 'listing-photos' ? 'listing-photos' : 'photos';
+        const list = byBucket.get(bucket) ?? [];
+        list.push(row.storage_path);
+        byBucket.set(bucket, list);
+      }
+      for (const [bucket, paths] of byBucket) {
+        try {
+          await sb.storage.from(bucket).remove(paths);
+        } catch (error) {
+          console.warn('[alisales] photo file cleanup unavailable:', error);
+        }
+      }
+    } catch (error) {
+      console.warn('[alisales] photo lookup unavailable:', error);
+    }
+  }
+
+  try {
+    await sb.from('listing_photos').delete().in('listing_id', listingIds.length > 0 ? listingIds : ['00000000-0000-0000-0000-000000000000']);
+  } catch (error) {
+    console.warn('[alisales] photo row cleanup unavailable:', error);
+  }
+  try {
+    await sb.from('listings').delete().eq('created_by', userId);
+  } catch (error) {
+    console.warn('[alisales] listing cleanup unavailable:', error);
+  }
+  try {
+    await sb.from('support_requests').delete().eq('user_id', userId);
+  } catch (error) {
+    console.warn('[alisales] support cleanup unavailable:', error);
+  }
+  try {
+    await sb.from('conversations').delete().or(`buyer_id.eq.${userId},seller_id.eq.${userId}`);
+  } catch (error) {
+    console.warn('[alisales] chat cleanup unavailable:', error);
+  }
+  try {
+    await sb.from('users').delete().eq('id', userId);
+  } catch (error) {
+    console.warn('[alisales] profile cleanup unavailable:', error);
+  }
+}
+
 /**
  * Active listings of one seller, used by owner and profile counts.
  *
