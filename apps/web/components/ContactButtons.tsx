@@ -137,6 +137,9 @@ export function ContactButtons({
             {error}
           </p>
         )}
+        <p className="max-w-[15rem] text-end text-[10px] font-bold leading-4 text-muted" role="note">
+          {t('پیش از دیدن خودرو، بیعانه پرداخت نکنید.', 'Never pay a deposit before you have seen the car.')}
+        </p>
         {sold ? (
           <span className="inline-flex h-11 items-center rounded-[var(--radius-pill)] bg-page px-4 text-xs font-extrabold text-muted">
             {t('فروخته شده', 'Sold')}
@@ -223,6 +226,10 @@ export function ContactButtons({
           {error}
         </p>
       )}
+
+      <p className="text-center text-xs font-bold leading-5 text-muted" role="note">
+        {t('پیش از دیدن خودرو، بیعانه پرداخت نکنید.', 'Never pay a deposit before you have seen the car.')}
+      </p>
     </div>
   );
 }
