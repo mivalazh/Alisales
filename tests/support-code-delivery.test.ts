@@ -3,6 +3,7 @@ import {
   deliverTicketCode,
   ticketContactChannel,
 } from '../apps/web/lib/support/delivery';
+import { verifyTicketClaimToken } from '../apps/web/lib/support-store';
 
 /**
  * The tracking code reaches a guest over the contact they typed.
@@ -69,6 +70,25 @@ describe('deliverTicketCode — email', () => {
     expect(body.text).toContain('AS-1234ABCD');
     expect(body.html).toContain('AS-1234ABCD');
     expect(body.html).toContain('dir="rtl"');
+  });
+
+  it('includes the signed claim link in the HTML and text', async () => {
+    vi.stubEnv('RESEND_API_KEY', 're_test_key');
+    fetchMock.mockResolvedValue(new Response('{"id":"m1"}', { status: 200 }));
+
+    const result = await deliverTicketCode('buyer@example.com', 'AS-1234ABCD', 'ticket-1');
+
+    expect(result).toEqual({ channel: 'email', delivered: true });
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(init.body)) as { html: string; text: string };
+    const link = body.html.match(/href="([^"]*\/support\?claim=([^"]+))"/);
+    expect(link).not.toBeNull();
+    const url = new URL(link![1]!);
+    expect(url.pathname).toBe('/support');
+    expect(await verifyTicketClaimToken(url.searchParams.get('claim'))).toEqual({
+      ticketId: 'ticket-1',
+    });
+    expect(body.text).toContain(url.href);
   });
 
   it('reports a provider refusal without throwing', async () => {
