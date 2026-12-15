@@ -173,6 +173,20 @@ export function smsConfigured(): boolean {
   return smsReadiness().configured;
 }
 
+/**
+ * Readiness for guest ticket tracking codes, which need the support template
+ * on SMS.ir. Names of missing variables only, never values.
+ */
+export function supportSmsReadiness(): { configured: boolean; missing: string[] } {
+  const base = smsReadiness();
+  if (base.provider === 'sms_ir') {
+    const missing = [...base.missing];
+    if (!supportTemplateId()) missing.push('SMS_IR_SUPPORT_TEMPLATE_ID');
+    return { configured: missing.length === 0, missing };
+  }
+  return { configured: base.configured, missing: base.missing };
+}
+
 function isSandboxOrUnverified(message: string): boolean {
   return /sandbox|unverified|not\s+verified|whitelist|white\s*list|verify\s+your\s+account|لیست سفید|تایید\s*نشده|تأیید\s*نشده|حساب.*(?:تایید|تأیید)|(?:تایید|تأیید).*حساب/i.test(
     message,

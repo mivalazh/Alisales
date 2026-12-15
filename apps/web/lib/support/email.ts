@@ -23,6 +23,14 @@ export function emailConfigured(): boolean {
   return Boolean(process.env.RESEND_API_KEY?.trim());
 }
 
+/** Non-secret email readiness: which delivery settings are present. */
+export function emailReadiness(): { configured: boolean; fromConfigured: boolean } {
+  return {
+    configured: emailConfigured(),
+    fromConfigured: Boolean(process.env.EMAIL_FROM?.trim()),
+  };
+}
+
 function fromAddress(): string {
   return process.env.EMAIL_FROM?.trim() || DEFAULT_FROM;
 }

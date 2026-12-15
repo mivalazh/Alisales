@@ -22,6 +22,10 @@ const ENV_KEYS = [
   'SMS_API_KEY',
   'SMS_SENDER',
   'SMS_API_URL',
+  'SMS_IR_SUPPORT_TEMPLATE_ID',
+  'RESEND_API_KEY',
+  'EMAIL_FROM',
+  'NEXT_PUBLIC_SITE_URL',
 ] as const;
 
 const saved = new Map<string, string | undefined>();
@@ -131,6 +135,57 @@ describe('AUTH_SECRET readiness', () => {
         login: { ok: false, code: 'SMS_IR_TEMPLATE_ID_MISSING' },
       },
     });
+  });
+
+  it('reports guest recovery settings and names missing keys', async () => {
+    process.env.NODE_ENV = 'production';
+    process.env.AUTH_SECRET = '1234567890abcdef';
+    process.env.INSTANT_OTP_ALLOWLIST = '09120000001';
+
+    const missingResponse = await GET();
+    const missingBody = await missingResponse.json();
+    expect(missingResponse.status).toBe(200);
+    expect(missingBody.checks.guestRecovery).toMatchObject({
+      ok: false,
+      email: { configured: false, fromConfigured: false },
+      siteUrl: { configured: false, valid: false },
+    });
+    expect(missingBody.checks.guestRecovery.missing).toEqual(
+      expect.arrayContaining(['RESEND_API_KEY', 'NEXT_PUBLIC_SITE_URL']),
+    );
+    expect(missingBody.warnings?.some((warning: string) => /Guest recovery/.test(warning))).toBe(
+      true,
+    );
+
+    process.env.RESEND_API_KEY = 're_test_key';
+    process.env.EMAIL_FROM = 'Alisales <support@alisales.ir>';
+    process.env.SMS_IR_API_KEY = 'sms-ir-key';
+    process.env.SMS_IR_TEMPLATE_ID = '100001';
+    process.env.SMS_IR_SUPPORT_TEMPLATE_ID = '200002';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://alisales.ir';
+
+    const readyBody = await (await GET()).json();
+    expect(readyBody.checks.guestRecovery).toMatchObject({
+      ok: true,
+      missing: [],
+      email: { configured: true, fromConfigured: true },
+      sms: { configured: true, missing: [] },
+      siteUrl: { configured: true, valid: true },
+    });
+  });
+
+  it('names the missing support SMS template for guest recovery', async () => {
+    process.env.NODE_ENV = 'production';
+    process.env.AUTH_SECRET = '1234567890abcdef';
+    process.env.SMS_IR_API_KEY = 'sms-ir-key';
+    process.env.SMS_IR_TEMPLATE_ID = '100001';
+
+    const body = await (await GET()).json();
+    expect(body.checks.guestRecovery.sms).toEqual({
+      configured: false,
+      missing: ['SMS_IR_SUPPORT_TEMPLATE_ID'],
+    });
+    expect(body.checks.guestRecovery.missing).toContain('SMS_IR_SUPPORT_TEMPLATE_ID');
   });
 
   it('keeps the local fallback outside production only', async () => {
