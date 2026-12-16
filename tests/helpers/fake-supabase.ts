@@ -302,6 +302,10 @@ class FakeQuery {
 
     if (this.operation === 'delete') {
       const removed = rows.filter((row) => this.matches(row));
+      const restrictError = vehicleRestrictError(this.db, this.table, removed);
+      if (restrictError) {
+        return { data: null, error: restrictError, count: null };
+      }
       this.db[this.table] = rows.filter((row) => !this.matches(row));
       if (this.table === 'listings') cascadeListingDelete(this.db, removed);
       if (this.table === 'users') cascadeUserDelete(this.db, removed);
@@ -327,6 +331,39 @@ class FakeQuery {
       count: this.countOptions?.count === 'exact' ? matched.length : null,
     };
   }
+}
+
+function vehicleRestrictError(
+  db: FakeDatabase,
+  table: keyof FakeDatabase,
+  removed: Row[],
+): { message: string; code: string } | null {
+  let vehicleIds: Set<string>;
+  let remainingListings: Row[];
+  if (table === 'vehicles') {
+    vehicleIds = new Set(removed.map((row) => String(row.id)));
+    remainingListings = db.listings;
+  } else if (table === 'users') {
+    const userIds = new Set(removed.map((row) => String(row.id)));
+    vehicleIds = new Set(
+      db.vehicles
+        .filter((row) => userIds.has(String(row.created_by)))
+        .map((row) => String(row.id)),
+    );
+    remainingListings = db.listings.filter(
+      (row) => !userIds.has(String(row.created_by)),
+    );
+  } else {
+    return null;
+  }
+  if (!remainingListings.some((listing) => vehicleIds.has(String(listing.vehicle_id)))) {
+    return null;
+  }
+  return {
+    message:
+      'update or delete on table "vehicles" violates foreign key constraint "listings_vehicle_id_fkey"',
+    code: '23503',
+  };
 }
 
 function cascadeListingDelete(db: FakeDatabase, removed: Row[]): void {

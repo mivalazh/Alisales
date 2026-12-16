@@ -271,7 +271,7 @@ export async function sweepOrphanedAccountMedia(
     for (const folder of missing) {
       const files = await listMediaObjects(sb, bucket, folder);
       result.filesFound += files.length;
-      if (dryRun || files.length === 0) continue;
+      if (dryRun) continue;
       for (let index = 0; index < files.length; index += 100) {
         const chunk = files.slice(index, index + 100);
         const { error } = await sb.storage.from(bucket).remove(chunk);

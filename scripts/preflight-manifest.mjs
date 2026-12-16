@@ -45,6 +45,7 @@ export const MIGRATION_FILES = [
   '0032_monitor_events.sql',
   '0033_support_contact_verified.sql',
   '0034_account_media_cleanup.sql',
+  '0035_account_deletion_restrict.sql',
 ];
 
 /** Rows in `public` that the app reads or writes directly. */

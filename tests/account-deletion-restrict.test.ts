@@ -94,6 +94,26 @@ describe('account deletion with restrict foreign keys', () => {
     expect(socialTables.listings[0]?.vehicle_id).toBe('vehicle-1');
   });
 
+  it('keeps a vehicle shared by the account listing and another listing', async () => {
+    socialTables.vehicles.push({
+      id: 'vehicle-shared',
+      created_by: USER,
+      brand: 'Test',
+      model: 'Car',
+      year: 1400,
+    });
+    socialTables.listings.push(
+      { id: 'listing-own', created_by: USER, vehicle_id: 'vehicle-shared' },
+      { id: 'listing-other', created_by: OTHER, vehicle_id: 'vehicle-shared' },
+    );
+
+    await deleteAccount(USER);
+
+    expect(socialTables.users.some((row) => row.id === USER)).toBe(false);
+    expect(socialTables.listings.map((row) => row.id)).toEqual(['listing-other']);
+    expect(socialTables.vehicles[0]?.created_by).toBe(OTHER);
+  });
+
   it('deletes a vehicle that no remaining listing uses', async () => {
     socialTables.vehicles.push({
       id: 'vehicle-2',
