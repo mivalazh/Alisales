@@ -15,7 +15,11 @@ type Row = Record<string, unknown>;
 interface FakeDatabase {
   users: Row[];
   listings: Row[];
+  vehicles: Row[];
   listing_photos: Row[];
+  showrooms: Row[];
+  inspection_reports: Row[];
+  report_versions: Row[];
   conversations: Row[];
   messages: Row[];
   profile_customizations: Row[];
@@ -34,7 +38,11 @@ interface FakeDatabase {
 export const socialTables: FakeDatabase = {
   users: [],
   listings: [],
+  vehicles: [],
   listing_photos: [],
+  showrooms: [],
+  inspection_reports: [],
+  report_versions: [],
   conversations: [],
   messages: [],
   profile_customizations: [],
@@ -331,6 +339,7 @@ function cascadeUserDelete(db: FakeDatabase, removed: Row[]): void {
     (row) => !listingIds.has(String(row.listing_id)),
   );
   db.listings = db.listings.filter((row) => !userIds.has(String(row.created_by)));
+  db.vehicles = db.vehicles.filter((row) => !userIds.has(String(row.created_by)));
   const conversationIds = new Set(
     db.conversations
       .filter(
@@ -350,6 +359,15 @@ function cascadeUserDelete(db: FakeDatabase, removed: Row[]): void {
   db.story_submissions = db.story_submissions.filter(
     (row) => !userIds.has(String(row.author_id)),
   );
+  for (const report of db.inspection_reports) {
+    if (userIds.has(String(report.inspector_id))) report.inspector_id = null;
+  }
+  for (const version of db.report_versions) {
+    if (userIds.has(String(version.created_by))) version.created_by = null;
+  }
+  for (const showroom of db.showrooms) {
+    if (userIds.has(String(showroom.reviewed_by))) showroom.reviewed_by = null;
+  }
 }
 
 export function fakeAdmin(): {

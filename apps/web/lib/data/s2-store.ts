@@ -973,6 +973,37 @@ export async function deleteAccount(userId: string): Promise<void> {
     sb.from('support_requests').delete().eq('user_id', userId),
     'delete support tickets',
   );
+  // Vehicles cascade from users, but listings reference them with RESTRICT.
+  // Reassign a vehicle created by this account when another account's listing
+  // still uses it; otherwise deleting the account would fail on that listing.
+  const vehiclesResult = await sb.from('vehicles').select('id').eq('created_by', userId);
+  assertAccountDb('list vehicles', vehiclesResult.error);
+  const vehicleIds = ((vehiclesResult.data ?? []) as Array<{ id?: unknown }>)
+    .map((row) => (row?.id ? String(row.id) : ''))
+    .filter(Boolean);
+  if (vehicleIds.length > 0) {
+    const refsResult = await sb
+      .from('listings')
+      .select('vehicle_id, created_by')
+      .in('vehicle_id', vehicleIds);
+    assertAccountDb('list vehicle references', refsResult.error);
+    const nextOwner = new Map<string, string>();
+    for (const row of (refsResult.data ?? []) as Array<{
+      vehicle_id?: unknown;
+      created_by?: unknown;
+    }>) {
+      const vehicleId = row?.vehicle_id ? String(row.vehicle_id) : '';
+      const ownerId = row?.created_by ? String(row.created_by) : '';
+      if (!vehicleId || !ownerId || ownerId === userId) continue;
+      if (!nextOwner.has(vehicleId)) nextOwner.set(vehicleId, ownerId);
+    }
+    for (const [vehicleId, ownerId] of nextOwner) {
+      await checkedDelete(
+        sb.from('vehicles').update({ created_by: ownerId }).eq('id', vehicleId).eq('created_by', userId),
+        'reassign vehicle',
+      );
+    }
+  }
   // Deleting the account row cascades listings, photos, stories, profile,
   // conversations and messages in one statement.
   await checkedDelete(sb.from('users').delete().eq('id', userId), 'delete account row');
