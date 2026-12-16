@@ -105,7 +105,7 @@ export function ProfileMediaButton({
         className={
           kind === 'cover'
             ? 'media-badge absolute left-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-[#111144]/85 text-white shadow-lg backdrop-blur transition hover:bg-[#111144] disabled:opacity-60'
-            : 'media-badge absolute -bottom-1 -end-1 z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-card bg-[#F98513] text-[#111144] shadow-md transition hover:brightness-95 disabled:opacity-60'
+            : 'media-badge absolute -bottom-1 -start-1 z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-card bg-[#F98513] text-[#111144] shadow-md transition hover:brightness-95 disabled:opacity-60'
         }
       >
         <Icon name="camera" size={kind === 'cover' ? 17 : 13} />

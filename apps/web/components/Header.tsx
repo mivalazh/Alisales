@@ -15,6 +15,7 @@ import { LogoutButton } from './LogoutButton';
 import { NotificationBell } from './NotificationBell';
 import { ThemeToggle } from './ThemeToggle';
 import { useActivePath } from './useActivePath';
+import { requestAssistantOpen } from '@/lib/assistant-event';
 
 /**
  * App header + the standard drawer.
@@ -154,6 +155,12 @@ export function Header() {
   const isActive = useActivePath();
   const { lang, t, toggleLanguage } = useI18n();
   const [rentalSoon, setRentalSoon] = useState(false);
+  const hideAssistant =
+    /^\/chats\/[^/]+/.test(pathname ?? '') ||
+    pathname === '/support' ||
+    pathname === '/new' ||
+    pathname?.startsWith('/edit/') ||
+    /^\/listing\/[^/]+/.test(pathname ?? '');
 
   // The shell is static, so the account state cannot come from the layout's
   // server render any more: it is read from /api/auth/me after hydration, and
@@ -256,6 +263,17 @@ export function Header() {
             </button>
             <ThemeToggle />
             <NotificationBell authed={authed} />
+            {!hideAssistant && (
+              <button
+                type="button"
+                onClick={requestAssistantOpen}
+                aria-label={t('باز کردن دستیار هوشمند', 'Open AI assistant')}
+                title={t('دستیار هوشمند', 'AI assistant')}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-card text-ink transition hover:border-line-strong sm:hidden"
+              >
+                <Icon name="sparkle" size={19} />
+              </button>
+            )}
             {account.status === 'loading' ? (
               // Neutral while the answer is unknown — never a «ورود» that a
               // signed-in buyer has to watch disappear.

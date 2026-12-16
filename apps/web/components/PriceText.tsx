@@ -86,8 +86,8 @@ export function PriceText({
       {/* Fixed slot: an absent reference line keeps the same vertical rhythm,
           so cards in a row stay equal height with or without AED. */}
       <span
-        dir={lang === 'en' ? 'ltr' : 'rtl'}
-        className={`flex max-w-full items-center overflow-hidden whitespace-nowrap text-xs font-semibold ${
+        dir={effective === 'both' || lang === 'en' ? 'ltr' : 'rtl'}
+        className={`flex max-w-full items-center overflow-hidden whitespace-nowrap text-xs font-semibold tabular-nums ${
           size === 'lg' ? 'h-4' : 'h-3.5'
         }`}
         style={{ color: SECONDARY_INK }}

@@ -8,6 +8,7 @@ import { useI18n } from '@/lib/i18n';
 import { Icon } from './Icon';
 import { useDelayedBusy } from '@/lib/useDelayedBusy';
 import { useModalFocus } from '@/lib/useModalFocus';
+import { ASSISTANT_OPEN_EVENT, consumeAssistantOpenRequest } from '@/lib/assistant-event';
 
 interface MessageListing {
   slug: string;
@@ -84,6 +85,18 @@ export function AIAssistantWidget() {
     if (!open) return;
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' });
   }, [messages, open, busy]);
+
+  // On phones the floating orb is replaced by a header control so it never
+  // covers listing photos or card actions; both routes open this same sheet.
+  useEffect(() => {
+    const onOpenRequest = () => {
+      consumeAssistantOpenRequest();
+      setOpen(true);
+    };
+    if (consumeAssistantOpenRequest()) setOpen(true);
+    window.addEventListener(ASSISTANT_OPEN_EVENT, onOpenRequest);
+    return () => window.removeEventListener(ASSISTANT_OPEN_EVENT, onOpenRequest);
+  }, []);
 
   // A focused conversation owns the composer edge; the catalogue assistant
   // would otherwise float over the message input on a phone. `/support` is the
@@ -185,7 +198,7 @@ export function AIAssistantWidget() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={t('بستن دستیار')}
-                className="flex h-7 w-7 items-center justify-center rounded-full text-white/80 hover:bg-white/10"
+                className="media-badge flex h-8 w-8 items-center justify-center rounded-full text-white/80 hover:bg-white/10"
               >
                 <Icon name="close" size={15} />
               </button>
@@ -321,7 +334,7 @@ export function AIAssistantWidget() {
                 type="submit"
                 disabled={busy || !input.trim()}
                 aria-label={t('ارسال', 'Send')}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F98513] text-white shadow-xs transition-all hover:bg-[#e0740c] active:scale-95 disabled:opacity-50"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#F98513] text-[#111144] shadow-xs transition-all hover:bg-[#e0740c] active:scale-95 disabled:opacity-50"
               >
                 <Icon name="arrowUp" size={20} className="h-5 w-5" />
               </button>
@@ -337,7 +350,7 @@ export function AIAssistantWidget() {
           aria-expanded={false}
           data-assistant-trigger=""
           aria-label={t('باز کردن دستیار هوشمند')}
-          className="ai-fab fixed bottom-[calc(88px+env(safe-area-inset-bottom))] right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#F98513]/70 bg-[#111144] shadow-[0_8px_20px_-6px_rgba(17,17,68,0.55)] ring-2 ring-[#F98513]/70 transition-all duration-200 hover:-translate-y-1 sm:bottom-6 sm:right-6"
+          className="ai-fab fixed bottom-6 right-6 z-40 hidden h-12 w-12 items-center justify-center rounded-full border-2 border-[#F98513]/70 bg-[#111144] shadow-[0_8px_20px_-6px_rgba(17,17,68,0.55)] ring-2 ring-[#F98513]/70 transition-all duration-200 hover:-translate-y-1 sm:flex"
         >
           <span className="ai-orb" aria-hidden="true">
             <span className="ai-orb-eye" />

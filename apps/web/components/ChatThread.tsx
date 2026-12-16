@@ -337,22 +337,22 @@ export function ChatThread({
       className="mx-auto flex h-[calc(100dvh-var(--shell-top))] w-full max-w-2xl flex-col overflow-hidden overscroll-contain bg-page"
     >
       {/* Messenger header: back, peer identity, presence. Nothing else. */}
-      <header className="flex shrink-0 items-center gap-2 border-b border-line bg-card/95 px-3.5 py-2.5 backdrop-blur">
+      <header className="mx-3 mt-3 flex shrink-0 items-center gap-1.5 rounded-2xl border border-line bg-card px-2 py-2 shadow-sm">
         <Link
           href="/chats"
           aria-label={t('بازگشت به چت‌ها', 'Back to chats')}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-cta-soft hover:text-ink active:scale-95"
         >
-          <Icon name="chevronRight" size={18} />
+          <Icon name="chevronRight" size={20} />
         </Link>
         <span
           aria-hidden
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cta-soft text-sm font-extrabold text-ink"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cta-soft text-sm font-extrabold text-ink"
         >
           {peer.initials}
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-extrabold text-ink">{peer.name}</p>
+        <div className="min-w-0 flex-1 ps-0.5">
+          <p className="truncate text-sm font-extrabold leading-5 text-ink">{peer.name}</p>
           {/* Presence is only printed when we actually know it — an unknown
               peer shows no «آخرین بازدید نامشخص» line at all. */}
           {peerTyping || peer.lastActiveAt ? (
@@ -381,14 +381,14 @@ export function ChatThread({
         </div>
       </header>
 
-      {/* Pinned listing: one compact strip, the whole row opens the listing. */}
+      {/* Pinned listing: a full-width strip aligned with the chat header. */}
       {listing && (
         <Link
           href={`/listing/${listing.slug}`}
           aria-label={t('مشاهده آگهی', 'View listing')}
-          className="mx-3 mt-2 flex w-fit max-w-[calc(100%-1.5rem)] shrink-0 items-center gap-2.5 self-start rounded-xl border border-line bg-card py-1.5 pe-2.5 ps-1.5 transition hover:border-line-strong hover:bg-card/80 active:scale-[0.99]"
+          className="mx-3 mt-2 flex min-w-0 shrink-0 items-center gap-3 rounded-2xl border border-line bg-card p-2 shadow-sm transition hover:border-line-strong active:scale-[0.99]"
         >
-          <div className="relative h-11 w-14 shrink-0 overflow-hidden rounded-lg bg-sunken">
+          <div className="relative h-14 w-16 shrink-0 overflow-hidden rounded-xl bg-sunken">
             {listing.coverUrl && (
               <Image
                 src={listing.coverUrl}
@@ -402,13 +402,15 @@ export function ChatThread({
               />
             )}
           </div>
-          <div className="min-w-0">
-            <p className="max-w-[15rem] truncate text-xs font-extrabold text-ink">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-extrabold leading-5 text-ink">
               {listing.title}
             </p>
-            <PriceText irr={listing.priceIRR} sold={listing.sold} />
+            <div className="mt-1 min-w-0">
+              <PriceText irr={listing.priceIRR} sold={listing.sold} />
+            </div>
           </div>
-          <Icon name="chevronLeft" size={15} className="shrink-0 text-faint" />
+          <Icon name="chevronLeft" size={16} className="me-1 shrink-0 text-faint" />
         </Link>
       )}
 
@@ -547,7 +549,7 @@ export function ChatThread({
 
       {/* Composer dock: a slim hairline footer, not a boxed card. The log
           above it is the only scroller, so messages never run under the input. */}
-      <div className="shrink-0 border-t border-line/80 bg-card px-3.5 pb-[calc(18px+env(safe-area-inset-bottom))] pt-2">
+      <div className="shrink-0 border-t border-line/80 bg-card/95 px-3 pb-[calc(14px+env(safe-area-inset-bottom))] pt-2.5 backdrop-blur">
       {error && (
         <p className="error-text mb-1.5 px-1 text-[11px]" role="alert">
           {error}
@@ -567,14 +569,14 @@ export function ChatThread({
           e.preventDefault();
           void send(text);
         }}
-        className="flex items-end gap-2"
+        className="flex items-end gap-2.5"
       >
         <label htmlFor="message" className="sr-only">
           {t('متن پیام', 'Message text')}
         </label>
         <textarea
           id="message"
-          className="max-h-32 min-h-11 flex-1 resize-none rounded-2xl border border-line bg-page px-3.5 py-2.5 text-[16px] leading-6 text-ink outline-none placeholder:text-faint focus:border-line-strong focus:ring-2 focus:ring-[#F98513]/20"
+          className="max-h-32 min-h-11 flex-1 resize-none rounded-2xl border border-line bg-page px-3.5 py-2.5 text-[16px] leading-6 text-ink shadow-inner outline-none placeholder:text-faint focus:border-line-strong focus:ring-2 focus:ring-[#F98513]/25"
           rows={1}
           enterKeyHint="send"
           autoComplete="off"
@@ -588,7 +590,7 @@ export function ChatThread({
           type="submit"
           disabled={busy || text.trim().length === 0}
           aria-label={t('ارسال پیام', 'Send message')}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#111144] text-white shadow-sm transition hover:bg-[#1b1b5c] active:scale-95 disabled:bg-page disabled:text-faint disabled:shadow-none dark:bg-[#F98513] dark:text-[#111144] dark:hover:bg-[#e57a10] dark:disabled:bg-white/10 dark:disabled:text-muted"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-transparent bg-[#111144] text-white shadow-sm transition hover:bg-[#1b1b5c] active:scale-95 disabled:border-line disabled:bg-page disabled:text-faint disabled:shadow-none dark:bg-[#F98513] dark:text-[#111144] dark:hover:bg-[#e57a10] dark:disabled:border-white/10 dark:disabled:bg-white/10 dark:disabled:text-muted"
         >
           <Icon name="send" size={18} />
         </button>

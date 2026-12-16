@@ -80,7 +80,7 @@ export function SortControl({
                     onChange(key);
                     setOpen(false);
                   }}
-                  className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-extrabold transition ${
+                  className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-extrabold transition ${
                     active ? 'bg-cta-soft text-ink' : 'text-muted hover:bg-sunken hover:text-ink'
                   }`}
                 >
@@ -131,7 +131,7 @@ export function ViewModeToggle({
           aria-pressed={value === mode}
           aria-label={label}
           title={label}
-          className={`flex h-11 w-11 items-center justify-center rounded-full transition sm:h-10 sm:w-10 ${
+          className={`flex h-11 w-11 items-center justify-center rounded-full transition ${
             value === mode ? 'bg-cta-soft text-ink' : 'text-faint hover:text-ink'
           }`}
         >

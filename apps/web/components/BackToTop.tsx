@@ -49,7 +49,7 @@ export function BackToTop() {
       title={t('بازگشت به بالا', 'Back to top')}
       aria-hidden={!visible}
       tabIndex={visible ? 0 : -1}
-      className={`fixed bottom-24 left-4 z-40 inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200/80 bg-white/95 text-[#F98513] shadow-lg backdrop-blur-md transition-all duration-300 ease-out hover:scale-105 dark:border-white/15 dark:bg-[#161A38]/95 sm:bottom-8 sm:left-6 ${
+      className={`fixed bottom-8 left-6 z-40 hidden h-11 w-11 items-center justify-center rounded-full border border-slate-200/80 bg-white/95 text-[#F98513] shadow-lg backdrop-blur-md transition-all duration-300 ease-out hover:scale-105 dark:border-white/15 dark:bg-[#161A38]/95 sm:inline-flex ${
         visible
           ? 'translate-y-0 opacity-100'
           : 'pointer-events-none translate-y-3 opacity-0'

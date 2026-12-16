@@ -57,9 +57,9 @@ export function ProfileStories({ initial }: { initial: ProfileStory[] }) {
     <section
       id="my-stories"
       aria-label={t('استوری‌های من', 'My stories')}
-      className="scroll-mt-24 rounded-card border border-line bg-card p-4"
+      className="scroll-mt-24 rounded-card border border-line bg-card p-4 sm:p-5"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center gap-2">
         <h2 className="text-sm font-extrabold text-ink">{t('استوری‌های من', 'My stories')}</h2>
         <span className="rounded-[var(--radius-pill)] bg-cta-soft px-2.5 py-1 text-[11px] font-extrabold leading-none text-ink">
           {stories.length}
@@ -67,18 +67,18 @@ export function ProfileStories({ initial }: { initial: ProfileStory[] }) {
       </div>
 
       {stories.length === 0 ? (
-        <p className="mt-2.5 text-xs leading-6 text-muted">
+        <p className="mt-3 rounded-xl border border-dashed border-line bg-page/60 px-3 py-2.5 text-xs leading-5 text-muted">
           {t(
             'هنوز استوری‌ای منتشر نکرده‌اید؛ از نوار استوری‌ها «افزودن استوری» را بزنید.',
             'You have not published a story yet — use “Add Story” in the story rail.',
           )}
         </p>
       ) : (
-        <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+        <ul className="mt-3 grid grid-cols-3 gap-2.5 sm:flex sm:flex-wrap">
           {stories.map((story) => {
             const status = STATUS_LABEL[story.status];
             return (
-              <li key={story.id} className="min-w-0">
+              <li key={story.id} className="min-w-0 sm:w-32">
                 <div className="relative aspect-[9/16] overflow-hidden rounded-xl border border-line bg-sunken">
                   {story.mediaKind === 'video' ? (
                     <video
@@ -101,8 +101,8 @@ export function ProfileStories({ initial }: { initial: ProfileStory[] }) {
                     {story.title}
                   </span>
 
-                  {status && (
-                    <span className="absolute inset-x-1 top-1 truncate rounded-lg bg-black/60 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
+                  {status && story.status !== 'approved' && (
+                    <span className="absolute start-1 end-10 top-1 truncate rounded-lg bg-black/60 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
                       {t(status.fa, status.en)}
                     </span>
                   )}

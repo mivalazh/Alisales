@@ -148,7 +148,7 @@ export default async function ProfilePage() {
   return (
     <div className="mx-auto mt-3 max-w-4xl space-y-4 sm:mt-4">
       <section className="overflow-hidden rounded-3xl border border-line bg-card shadow-sm">
-        <div className="relative h-32 w-full overflow-hidden bg-sunken sm:h-40">
+        <div className="relative h-28 w-full overflow-hidden bg-sunken sm:h-36">
           {custom?.coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -174,9 +174,9 @@ export default async function ProfilePage() {
           <ProfileMediaButton kind="cover" label={t('تغییر کاور پروفایل')} />
         </div>
         <div className="px-4 pb-4 sm:px-6">
-          <div className="flex items-start gap-3.5 sm:gap-5">
-            <div className="relative -mt-10 shrink-0 sm:-mt-12">
-              <div className="inline-flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-4 border-card bg-cta-soft text-2xl font-extrabold leading-none text-ink shadow-lg select-none sm:h-24 sm:w-24 sm:text-3xl">
+          <div className="flex items-start gap-3 sm:gap-4">
+            <div className="relative -mt-9 shrink-0 sm:-mt-11">
+              <div className="inline-flex h-[4.5rem] w-[4.5rem] items-center justify-center overflow-hidden rounded-full border-4 border-card bg-cta-soft text-2xl font-extrabold leading-none text-ink shadow-lg select-none sm:h-20 sm:w-20 sm:text-3xl">
                 {custom?.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={custom.avatarUrl} alt="" width={512} height={512} className="h-full w-full object-cover" />
@@ -189,22 +189,24 @@ export default async function ProfilePage() {
               <ProfileMediaButton kind="avatar" label={t('تغییر عکس پروفایل')} />
             </div>
             <div className="min-w-0 flex-1 pt-2 sm:pt-2.5">
-              <h1 className="truncate text-lg font-extrabold sm:text-xl">{session.displayName}</h1>
-              <p className="mt-1 text-xs leading-5 text-muted sm:text-sm">
-                <span dir="ltr">{maskPhone(session.phone)}</span>
+              <h1 className="truncate text-lg font-extrabold leading-7 sm:text-xl">
+                {session.displayName}
+              </h1>
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 text-muted sm:text-sm">
+                <span dir="ltr" className="shrink-0 tabular-nums">
+                  {maskPhone(session.phone)}
+                </span>
                 {isBusiness && (
-                  <>
-                    <span className="mx-1.5 text-faint">·</span>
+                  <span className="inline-flex items-center rounded-full bg-cta-soft px-2 py-0.5 text-[11px] font-bold leading-4 text-ink">
                     {t('حساب کسب‌وکار')}
-                    {custom?.businessType && (
-                      <>
-                        <span className="mx-1.5 text-faint">·</span>
-                        {t(BUSINESS_TYPE_LABELS[custom.businessType])}
-                      </>
-                    )}
-                  </>
+                  </span>
                 )}
-              </p>
+                {isBusiness && custom?.businessType ? (
+                  <span className="text-[11px] font-semibold leading-4">
+                    {t(BUSINESS_TYPE_LABELS[custom.businessType])}
+                  </span>
+                ) : null}
+              </div>
             </div>
           </div>
 
@@ -216,7 +218,7 @@ export default async function ProfilePage() {
         </div>
 
         {isBusiness && (
-          <dl className="grid grid-cols-3 gap-2 border-t border-line p-3 sm:p-4">
+          <dl className="grid grid-cols-3 gap-2 border-t border-line bg-page/30 p-3 sm:p-4">
             {[
               {
                 label: t('آگهی‌های فعال'),
