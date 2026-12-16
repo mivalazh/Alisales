@@ -219,6 +219,40 @@ the callback through Zarinpal and does all database work with the service role.
 4. Smoke-test with one sandbox payment and confirm the subscription activates
    and a `subscription_payments` row is written.
 
+## 3b. Account media cleanup (0034)
+
+Migration `0034_account_media_cleanup.sql` creates the pending cleanup table and
+RPCs used by `/api/account/media-cleanup`. Apply it with the other migrations
+before using the endpoint.
+
+1. Apply migration `0034` (and `0035` if present) with `supabase db push`.
+2. Set `MONITORING_TOKEN` in the app host secret store. The endpoint rejects
+   requests without a matching Bearer token.
+3. Run a dry sweep first and check the counts:
+
+   ```bash
+   curl -sS -X POST \
+     -H "Authorization: Bearer $MONITORING_TOKEN" \
+     -H 'Content-Type: application/json' \
+     -d '{"action":"sweep","dryRun":true}' \
+     "https://<host>/api/account/media-cleanup"
+   ```
+
+   The response contains counts only. Confirm the numbers look right.
+4. Run the real sweep:
+
+   ```bash
+   curl -sS -X POST \
+     -H "Authorization: Bearer $MONITORING_TOKEN" \
+     -H 'Content-Type: application/json' \
+     -d '{"action":"sweep"}' \
+     "https://<host>/api/account/media-cleanup"
+   ```
+5. Retry pending cleanups on a schedule. The GitHub Actions workflow
+   `.github/workflows/account-media-cleanup.yml` posts `{"action":"retry"}` every
+   15 minutes using the `MONITORING_TOKEN` repository secret. Set that secret
+   before enabling it.
+
 ## 4. Key rotation
 
 Rotate on a schedule, after any suspected exposure, or when someone with access
