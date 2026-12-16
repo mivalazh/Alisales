@@ -973,9 +973,14 @@ export async function deleteAccount(userId: string): Promise<void> {
     sb.from('support_requests').delete().eq('user_id', userId),
     'delete support tickets',
   );
+  // Remove the account's listings first so vehicles they reference can be
+  // handled without the listings.vehicle_id RESTRICT link in the way.
+  if (listingIds.length > 0) {
+    await checkedDelete(sb.from('listings').delete().in('id', listingIds), 'delete own listings');
+  }
   // Vehicles cascade from users, but listings reference them with RESTRICT.
-  // Reassign a vehicle created by this account when another account's listing
-  // still uses it; otherwise deleting the account would fail on that listing.
+  // Preserve a vehicle still used by another account's listing by moving it to
+  // that listing's owner. Delete vehicles that no remaining listing uses.
   const vehiclesResult = await sb.from('vehicles').select('id').eq('created_by', userId);
   assertAccountDb('list vehicles', vehiclesResult.error);
   const vehicleIds = ((vehiclesResult.data ?? []) as Array<{ id?: unknown }>)
@@ -1003,9 +1008,16 @@ export async function deleteAccount(userId: string): Promise<void> {
         'reassign vehicle',
       );
     }
+    const unreferencedVehicleIds = vehicleIds.filter((id) => !nextOwner.has(id));
+    if (unreferencedVehicleIds.length > 0) {
+      await checkedDelete(
+        sb.from('vehicles').delete().in('id', unreferencedVehicleIds),
+        'delete unreferenced vehicles',
+      );
+    }
   }
-  // Deleting the account row cascades listings, photos, stories, profile,
-  // conversations and messages in one statement.
+  // Deleting the account row cascades stories, profile, conversations and
+  // messages in one statement.
   await checkedDelete(sb.from('users').delete().eq('id', userId), 'delete account row');
 }
 

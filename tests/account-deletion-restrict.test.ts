@@ -94,6 +94,27 @@ describe('account deletion with restrict foreign keys', () => {
     expect(socialTables.listings[0]?.vehicle_id).toBe('vehicle-1');
   });
 
+  it('deletes a vehicle that no remaining listing uses', async () => {
+    socialTables.vehicles.push({
+      id: 'vehicle-2',
+      created_by: USER,
+      brand: 'Test',
+      model: 'Car',
+      year: 1400,
+    });
+    socialTables.listings.push({
+      id: 'listing-2',
+      created_by: USER,
+      vehicle_id: 'vehicle-2',
+    });
+
+    await deleteAccount(USER);
+
+    expect(socialTables.users.some((row) => row.id === USER)).toBe(false);
+    expect(socialTables.listings.some((row) => row.id === 'listing-2')).toBe(false);
+    expect(socialTables.vehicles.some((row) => row.id === 'vehicle-2')).toBe(false);
+  });
+
   it('clears showroom license review references', async () => {
     socialTables.showrooms.push({
       id: 'showroom-1',

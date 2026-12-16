@@ -303,6 +303,7 @@ class FakeQuery {
     if (this.operation === 'delete') {
       const removed = rows.filter((row) => this.matches(row));
       this.db[this.table] = rows.filter((row) => !this.matches(row));
+      if (this.table === 'listings') cascadeListingDelete(this.db, removed);
       if (this.table === 'users') cascadeUserDelete(this.db, removed);
       return { data: null, error: null, count: null };
     }
@@ -326,6 +327,24 @@ class FakeQuery {
       count: this.countOptions?.count === 'exact' ? matched.length : null,
     };
   }
+}
+
+function cascadeListingDelete(db: FakeDatabase, removed: Row[]): void {
+  const listingIds = new Set(removed.map((row) => String(row.id)));
+  db.listing_photos = db.listing_photos.filter(
+    (row) => !listingIds.has(String(row.listing_id)),
+  );
+  const conversationIds = new Set(
+    db.conversations
+      .filter((row) => listingIds.has(String(row.listing_id)))
+      .map((row) => String(row.id)),
+  );
+  db.messages = db.messages.filter(
+    (row) => !conversationIds.has(String(row.conversation_id)),
+  );
+  db.conversations = db.conversations.filter(
+    (row) => !listingIds.has(String(row.listing_id)),
+  );
 }
 
 function cascadeUserDelete(db: FakeDatabase, removed: Row[]): void {
