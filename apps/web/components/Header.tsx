@@ -343,7 +343,7 @@ export function Header() {
                 type="button"
                 onClick={() => setMenuOpen(false)}
                 aria-label={t('بستن منو', 'Close menu')}
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sunken p-0 leading-none text-ink transition hover:bg-line dark:bg-white/10 dark:hover:bg-white/15"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sunken p-0 leading-none text-ink transition hover:bg-line dark:bg-white/10 dark:hover:bg-white/15"
               >
                 <Icon name="close" size={20} />
               </button>
@@ -478,7 +478,7 @@ export function Header() {
                     onClick={toggleLanguage}
                     aria-label={lang === 'fa' ? 'Switch to English' : 'تغییر به زبان فارسی'}
                     title={lang === 'fa' ? 'English' : 'فارسی'}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-page text-[11px] font-extrabold tracking-wide text-ink transition hover:border-cta hover:text-cta"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-page text-[11px] font-extrabold tracking-wide text-ink transition hover:border-cta hover:text-cta"
                   >
                     {lang === 'fa' ? 'EN' : 'FA'}
                   </button>

@@ -66,7 +66,7 @@ export function RadioCardGroup({
             className={`flex min-h-[56px] items-center gap-2.5 rounded-xl border px-3 py-2 text-start text-sm font-medium transition ${
               selected
                 ? 'border-[#111144] bg-[#111144]/[0.06] text-ink dark:border-[#F98513] dark:bg-white/10'
-                : 'border-line bg-card text-muted hover:border-line-strong hover:text-ink'
+                : 'border-line bg-card text-muted hover:border-line-strong hover:bg-page hover:text-ink'
             } ${invalid && !selected ? 'border-red-400' : ''}`}
           >
             <span

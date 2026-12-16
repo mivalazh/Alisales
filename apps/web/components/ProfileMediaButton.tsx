@@ -104,11 +104,11 @@ export function ProfileMediaButton({
         title={label}
         className={
           kind === 'cover'
-            ? 'media-badge absolute left-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-[#111144]/80 text-white shadow-lg backdrop-blur transition hover:bg-[#111144] disabled:opacity-60'
-            : 'media-badge absolute -bottom-0.5 -end-0.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-[#F98513] text-white shadow-md ring-2 ring-card transition hover:bg-[#e0770f] disabled:opacity-60'
+            ? 'media-badge absolute left-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-[#111144]/85 text-white shadow-lg backdrop-blur transition hover:bg-[#111144] disabled:opacity-60'
+            : 'media-badge absolute -bottom-1 -end-1 z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-card bg-[#F98513] text-[#111144] shadow-md transition hover:brightness-95 disabled:opacity-60'
         }
       >
-        <Icon name="camera" size={kind === 'cover' ? 17 : 12} />
+        <Icon name="camera" size={kind === 'cover' ? 17 : 13} />
       </button>
       <input
         ref={input}

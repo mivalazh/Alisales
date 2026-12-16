@@ -142,7 +142,7 @@ export default async function SellerPage({
                     {CITY_LABELS[profile.city] ?? profile.city}
                   </span>
                 </p>
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex shrink-0 items-start gap-1.5">
                   {!isOwner && (
                     <FollowSellerButton
                       sellerId={profile.id}

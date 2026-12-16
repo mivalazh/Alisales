@@ -69,7 +69,7 @@ export function CategorySelector({
             className={`flex min-h-[60px] items-center gap-2 rounded-xl border px-2.5 py-2 text-start transition lg:min-h-[52px] lg:gap-2.5 lg:px-3 ${
               selected
                 ? 'border-[#111144] bg-[#111144]/[0.06] text-ink dark:border-[#F98513] dark:bg-white/10'
-                : 'border-line bg-card text-muted hover:border-line-strong hover:text-ink'
+                : 'border-line bg-card text-muted hover:border-line-strong hover:bg-page hover:text-ink'
             }`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}

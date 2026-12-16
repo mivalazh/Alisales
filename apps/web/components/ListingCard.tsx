@@ -25,7 +25,7 @@ function Badge({ badgeKey }: { badgeKey: BadgeKey }) {
   const b = badgeFor(badgeKey);
   return (
     <span
-      className="shrink-0 whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-bold sm:text-[11px]"
+      className="shrink-0 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-bold"
       style={{ background: b.background, color: b.foreground, borderColor: b.border }}
     >
       {t(b.label)}
@@ -209,7 +209,7 @@ export function ListingCard({
             even in the phone 2-column grid — never a second line of pills. */}
         <div className="flex min-h-[24px] flex-nowrap items-center gap-1 overflow-hidden">
           {part && (
-            <span className="shrink-0 whitespace-nowrap rounded-full border border-line bg-page px-2 py-0.5 text-[10px] font-bold text-muted sm:text-[11px]">
+            <span className="shrink-0 whitespace-nowrap rounded-full border border-line bg-page px-2 py-0.5 text-[11px] font-bold text-muted">
               {t(PART_CONDITION_LABELS[part.condition])}
             </span>
           )}

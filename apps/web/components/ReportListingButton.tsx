@@ -67,7 +67,7 @@ export function ReportListingButton({ listingId }: { listingId: string }) {
           setError(null);
         }}
         aria-expanded={open}
-        className="min-h-9 rounded-md px-2 py-1 text-xs font-bold text-faint underline-offset-4 transition hover:text-ink hover:underline"
+        className="min-h-11 rounded-md px-2 text-xs font-bold text-faint underline-offset-4 transition hover:text-ink hover:underline"
       >
         {t('گزارش آگهی', 'Report listing')}
       </button>
@@ -103,7 +103,7 @@ export function ReportListingButton({ listingId }: { listingId: string }) {
             type="button"
             onClick={() => void submit()}
             disabled={busy}
-            className="btn-ghost w-full text-xs disabled:opacity-60"
+            className="btn-ghost w-full text-sm disabled:opacity-60"
           >
             {busy ? t('در حال ارسال…', 'Sending...') : t('ارسال گزارش', 'Submit report')}
           </button>

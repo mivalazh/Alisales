@@ -79,8 +79,8 @@ export function DeleteListingButton({
         className={
           className ??
           (compact
-            ? 'inline-flex items-center gap-1 rounded-field border border-line px-2 py-1 text-[11px] font-bold text-red-600 transition hover:border-red-300'
-            : 'btn-ghost text-sm text-red-600')
+            ? 'inline-flex min-h-11 items-center gap-1 rounded-field border border-line px-3 py-1 text-[11px] font-bold text-red-600 transition hover:border-red-300 dark:text-red-400'
+            : 'btn-ghost text-sm text-red-600 dark:text-red-400')
         }
       >
         <Icon name="trash" size={compact ? 13 : className ? 15 : 16} />
@@ -92,15 +92,15 @@ export function DeleteListingButton({
           role="dialog"
           aria-modal="true"
           aria-labelledby={`delete-${id}`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#111144]/55 p-4 backdrop-blur-[2px]"
           onClick={() => (busy ? undefined : setOpen(false))}
         >
           <div
-            className="w-full max-w-sm rounded-card border border-line bg-card p-5 shadow-xl"
+            className="max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-card border border-line bg-card p-5 shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-red-50 text-red-600">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/50 dark:text-red-400">
                 <Icon name="trash" size={18} />
               </span>
               <h2 id={`delete-${id}`} className="text-sm font-extrabold">
@@ -110,20 +110,20 @@ export function DeleteListingButton({
                 )}
               </h2>
             </div>
-            <p className="mt-3 text-xs leading-6 text-muted">
+            <p className="mt-3 text-sm leading-6 text-muted">
               {t(
                 'این آگهی و عکس‌هایش برای همیشه پاک می‌شود؛ امکان بازگردانی وجود ندارد.',
                 'This listing and its photos will be removed for good; this cannot be undone.',
               )}
             </p>
-            {error && <p className="mt-2 text-xs font-bold text-red-600">{error}</p>}
+            {error && <p className="mt-2 text-xs font-bold text-red-600 dark:text-red-400">{error}</p>}
             <div className="mt-4 flex gap-2">
               <button
                 ref={cancelRef}
                 type="button"
                 onClick={() => setOpen(false)}
                 disabled={busy}
-                className="btn-ghost h-10 flex-1 text-sm disabled:opacity-60"
+                className="btn-ghost min-h-11 flex-1 text-sm disabled:opacity-60"
               >
                 {t('انصراف', 'Cancel')}
               </button>
@@ -131,7 +131,7 @@ export function DeleteListingButton({
                 type="button"
                 onClick={() => void remove()}
                 disabled={busy}
-                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] bg-red-600 px-4 text-sm font-extrabold text-white transition hover:bg-red-700 disabled:opacity-60"
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] bg-red-600 px-4 text-sm font-extrabold text-white transition hover:bg-red-700 disabled:opacity-60"
               >
                 <Icon name="trash" size={15} />
                 {busy ? t('در حال حذف…', 'Deleting...') : t('حذف دائمی', 'Delete permanently')}

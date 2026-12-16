@@ -128,7 +128,7 @@ export function CustomSelect({
           className="absolute z-40 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-line bg-card p-1 shadow-xl"
         >
           {options.length === 0 && (
-            <li className="px-3 py-2 text-xs font-bold text-faint">
+            <li className="flex min-h-11 items-center px-3 text-xs font-bold text-faint">
               {t('گزینه‌ای نیست', 'No options')}
             </li>
           )}
@@ -140,7 +140,7 @@ export function CustomSelect({
                   type="button"
                   onClick={() => choose(option.value)}
                   onMouseEnter={() => setActive(index)}
-                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition ${
+                  className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition ${
                     isSelected
                       ? 'bg-cta-soft font-extrabold text-ink'
                       : index === active

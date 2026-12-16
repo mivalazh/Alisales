@@ -45,36 +45,31 @@ export function SellerActions({
   }
 
   return (
-    <>
-      {/* `contents` lets the button join the profile's action grid directly, so
-          it lines up with the follow control. */}
-      <div className="contents">
-        {isOwner ? (
-          <a href="/profile" className="btn-ghost min-h-11 whitespace-nowrap px-3 text-sm">
-            <Icon name="pencil" size={16} />
-            {t('ویرایش پروفایل', 'Edit profile')}
-          </a>
-        ) : (
-          <button
-            type="button"
-            onClick={() => void share()}
-            disabled={busy}
-            className="btn-ghost min-h-11 whitespace-nowrap px-3 text-sm disabled:opacity-50"
-          >
-            <Icon name="share" size={16} />
-            {t('اشتراک‌گذاری', 'Share')}
-          </button>
-        )}
-      </div>
-
+    <div className="flex flex-col items-start gap-1">
+      {isOwner ? (
+        <a href="/profile" className="btn-ghost min-h-11 whitespace-nowrap px-3 text-sm">
+          <Icon name="pencil" size={16} />
+          {t('ویرایش پروفایل', 'Edit profile')}
+        </a>
+      ) : (
+        <button
+          type="button"
+          onClick={() => void share()}
+          disabled={busy}
+          className="btn-ghost min-h-11 whitespace-nowrap px-3 text-sm disabled:opacity-50"
+        >
+          <Icon name="share" size={16} />
+          {t('اشتراک‌گذاری', 'Share')}
+        </button>
+      )}
       {note && (
-        <p className="mt-1 text-xs font-bold text-muted" role="status">
+        <p className="text-[11px] font-bold text-muted" role="status">
           {note}
         </p>
       )}
       <span className="sr-only">
         {t('شناسه فروشنده', 'Seller ID')} {sellerId}
       </span>
-    </>
+    </div>
   );
 }

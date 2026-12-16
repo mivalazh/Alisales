@@ -204,7 +204,7 @@ function MonthChips({
       <div className="flex items-center justify-between gap-2">
         <p className="text-[11px] font-bold text-muted">{label}</p>
         <span
-          className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold tabular-nums ${
+          className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold tabular-nums ${
             value
               ? 'bg-[#111144] text-white dark:bg-[#F98513] dark:text-[#111144]'
               : 'bg-[#111144]/[0.07] text-[#111144]/70 dark:bg-white/10 dark:text-white/70'
@@ -220,7 +220,7 @@ function MonthChips({
             type="button"
             aria-pressed={value === month}
             onClick={() => onChange(month)}
-            className={`h-10 rounded-xl text-sm font-semibold transition-all ${
+            className={`h-11 rounded-xl text-sm font-semibold transition-all ${
               value === month
                 ? 'bg-[#111144] text-white shadow-sm ring-2 ring-[#111144]/20 dark:bg-[#F98513] dark:text-[#111144]'
                 : 'border border-[#111144]/10 bg-[#F4F1EC] text-[#111144]/80 hover:border-[#111144]/30 dark:border-white/10 dark:bg-white/10 dark:text-white/80'
@@ -338,7 +338,7 @@ function BrandPicker({
                   setOpen(false);
                   setQuery('');
                 }}
-                className={`flex w-full items-center justify-between gap-2 rounded-field px-2 py-1.5 text-sm font-semibold transition hover:bg-cta-soft ${
+                className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-field px-3 py-2 text-sm font-semibold transition hover:bg-cta-soft ${
                   brand.slug === value ? 'bg-cta-soft text-ink' : 'text-muted'
                 }`}
               >
@@ -359,7 +359,7 @@ function BrandPicker({
                   setOpen(false);
                   setQuery('');
                 }}
-                className="w-full rounded-field px-2 py-2 text-start text-sm font-bold text-cta hover:bg-cta-soft"
+                className="flex min-h-11 w-full items-center rounded-field px-3 py-2 text-start text-sm font-bold text-cta hover:bg-cta-soft"
               >
                 {t(
                   `«${query.trim()}» را به‌عنوان برند دلخواه ثبت کن`,
@@ -377,7 +377,7 @@ function BrandPicker({
                   setOpen(false);
                   setQuery('');
                 }}
-                className="w-full rounded-field px-2 py-2 text-start text-xs font-bold text-cta hover:bg-cta-soft"
+                className="flex min-h-11 w-full items-center rounded-field px-3 py-2 text-start text-xs font-bold text-cta hover:bg-cta-soft"
               >
                 {t(
                   `«${query.trim()}» در فهرست نیست — به‌عنوان برند دلخواه ثبت کن`,
@@ -450,7 +450,7 @@ function ModelPicker({
                   onChange(model);
                   setOpen(false);
                 }}
-                className="w-full rounded-field px-2 py-1.5 text-start text-sm font-semibold text-muted transition hover:bg-cta-soft hover:text-ink"
+                className="flex min-h-11 w-full items-center rounded-field px-3 py-2 text-start text-sm font-semibold text-muted transition hover:bg-cta-soft hover:text-ink"
               >
                 <bdi>{model}</bdi>
               </button>
@@ -481,7 +481,7 @@ function InspectionSheetField({
     <div className="col-span-full">
       <div className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-[#111144]/20 bg-white/70 px-4 py-3 dark:border-white/15 dark:bg-white/[0.06]">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#111144]/[0.06] text-[#111144] dark:bg-white/10 dark:text-[#F4F1EC]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#111144]/[0.06] text-[#111144] dark:bg-white/10 dark:text-[#F4F1EC]">
             <Icon name="cameraPlus" size={17} />
           </span>
           <span className="min-w-0 text-xs font-semibold leading-5 text-ink">
@@ -492,7 +492,7 @@ function InspectionSheetField({
           type="button"
           onClick={() => input.current?.click()}
           disabled={busy}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[#111144]/15 bg-white px-3 text-xs font-bold text-[#111144] shadow-sm transition hover:border-[#111144]/30 disabled:opacity-60 dark:border-white/15 dark:bg-white/10 dark:text-white"
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[#111144]/15 bg-white px-3 text-xs font-bold text-[#111144] shadow-sm transition hover:border-[#111144]/30 disabled:opacity-60 dark:border-white/15 dark:bg-white/10 dark:text-white"
         >
           {busy
             ? t('در حال بارگذاری…', 'Uploading…')
@@ -1834,7 +1834,7 @@ export function ListingForm() {
                     type="button"
                     onClick={() => set('priceIRR', '')}
                     aria-label={t('پاک کردن قیمت', 'Clear price')}
-                    className="absolute end-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-muted transition hover:bg-page hover:text-ink"
+                    className="absolute end-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-muted transition hover:bg-page hover:text-ink"
                   >
                     <Icon name="close" size={15} />
                   </button>

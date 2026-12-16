@@ -39,7 +39,7 @@ export function DeleteAccountButton() {
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className="rounded-[var(--radius-pill)] border border-red-300 bg-red-50/70 px-3 py-1 text-xs font-bold text-red-600 transition hover:border-red-400 hover:bg-red-50 dark:border-red-500/60 dark:bg-red-950/40 dark:text-red-400"
+        className="min-h-11 rounded-[var(--radius-pill)] border border-red-300 bg-red-50/70 px-4 text-xs font-bold text-red-600 transition hover:border-red-400 hover:bg-red-50 dark:border-red-500/60 dark:bg-red-950/40 dark:text-red-400"
       >
         {t('حذف حساب', 'Delete account')}
       </button>
@@ -47,15 +47,15 @@ export function DeleteAccountButton() {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <p className="text-xs font-bold text-red-600">
+    <div className="flex flex-wrap items-center gap-2 rounded-field border border-red-200/80 bg-red-50/50 p-3 dark:border-red-500/30 dark:bg-red-950/20">
+      <p className="w-full text-xs font-bold leading-5 text-red-700 dark:text-red-300">
         {t('این کار برگشت‌پذیر نیست. مطمئنید؟', 'This cannot be undone. Are you sure?')}
       </p>
       <button
         type="button"
         onClick={() => void remove()}
         disabled={busy}
-        className="rounded-[var(--radius-pill)] bg-red-600 px-3 py-1 text-xs font-bold text-white disabled:opacity-60"
+        className="min-h-11 rounded-[var(--radius-pill)] bg-red-600 px-4 text-xs font-bold text-white transition hover:bg-red-700 disabled:opacity-60"
       >
         {busy ? t('در حال حذف…', 'Deleting…') : t('بله، حذف کن', 'Yes, delete')}
       </button>
@@ -63,11 +63,11 @@ export function DeleteAccountButton() {
         type="button"
         onClick={() => setConfirming(false)}
         disabled={busy}
-        className="rounded-[var(--radius-pill)] border border-line px-3 py-1 text-xs font-bold text-ink"
+        className="min-h-11 rounded-[var(--radius-pill)] border border-line bg-card px-4 text-xs font-bold text-ink transition hover:border-line-strong"
       >
         {t('انصراف', 'Cancel')}
       </button>
-      {error && <p className="w-full text-xs font-bold text-red-600">{error}</p>}
+      {error && <p className="w-full text-xs font-bold text-red-600 dark:text-red-400">{error}</p>}
     </div>
   );
 }

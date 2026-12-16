@@ -97,23 +97,23 @@ export function ProfileStories({ initial }: { initial: ProfileStory[] }) {
                     />
                   )}
 
-                  <span className="absolute inset-x-1 bottom-1 truncate rounded-lg bg-black/55 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                  <span className="absolute inset-x-1 bottom-1 truncate rounded-lg bg-black/60 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
                     {story.title}
                   </span>
 
                   {status && (
-                    <span className="absolute inset-x-1 top-1 truncate rounded-lg bg-black/55 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                    <span className="absolute inset-x-1 top-1 truncate rounded-lg bg-black/60 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
                       {t(status.fa, status.en)}
                     </span>
                   )}
 
                   {confirmId === story.id ? (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/65 p-1.5">
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/70 p-2 backdrop-blur-sm">
                       <button
                         type="button"
                         onClick={() => void remove(story.id)}
                         disabled={busyId === story.id}
-                        className="w-full rounded-full bg-red-600 px-2 py-1 text-[10px] font-extrabold text-white disabled:opacity-60"
+                        className="min-h-11 w-full rounded-full bg-red-600 px-2 text-[11px] font-extrabold text-white disabled:opacity-60"
                       >
                         {busyId === story.id
                           ? t('حذف…', 'Deleting…')
@@ -122,7 +122,7 @@ export function ProfileStories({ initial }: { initial: ProfileStory[] }) {
                       <button
                         type="button"
                         onClick={() => setConfirmId(null)}
-                        className="w-full rounded-full bg-white/20 px-2 py-1 text-[10px] font-extrabold text-white"
+                        className="min-h-11 w-full rounded-full bg-white/20 px-2 text-[11px] font-extrabold text-white"
                       >
                         {t('انصراف', 'Cancel')}
                       </button>
@@ -132,7 +132,7 @@ export function ProfileStories({ initial }: { initial: ProfileStory[] }) {
                       type="button"
                       onClick={() => setConfirmId(story.id)}
                       aria-label={t('حذف استوری', 'Delete story')}
-                      className="absolute end-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white transition hover:bg-red-600"
+                      className="media-badge absolute end-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition hover:bg-red-600"
                     >
                       <svg
                         viewBox="0 0 24 24"
@@ -160,7 +160,7 @@ export function ProfileStories({ initial }: { initial: ProfileStory[] }) {
       )}
 
       {error && (
-        <p role="alert" className="mt-2 text-xs font-bold text-red-600">
+        <p role="alert" className="mt-2 text-xs font-bold text-red-600 dark:text-red-400">
           {error}
         </p>
       )}
