@@ -107,12 +107,12 @@ function PillOption({
       className={`inline-flex min-h-11 items-center gap-1 rounded-full border px-3 py-1.5 text-xs transition active:scale-[0.98] ${
         checked
           ? 'border-[#F98513] bg-[#F98513] font-bold text-[#111144] shadow-xs'
-          : 'border-slate-200/80 bg-[#F4F1EC] font-medium text-slate-700 hover:border-slate-300 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:border-white/20'
+          : 'border-line bg-page font-medium text-muted hover:border-line-strong hover:text-ink dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:border-white/20'
       }`}
     >
       <span>{label}</span>
       {count !== undefined && (
-        <span className={`text-[10px] tabular-nums ${checked ? 'text-[#111144]/80' : 'text-slate-400'}`}>
+        <span className={`text-[10px] tabular-nums ${checked ? 'text-[#111144]/80' : 'text-faint'}`}>
           {count}
         </span>
       )}
@@ -199,7 +199,7 @@ function YearGrid({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-field border px-3 py-2 text-xs font-bold transition ${
+        className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-field border px-3 py-2 text-xs font-bold transition ${
           active
             ? 'border-cta bg-cta-soft text-ink'
             : 'border-line bg-card text-muted hover:border-line-strong hover:text-ink'
@@ -281,7 +281,7 @@ function YearGrid({
                   type="button"
                   onClick={() => pick(year)}
                   aria-pressed={isFrom || isTo}
-                  className={`min-h-10 rounded-field border py-1.5 text-xs font-extrabold tabular-nums transition ${
+                  className={`min-h-11 rounded-field border py-1.5 text-xs font-extrabold tabular-nums transition ${
                     isFrom || isTo
                       ? 'border-[#F98513] bg-[#F98513] text-[#111144]'
                       : between
@@ -322,7 +322,7 @@ function RangePair({
       <p className="mb-1 text-[11px] font-bold text-faint">{label}</p>
       <div className="grid grid-cols-2 gap-2">
         <input
-          className="field text-xs"
+          className="field"
           inputMode="numeric"
           value={from ?? ''}
           onChange={(e) => onFrom(intOrUndefined(e.target.value))}
@@ -330,7 +330,7 @@ function RangePair({
           aria-label={`${label} از`}
         />
         <input
-          className="field text-xs"
+          className="field"
           inputMode="numeric"
           value={to ?? ''}
           onChange={(e) => onTo(intOrUndefined(e.target.value))}
@@ -374,7 +374,7 @@ function BrandModelPicker({
         </p>
       )}
       <input
-        className="field text-xs"
+        className="field"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={t('یا نام مدل را بنویسید…', 'Or type the model name...')}
@@ -414,7 +414,7 @@ export function FilterGroups({
       <Group title={t('قیمت (تومان)', 'Price (Toman)')} open>
         <div className="grid grid-cols-2 gap-2">
           <input
-            className="field text-xs"
+            className="field"
             inputMode="numeric"
             value={filters.priceFrom !== undefined ? irrToToman(filters.priceFrom) : ''}
             onChange={(e) => {
@@ -425,7 +425,7 @@ export function FilterGroups({
             aria-label={t('قیمت از', 'Price from')}
           />
           <input
-            className="field text-xs"
+            className="field"
             inputMode="numeric"
             value={filters.priceTo !== undefined ? irrToToman(filters.priceTo) : ''}
             onChange={(e) => {
@@ -452,7 +452,7 @@ export function FilterGroups({
       <Group title={t('کارکرد (کیلومتر)', 'Mileage (km)')} open>
         <div className="grid grid-cols-2 gap-2">
           <input
-            className="field text-xs"
+            className="field"
             inputMode="numeric"
             value={filters.mileageMin !== undefined ? filters.mileageMin.toLocaleString('en-US') : ''}
             onChange={(e) => set({ mileageMin: intOrUndefined(e.target.value) })}
@@ -460,7 +460,7 @@ export function FilterGroups({
             aria-label={t('کارکرد از', 'Mileage from')}
           />
           <input
-            className="field text-xs"
+            className="field"
             inputMode="numeric"
             value={filters.mileageMax !== undefined ? filters.mileageMax.toLocaleString('en-US') : ''}
             onChange={(e) => set({ mileageMax: intOrUndefined(e.target.value) })}
@@ -491,7 +491,7 @@ export function FilterGroups({
       {category === 'heavy' && (
         <Group title={t('ساعت کارکرد', 'Working hours')} open>
           <input
-            className="field text-xs"
+            className="field"
             inputMode="numeric"
             value={filters.workingHoursMax ?? ''}
             onChange={(e) => set({ workingHoursMax: intOrUndefined(e.target.value) })}
@@ -503,7 +503,7 @@ export function FilterGroups({
 
       <Group title={t('برند', 'Brand')} open>
         <input
-          className="field text-xs"
+          className="field"
           value={brandQuery}
           onChange={(e) => setBrandQuery(e.target.value)}
           placeholder={t('جستجوی برند…', 'Search brands...')}

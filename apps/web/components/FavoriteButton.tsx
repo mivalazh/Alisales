@@ -188,8 +188,8 @@ export function FavoriteButton({
         }
         className={`flex h-11 w-11 items-center justify-center rounded-full shadow-md backdrop-blur transition active:scale-95 ${className}`}
         style={{
-          backgroundColor: 'rgba(255, 255, 255, 0.88)',
-          color: active ? '#F98513' : '#111144',
+          backgroundColor: 'rgba(255, 255, 255, 0.9)',
+          color: active ? '#B45309' : '#111144',
         }}
       >
         <Icon name={active ? 'bookmarkFilled' : 'bookmark'} size={18} />
@@ -208,7 +208,7 @@ export function FavoriteButton({
           : t('ذخیره آگهی', 'Save listing')
       }
       className={`flex h-11 w-11 items-center justify-center rounded-full border border-line bg-card transition hover:border-line-strong ${className}`}
-      style={{ color: active ? '#F98513' : 'var(--color-text-secondary)' }}
+      style={{ color: active ? 'var(--price-ink, #B45309)' : 'var(--color-text-secondary)' }}
     >
       <Icon name={active ? 'bookmarkFilled' : 'bookmark'} size={20} />
     </button>

@@ -76,7 +76,7 @@ export function FollowSellerButton({
     return (
       <Link
         href={`/login?next=/seller/${sellerId}`}
-        className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-[var(--radius-pill)] border border-[#F98513] bg-[#F98513] px-3 text-sm font-extrabold text-white transition hover:brightness-95"
+        className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-[var(--radius-pill)] border border-[#F98513] bg-[#F98513] px-3 text-sm font-extrabold text-[#111144] transition hover:brightness-95"
       >
         {t('دنبال کردن', 'Follow')}
       </Link>
@@ -123,13 +123,13 @@ export function FollowSellerButton({
         aria-pressed={following}
         className={`inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-[var(--radius-pill)] border px-3 text-sm font-extrabold transition ${
           following
-            ? 'border-line bg-sunken/60 text-muted hover:text-ink dark:border-white/10 dark:bg-white/10 dark:text-slate-300'
-            : 'border-[#F98513] bg-[#F98513] text-white hover:brightness-95'
+            ? 'border-line bg-page text-muted hover:text-ink dark:border-white/10 dark:bg-white/10 dark:text-slate-200'
+            : 'border-[#F98513] bg-[#F98513] text-[#111144] hover:brightness-95'
         } disabled:opacity-60`}
       >
         {following ? t('دنبال می‌کنید', 'Following') : t('دنبال کردن', 'Follow')}
       </button>
-      {note && <span className="text-[11px] font-bold text-red-600">{note}</span>}
+      {note && <span className="text-[11px] font-bold text-red-600 dark:text-red-400">{note}</span>}
     </div>
   );
 }

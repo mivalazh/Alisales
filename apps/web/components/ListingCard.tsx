@@ -17,8 +17,6 @@ import { SoldBadge } from './SoldBadge';
 import { VerifiedPill, sellerDisplayName } from './SellerVerified';
 import { isPreSizedSource } from '@/lib/images';
 
-/** Sold text tone — muted so the carmine badge carries the emphasis. */
-const SOLD_TEXT = '#64748B';
 /** Horizontal travel (px) that counts as a photo swipe rather than a tap. */
 const SWIPE_THRESHOLD = 35;
 
@@ -223,8 +221,9 @@ export function ListingCard({
         {part ? (
           <div>
             <h3
-              className="line-clamp-2 text-sm font-extrabold leading-tight sm:text-base"
-              style={sold ? { color: SOLD_TEXT } : undefined}
+              className={`line-clamp-2 text-sm font-extrabold leading-tight sm:text-base ${
+                sold ? 'text-muted' : 'text-ink'
+              }`}
             >
               {title}
             </h3>
@@ -240,8 +239,9 @@ export function ListingCard({
               </p>
             )}
             <h3
-              className="line-clamp-2 text-sm font-extrabold leading-tight sm:text-base"
-              style={sold ? { color: SOLD_TEXT } : undefined}
+              className={`line-clamp-2 text-sm font-extrabold leading-tight sm:text-base ${
+                sold ? 'text-muted' : 'text-ink'
+              }`}
             >
               <bdi>{title}</bdi>{' '}
               {listing.year > 0 && <span className="font-bold">{listing.year}</span>}

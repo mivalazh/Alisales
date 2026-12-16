@@ -186,7 +186,7 @@ export function SearchBar({
           id="search-suggestions"
           role="dialog"
           aria-label={t('پیشنهادهای جستجو', 'Search suggestions')}
-          className="absolute inset-x-0 top-full z-40 mt-2 rounded-2xl border border-line bg-card p-4 shadow-xl"
+          className="absolute inset-x-0 top-full z-40 mt-2 max-h-[min(70dvh,520px)] overflow-y-auto rounded-2xl border border-line bg-card p-4 shadow-xl"
         >
           {recent.length > 0 && (
             <section className="mb-4">

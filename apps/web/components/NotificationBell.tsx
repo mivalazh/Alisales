@@ -196,7 +196,7 @@ export function NotificationBell({ authed }: { authed: boolean }) {
       >
         <Icon name="bell" size={20} />
         {unread > 0 && (
-          <span className="pointer-events-none absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#F98513] px-1 text-[10px] font-extrabold leading-none text-white ring-2 ring-[#F4F1EC] dark:ring-[#111144]">
+          <span className="pointer-events-none absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#F98513] px-1 text-[10px] font-extrabold leading-none text-[#111144] ring-2 ring-[#F4F1EC] dark:ring-[#111144]">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -218,7 +218,7 @@ export function NotificationBell({ authed }: { authed: boolean }) {
               {t('اعلان‌ها', 'Notifications')}
             </p>
             {items.length > 0 && (
-              <button type="button" onClick={markAllRead} className="shrink-0 rounded-full bg-cta-soft px-2.5 py-1 text-[11px] font-bold text-ink transition hover:bg-cta hover:text-white">
+              <button type="button" onClick={markAllRead} className="min-h-11 shrink-0 rounded-full bg-cta-soft px-3 py-1 text-[11px] font-bold text-ink transition hover:bg-cta hover:text-white">
                 {t('خواندن همه', 'Mark all as read')}
               </button>
             )}
@@ -228,7 +228,7 @@ export function NotificationBell({ authed }: { authed: boolean }) {
               type="button"
               onClick={() => setOpen(false)}
               aria-label={t('بستن اعلان‌ها', 'Close notifications')}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-cta-soft hover:text-ink"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-cta-soft hover:text-ink"
             >
               <Icon name="close" size={16} />
             </button>

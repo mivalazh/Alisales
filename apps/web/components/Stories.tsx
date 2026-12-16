@@ -274,7 +274,7 @@ function AddStoryTile({ onClick }: { onClick: () => void }) {
           <span className="flex h-full w-full items-center justify-center rounded-full border-2 border-dashed border-white/75 bg-page text-ink dark:border-white/35">
             <Icon name="cameraPlus" size={27} className="text-[#111144] dark:text-white" />
           </span>
-          <span className="absolute -bottom-0.5 -start-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[color:var(--color-surface)] bg-[#F98513] text-white shadow-sm">
+          <span className="absolute -bottom-0.5 -start-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[color:var(--color-surface)] bg-[#F98513] text-[#111144] shadow-sm">
             <Icon name="plus" size={14} />
           </span>
         </span>

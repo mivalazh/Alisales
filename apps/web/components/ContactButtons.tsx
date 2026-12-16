@@ -21,7 +21,7 @@ import { useI18n } from '@/lib/i18n';
 /** The dock's pills: one shape, two surfaces (primary chat / outlined call). */
 const BAR_PILL =
   'inline-flex h-11 items-center gap-1.5 rounded-[var(--radius-pill)] text-xs font-extrabold transition active:scale-95';
-const BAR_PRIMARY = `${BAR_PILL} bg-[#F98513] px-4 text-white disabled:opacity-60`;
+const BAR_PRIMARY = `${BAR_PILL} bg-[#F98513] px-4 text-[#111144] hover:brightness-95 disabled:opacity-60`;
 const BAR_SECONDARY = `${BAR_PILL} border border-line bg-card px-3.5 text-ink disabled:opacity-60`;
 
 export function ContactButtons({
@@ -137,7 +137,7 @@ export function ContactButtons({
             {error}
           </p>
         )}
-        <p className="max-w-[15rem] text-end text-[10px] font-bold leading-4 text-muted" role="note">
+        <p className="max-w-[15rem] text-end text-[11px] font-bold leading-4 text-muted" role="note">
           {t('پیش از دیدن خودرو، بیعانه پرداخت نکنید.', 'Never pay a deposit before you have seen the car.')}
         </p>
         {sold ? (

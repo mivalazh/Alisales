@@ -42,7 +42,7 @@ export default async function ChatsPage() {
     // The inbox could not be read; saying "no chats" would be a lie.
     return (
       <div className="mx-auto max-w-2xl space-y-4 px-1">
-        <h1 className="text-xl font-extrabold dark:text-white">{t('چت‌ها')}</h1>
+        <h1 className="text-xl font-extrabold text-ink">{t('چت‌ها')}</h1>
         <DataUnavailableNotice />
       </div>
     );
@@ -78,7 +78,7 @@ export default async function ChatsPage() {
   if (!rows) {
     return (
       <div className="mx-auto max-w-2xl space-y-4 px-1">
-        <h1 className="text-xl font-extrabold dark:text-white">{t('چت‌ها')}</h1>
+        <h1 className="text-xl font-extrabold text-ink">{t('چت‌ها')}</h1>
         <DataUnavailableNotice />
       </div>
     );
@@ -91,8 +91,8 @@ export default async function ChatsPage() {
   });
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4 bg-[#F4F1EC] px-1 pb-2 dark:bg-[#0B0D1E]">
-      <h1 className="text-xl font-extrabold dark:text-white">{t('چت‌ها')}</h1>
+    <div className="mx-auto max-w-2xl space-y-4 px-1 pb-4">
+      <h1 className="text-xl font-extrabold text-ink">{t('چت‌ها')}</h1>
 
       {rows.length === 0 ? (
         <ListEmptyState
@@ -103,12 +103,12 @@ export default async function ChatsPage() {
           actionLabel={t('مشاهده آگهی‌ها')}
         />
       ) : (
-        <ul className="flex flex-col gap-2.5">
+        <ul className="flex flex-col gap-3">
           {rows.map(({ conversation, listing, last, name, initials }) => (
             <li key={conversation.id}>
               <Link
                 href={`/chats/${conversation.id}`}
-                className="flex items-center gap-3 rounded-2xl border border-line bg-card p-3 transition hover:border-line-strong dark:border-white/10 dark:bg-[#131735]/90 dark:shadow-xl dark:shadow-black/20 dark:hover:border-white/20"
+                className="flex items-center gap-3 rounded-card border border-line bg-card p-3.5 transition hover:border-line-strong hover:shadow-sm"
               >
                 <span
                   aria-hidden
@@ -118,7 +118,7 @@ export default async function ChatsPage() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-extrabold text-ink dark:text-white">{name}</span>
+                    <span className="truncate text-sm font-extrabold text-ink">{name}</span>
                     <span className="shrink-0 text-[10px] font-bold text-faint">
                       {lang === 'en'
                         ? postingAgeEnglish(last?.createdAt ?? conversation.createdAt)

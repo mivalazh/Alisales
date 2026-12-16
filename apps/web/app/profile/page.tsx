@@ -222,7 +222,7 @@ export default async function ProfilePage() {
                 label: t('آگهی‌های فعال'),
                 value: formatAmountLatin(active.length),
                 href: '/profile/listings',
-                tone: 'text-[#F98513]',
+                tone: 'text-[#B45309] dark:text-[#F98513]',
               },
               {
                 label: t('ذخیره‌شده‌ها'),
@@ -234,7 +234,7 @@ export default async function ProfilePage() {
                 label: t('استوری‌ها'),
                 value: formatAmountLatin(myStories.length),
                 href: '#my-stories',
-                tone: 'text-[#F98513]',
+                tone: 'text-[#B45309] dark:text-[#F98513]',
               },
             ].map((stat) => (
               <Link
@@ -242,7 +242,7 @@ export default async function ProfilePage() {
                 href={stat.href}
                 className="rounded-2xl border border-line bg-card px-2 py-3 text-center transition hover:-translate-y-0.5 hover:border-line-strong hover:shadow-sm"
               >
-                <dt className="text-[10px] font-bold text-muted">{stat.label}</dt>
+                <dt className="text-[11px] font-bold text-muted">{stat.label}</dt>
                 <dd className={`mt-1 text-lg font-extrabold ${stat.tone}`}>{stat.value}</dd>
               </Link>
             ))}

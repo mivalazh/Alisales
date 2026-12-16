@@ -79,12 +79,14 @@
   html {
     font-family: var(--font-sans);
     background-color: var(--color-page);
+    overflow-x: clip;
   }
 
   body {
     background-color: var(--color-page);
     color: var(--color-ink);
     line-height: var(--line-height-normal);
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -121,8 +123,7 @@
     color: var(--color-text-primary);
     /* Wide inputs must read from the RTL start edge, never centred. */
     text-align: start;
-    /* 16px floor: iOS zooms any focused control below it. Compact surfaces
-       that set `text-xs` on a field still override this on purpose. */
+    /* 16px floor: iOS zooms any focused control below it. */
     font-size: 16px;
     line-height: 1.5;
     transition: border-color 100ms var(--motion-ease-standard);
@@ -240,11 +241,14 @@
     background: var(--color-surface);
     color: var(--color-text-primary);
     font-weight: 600;
-    transition: border-color 100ms var(--motion-ease-standard);
+    transition:
+      border-color 100ms var(--motion-ease-standard),
+      background 100ms var(--motion-ease-standard);
   }
 
   .btn-ghost:hover {
     border-color: var(--color-text-tertiary);
+    background: var(--color-accent-soft);
   }
 }
 

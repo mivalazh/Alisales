@@ -153,7 +153,7 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
         <section className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <input
-              className="field h-9 max-w-xs flex-1 text-xs"
+              className="field h-11 max-w-xs flex-1"
               placeholder="جستجوی عنوان یا شناسه‌ی آگهی…"
               value={query}
               onChange={(event) => setQuery(event.target.value)}

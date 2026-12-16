@@ -24,7 +24,7 @@ const GUIDES: ReadonlyArray<GuideCard> = [
     ...SAFE_BUY,
     guide: 'safe-buy',
     icon: 'shieldCheck',
-    tone: 'bg-[#F98513]/12 text-[#F98513]',
+    tone: 'bg-[#F98513]/15 text-[#B45309] dark:bg-[#F98513]/20 dark:text-[#F98513]',
   },
   {
     titleFa: 'ثبت آگهی در چند دقیقه',
@@ -205,7 +205,7 @@ export function SupportHelpCenter({ initialGuide = null }: { initialGuide?: 'saf
                     type="button"
                     onClick={closeGuide}
                     aria-label={t('بستن', 'Close')}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card text-muted transition hover:text-ink"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-card text-muted transition hover:text-ink"
                   >
                     <Icon name="close" size={17} />
                   </button>

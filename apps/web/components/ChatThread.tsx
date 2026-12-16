@@ -341,7 +341,7 @@ export function ChatThread({
         <Link
           href="/chats"
           aria-label={t('بازگشت به چت‌ها', 'Back to chats')}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-cta-soft hover:text-ink active:scale-95"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-cta-soft hover:text-ink active:scale-95"
         >
           <Icon name="chevronRight" size={18} />
         </Link>
@@ -470,7 +470,7 @@ export function ChatThread({
                       dir="auto"
                       className={`max-w-[82%] rounded-2xl px-3 py-2 text-start text-sm leading-6 shadow-sm ${
                         mine
-                          ? 'rounded-br-sm bg-[#111144] text-white'
+                          ? 'rounded-br-sm bg-[#111144] text-white dark:bg-[#223382]'
                           : 'rounded-bl-sm border border-line bg-card text-ink'
                       }`}
                     >
@@ -533,7 +533,7 @@ export function ChatThread({
           <button
             type="button"
             onClick={() => scrollToBottom(true)}
-            className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-[var(--radius-pill)] bg-[#111144] px-3 py-1.5 text-[11px] font-extrabold text-white shadow-lg"
+            className="absolute bottom-3 left-1/2 z-10 min-h-11 -translate-x-1/2 rounded-[var(--radius-pill)] bg-[#111144] px-4 py-1.5 text-xs font-extrabold text-white shadow-lg dark:bg-[#223382]"
           >
             {unread > 0
               ? t(

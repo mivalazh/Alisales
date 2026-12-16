@@ -118,7 +118,7 @@ export default async function SellerPage({
           <div className="flex items-start gap-3">
             <span
               aria-hidden
-              className="relative z-10 -mt-10 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E5E7EB] text-2xl font-extrabold text-[#111144] shadow ring-4 ring-white dark:bg-white/15 dark:text-[#F4F1EC] dark:ring-[#111144]"
+              className="relative z-10 -mt-10 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-cta-soft text-2xl font-extrabold text-ink shadow ring-4 ring-card"
             >
               {profile.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -172,12 +172,12 @@ export default async function SellerPage({
               {
                 label: t('آگهی‌های فعال', 'Active listings'),
                 value: formatAmountLatin(profile.stats.active),
-                tone: 'text-[#F98513]',
+                tone: 'text-[#B45309] dark:text-[#F98513]',
               },
               {
                 label: t('استوری‌ها', 'Stories'),
                 value: formatAmountLatin(profile.stats.stories),
-                tone: 'text-[#0F7FC4]',
+                tone: 'text-[#223382] dark:text-[#9BACD8]',
               },
               {
                 label: t('امتیاز و نظرات', 'Rating & reviews'),
@@ -185,14 +185,14 @@ export default async function SellerPage({
                   profile.stats.rating === null
                     ? '—'
                     : `${profile.stats.rating} / 5 (${profile.stats.reviewCount})`,
-                tone: 'text-emerald-500',
+                tone: 'text-emerald-700 dark:text-emerald-400',
               },
             ].map((stat) => (
               <div
                 key={stat.label}
                 className="rounded-field border border-line bg-page px-2 py-2 text-center"
               >
-                <dt className="text-[10px] font-bold text-muted">{stat.label}</dt>
+                <dt className="text-[11px] font-bold text-muted">{stat.label}</dt>
                 <dd
                   className={`mt-0.5 text-sm font-extrabold tabular-nums ${stat.tone}`}
                   dir="auto"

@@ -391,10 +391,10 @@ export default async function ListingDetailPage({
             {extraSpecs.map((spec) => (
               <div
                 key={`${spec.label}-${spec.value}`}
-                className="flex flex-col gap-1 rounded-xl border border-slate-200/70 bg-[#F4F1EC]/60 p-3 dark:border-white/10 dark:bg-white/[0.06]"
+                className="flex flex-col gap-1 rounded-xl border border-line bg-page p-3"
               >
-                <dt className="text-xs text-slate-500 dark:text-slate-400">{spec.label}</dt>
-                <dd className="mt-0.5 flex items-center gap-1.5 text-sm font-bold text-[#111144] dark:text-[#F4F1EC]">
+                <dt className="text-xs text-muted">{spec.label}</dt>
+                <dd className="mt-0.5 flex items-center gap-1.5 text-sm font-bold text-ink">
                   {spec.positive === true ? (
                     <span className="inline-flex min-w-0 items-center gap-1 rounded-full bg-emerald-500/12 px-1.5 py-0.5 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-400">
                       <Icon name="check" size={12} />
@@ -445,7 +445,7 @@ export default async function ListingDetailPage({
   return (
     // `pb-9` on phones clears the pinned contact dock; the shell's own bottom
     // inset already sits underneath it, so the two never stack on desktop.
-    <article className="mx-auto max-w-6xl space-y-3 pb-9 lg:pb-0">
+    <article className="mx-auto max-w-6xl space-y-4 pb-16 sm:pb-24 lg:pb-0">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -511,9 +511,9 @@ export default async function ListingDetailPage({
           }).replace(/</g, '\\u003c'),
         }}
       />
-      <div className="grid items-start gap-3 lg:grid-cols-12 lg:gap-3">
+      <div className="grid items-start gap-4 lg:grid-cols-12">
         {/* Right column in RTL: the photographic evidence and the story. */}
-        <div className="min-w-0 space-y-3 lg:col-span-7">
+        <div className="min-w-0 space-y-4 lg:col-span-7">
           <div className="relative">
             <ListingGallery
               photos={listing.photos.length > 0 ? listing.photos : listing.coverUrl ? [listing.coverUrl] : []}
@@ -543,7 +543,7 @@ export default async function ListingDetailPage({
             price/title and seller cards live here — together they fit under
             the header, so «چت با آگهی‌دهنده» stays reachable while the evidence
             column scrolls and nothing is clipped below the fold. */}
-        <aside className="flex flex-col gap-3 lg:col-span-5 lg:sticky lg:top-[7.75rem]">
+        <aside className="flex flex-col gap-4 lg:col-span-5 lg:sticky lg:top-[7.75rem]">
           <div className="rounded-card border border-line bg-card p-4 sm:p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -582,8 +582,9 @@ export default async function ListingDetailPage({
               </p>
             )}
             <h1
-              className={`${part ? 'mt-3' : 'mt-1'} text-lg font-extrabold leading-tight sm:text-xl`}
-              style={sold ? { color: '#64748B' } : undefined}
+              className={`${part ? 'mt-3' : 'mt-1'} text-xl font-extrabold leading-tight sm:text-2xl ${
+                sold ? 'text-muted' : 'text-ink'
+              }`}
             >
               {part ? (
                 displayTitle
@@ -611,11 +612,11 @@ export default async function ListingDetailPage({
 
             <dl className="mt-4 grid grid-cols-2 gap-2">
               {specs.map((spec) => (
-                <div key={spec.label} className="rounded-field border border-line bg-page p-2.5">
-                  <dt className="text-[11px] font-bold text-muted">
+                <div key={spec.label} className="rounded-field border border-line bg-page p-3">
+                  <dt className="text-xs font-bold text-muted">
                     {spec.label}
                   </dt>
-                  <dd className="mt-1 text-xs font-extrabold leading-5 text-ink">{spec.value}</dd>
+                  <dd className="mt-1 text-sm font-extrabold leading-5 text-ink">{spec.value}</dd>
                 </div>
               ))}
             </dl>
@@ -637,7 +638,7 @@ export default async function ListingDetailPage({
                       ? t('پروفایل من', 'My profile')
                       : t('مشاهده‌ی پروفایل فروشنده', 'View seller profile')
                   }
-                  className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#223382]/10 text-sm font-extrabold text-[#223382] ring-1 ring-[#223382]/15 transition hover:ring-[#F98513]/60 dark:bg-white/10 dark:text-[#9BACD8]"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-cta-soft text-sm font-extrabold text-ink ring-1 ring-line transition hover:ring-line-strong"
                 >
                   {sellerCustom?.avatarUrl ? (
                     <img
@@ -672,7 +673,7 @@ export default async function ListingDetailPage({
               ) : (
                 <Link
                   href={`/seller/${listing.sellerId}`}
-                  className="shrink-0 whitespace-nowrap text-xs font-extrabold text-[#223382] transition hover:text-[#F98513] dark:text-[#9BACD8]"
+                  className="shrink-0 whitespace-nowrap text-xs font-extrabold text-cta transition hover:text-ink"
                 >
                   {t('مشاهده پروفایل', 'View profile')}{' '}
                   <span aria-hidden="true">‹</span>

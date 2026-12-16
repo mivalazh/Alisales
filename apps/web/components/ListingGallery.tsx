@@ -124,7 +124,7 @@ export function ListingGallery({
               type="button"
               onClick={() => go(-1)}
               aria-label={t('عکس قبلی', 'Previous photo')}
-              className="absolute start-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#111144] shadow-md transition hover:bg-white"
+              className="absolute start-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-card/95 text-ink shadow-md transition hover:border-line-strong hover:shadow-lg"
             >
               <Icon name="chevronRight" size={18} />
             </button>
@@ -132,7 +132,7 @@ export function ListingGallery({
               type="button"
               onClick={() => go(1)}
               aria-label={t('عکس بعدی', 'Next photo')}
-              className="absolute end-2 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#111144] shadow-md transition hover:bg-white"
+              className="absolute end-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-card/95 text-ink shadow-md transition hover:border-line-strong hover:shadow-lg"
             >
               <Icon name="chevronLeft" size={18} />
             </button>
@@ -213,7 +213,7 @@ export function ListingGallery({
                 type="button"
                 onClick={() => setViewer(false)}
                 aria-label={t('بستن', 'Close')}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white"
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
               >
                 <Icon name="close" size={17} />
               </button>

@@ -17,8 +17,6 @@ import { SoldBadge } from './SoldBadge';
 import { Icon } from './Icon';
 import { isPreSizedSource } from '@/lib/images';
 
-const SOLD_TEXT = '#64748B';
-
 const STATE_BADGE: Record<Exclude<ListingCardData['state'], 'sold'>, BadgeKey> = {
   draft: 'draft',
   pending_review: 'pending_review',
@@ -72,9 +70,8 @@ export function ListingRow({
           )}
         </div>
 
-        {/* `pe-12` keeps the title and badges clear of the bookmark, which now
-            sits on the card's corner instead of on the vehicle photo. */}
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5 pe-12">
+        {/* Reserve one end gutter for the bookmark and the posting time. */}
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5 pe-16">
           <div className="flex flex-wrap items-center gap-1.5">
             {sold && <SoldBadge />}
             {listing.state !== 'active' && listing.state !== 'sold' && (
@@ -101,8 +98,9 @@ export function ListingRow({
           )}
 
           <h3
-            className="truncate text-sm font-extrabold leading-tight sm:text-base"
-            style={sold ? { color: SOLD_TEXT } : undefined}
+            className={`truncate text-sm font-extrabold leading-tight sm:text-base ${
+              sold ? 'text-muted' : 'text-ink'
+            }`}
           >
             {part ? (
               title
@@ -117,13 +115,13 @@ export function ListingRow({
           {/* The spec/city line is gone here too: full specs live on the
               detail page, so the title runs straight into the price with the
               row's own 6px rhythm. */}
-          <div className="mt-auto flex items-end justify-between gap-2 pe-16">
+          <div className="mt-auto flex items-end justify-between gap-2">
             <PriceText irr={listing.priceIRR} sold={sold} hideAed={listing.hideAed} />
           </div>
         </div>
         <time
           dateTime={listing.publishedAt ?? undefined}
-          className="absolute bottom-3 left-3 text-[11px] font-medium text-slate-400"
+          className="absolute bottom-3 end-3 text-[11px] font-bold text-faint"
         >
           {lang === 'en'
             ? postingAgeEnglish(listing.publishedAt ?? Date.now())

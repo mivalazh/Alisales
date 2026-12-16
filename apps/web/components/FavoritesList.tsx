@@ -261,8 +261,7 @@ function RemoveButton({ onClick }: { onClick: () => void }) {
       type="button"
       aria-label={t('حذف از ذخیره‌شده‌ها', 'Remove from saved')}
       onClick={onClick}
-      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card/90 shadow-md backdrop-blur transition hover:opacity-90"
-      style={{ color: '#111144' }}
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-card/95 text-ink shadow-md backdrop-blur transition hover:border-line-strong hover:shadow-lg"
     >
       <Icon name="close" size={16} />
     </button>

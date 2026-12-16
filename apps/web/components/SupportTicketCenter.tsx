@@ -199,7 +199,7 @@ export function SupportTicketCenter() {
         <button
           type="button"
           onClick={() => void load()}
-          className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-xl border border-line px-3.5 text-xs font-extrabold text-ink transition hover:border-line-strong hover:bg-page"
+          className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-3.5 text-xs font-extrabold text-ink transition hover:border-line-strong hover:bg-page"
         >
           {t('تلاش دوباره', 'Try again')}
         </button>
@@ -352,7 +352,7 @@ export function SupportTicketCenter() {
             <button
               type="button"
               onClick={() => setAttachOpen(true)}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#BFDBFE] bg-[#EBF4FF] px-3 text-xs font-extrabold text-[#1D4ED8] transition hover:bg-[#DBEAFE] dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/20"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#BFDBFE] bg-[#EBF4FF] px-3 text-xs font-extrabold text-[#1D4ED8] transition hover:bg-[#DBEAFE] dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/20"
             >
               <Icon name="tag" size={16} />
               {t('افزودن کد پیگیری', 'Attach a code')}
@@ -361,7 +361,7 @@ export function SupportTicketCenter() {
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-[#BFDBFE] bg-[#EBF4FF] px-3.5 text-xs font-extrabold text-[#1D4ED8] transition hover:bg-[#DBEAFE] dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/20 sm:text-sm"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[#BFDBFE] bg-[#EBF4FF] px-3.5 text-xs font-extrabold text-[#1D4ED8] transition hover:bg-[#DBEAFE] dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/20 sm:text-sm"
           >
             <Icon name="plus" size={17} />
             {t('افزودن تیکت جدید', 'Add a new ticket')}
