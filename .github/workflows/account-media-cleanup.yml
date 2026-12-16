@@ -1,0 +1,64 @@
+name: Account media cleanup
+
+# Retry pending account media cleanup on a schedule. The endpoint already
+# returns counts only, so this workflow never logs paths, account ids or
+# provider messages.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'Base URL to call (defaults to PRODUCTION_URL)'
+        required: false
+        default: ''
+
+permissions: {}
+
+concurrency:
+  group: account-media-cleanup
+  cancel-in-progress: true
+
+jobs:
+  retry:
+    name: POST /api/account/media-cleanup
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      APP_URL: ${{ github.event.inputs.url || vars.PRODUCTION_URL || 'https://site-63c007e9e08245fa8f506856991c7dea.freebuff.page' }}
+      MONITORING_TOKEN: ${{ secrets.MONITORING_TOKEN }}
+    steps:
+      - name: Retry pending media cleanup
+        run: |
+          set -uo pipefail
+
+          if [ -z "${MONITORING_TOKEN:-}" ]; then
+            echo '::error title=Missing monitoring token::Set the MONITORING_TOKEN repository secret.'
+            exit 1
+          fi
+
+          target="${APP_URL%/}/api/account/media-cleanup"
+          echo "Calling ${target}"
+
+          http_code="$(curl --silent --show-error --max-time 30 \
+            --request POST \
+            --header "Authorization: Bearer ${MONITORING_TOKEN}" \
+            --header 'Content-Type: application/json' \
+            --data '{"action":"retry"}' \
+            --output /tmp/result.json \
+            --write-out '%{http_code}' \
+            "$target" 2>/tmp/curl.err)" || http_code='000'
+
+          if [ "$http_code" != "200" ]; then
+            echo "::error title=Account media cleanup failed::HTTP ${http_code}"
+            cat /tmp/curl.err 2>/dev/null || true
+            exit 1
+          fi
+
+          if ! grep -Eq '"ok"[[:space:]]*:[[:space:]]*true' /tmp/result.json; then
+            echo '::error title=Account media cleanup failed::response did not report ok=true'
+            exit 1
+          fi
+
+          echo "Account media cleanup retry completed successfully (HTTP ${http_code})."
