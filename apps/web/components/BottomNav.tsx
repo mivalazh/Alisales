@@ -62,7 +62,7 @@ export function BottomNav() {
                   href={item.href}
                   prefetch
                   aria-label={label}
-                  className="-mt-5 flex h-14 w-14 touch-manipulation items-center justify-center rounded-full text-[#111144] shadow-lg ring-4 ring-card transition active:scale-[0.97] active:translate-y-0.5"
+                  className="nav-post-fab -mt-5 flex h-14 w-14 touch-manipulation items-center justify-center rounded-full text-[#111144] shadow-lg ring-4 ring-card transition active:scale-[0.97] active:translate-y-0.5"
                   style={{ background: '#F98513' }}
                 >
                   <Icon name={item.icon} size={26} />

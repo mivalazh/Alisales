@@ -2017,7 +2017,7 @@ export function ListingForm() {
         </p>
       </div>
 
-      {/* Phone: publish stays above the tab bar and never covers a field. */}
+      {/* Phone: publish docks to the bottom and never covers a field. */}
       <StickyPublishBar label={submitLabel} disabled={submitting || photosBusy} />
     </form>
   );
