@@ -382,18 +382,15 @@ function cascadeListingDelete(db: FakeDatabase, removed: Row[]): void {
   db.conversations = db.conversations.filter(
     (row) => !listingIds.has(String(row.listing_id)),
   );
+  for (const report of db.inspection_reports) {
+    if (listingIds.has(String(report.listing_id))) report.listing_id = null;
+  }
 }
 
 function cascadeUserDelete(db: FakeDatabase, removed: Row[]): void {
   const userIds = new Set(removed.map((row) => String(row.id)));
-  const listingIds = new Set(
-    db.listings
-      .filter((row) => userIds.has(String(row.created_by)))
-      .map((row) => String(row.id)),
-  );
-  db.listing_photos = db.listing_photos.filter(
-    (row) => !listingIds.has(String(row.listing_id)),
-  );
+  const ownListings = db.listings.filter((row) => userIds.has(String(row.created_by)));
+  cascadeListingDelete(db, ownListings);
   db.listings = db.listings.filter((row) => !userIds.has(String(row.created_by)));
   db.vehicles = db.vehicles.filter((row) => !userIds.has(String(row.created_by)));
   const conversationIds = new Set(
