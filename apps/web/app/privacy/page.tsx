@@ -113,17 +113,19 @@ export default async function PrivacyPage() {
 
       <p className="rounded-card border border-line bg-card p-4 text-muted">
         {t('پرسشی درباره داده‌هایتان دارید؟ ', 'A question about your data? ')}
-        <a
-          href="mailto:support@alisales.ir"
-          className="font-bold text-cta transition hover:text-ink"
-          dir="ltr"
-        >
-          support@alisales.ir
-        </a>
-        {' · '}
-        <Link href="/terms" className="font-bold text-cta transition hover:text-ink">
-          {t('قوانین استفاده', 'Terms of use')}
-        </Link>
+        <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
+          <a
+            href="mailto:support@alisales.ir"
+            className="font-bold text-cta transition hover:text-ink"
+            dir="ltr"
+          >
+            support@alisales.ir
+          </a>
+          <span aria-hidden="true">·</span>
+          <Link href="/terms" className="font-bold text-cta transition hover:text-ink">
+            {t('قوانین استفاده', 'Terms of use')}
+          </Link>
+        </span>
       </p>
     </article>
   );
