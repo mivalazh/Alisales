@@ -71,9 +71,10 @@
     --logo-accent: #f98513;
     --logo-sales: #f34405;
     /* Price text ink: brand orange only reaches 2.5:1 on a white card, so the
-       light theme uses a deeper orange (5.02:1). App-level, outside the design
-       palette contract; the dark theme keeps brand orange in the block below. */
-    --price-ink: #b45309;
+       light theme uses a deeper orange (5.25:1 on white, 4.66:1 on the cream
+       page). App-level, outside the design palette contract; the dark theme
+       keeps brand orange in the block below. */
+    --price-ink: #b05008;
   }
 
   html {
@@ -343,6 +344,10 @@ html.dark {
   --color-text-tertiary: #8d95a6;
   --color-border-subtle: #262c40;
   --color-border-strong: #3b435a;
+  --color-accent: #f98513;
+  --color-accent-hover: #f4f1ec;
+  --color-accent-pressed: #f4f1ec;
+  --color-text-on-accent: #111144;
   --color-accent-soft: #3d2c15;
   --color-focus-ring: #f98513;
   --logo-fg: #f4f1ec;
@@ -405,6 +410,21 @@ html.dark {
   :root {
     --shell-bottom: 2rem;
   }
+}
+
+/* A page with the marketing footer already clears the phone tab bar inside
+   the footer itself, so the main column does not need a second 7rem gap
+   between its last card and the footer. */
+@media (max-width: 639px) {
+  body:has(.site-footer) main {
+    --shell-bottom: 0px;
+  }
+}
+
+/* The listing contact dock sits directly on the tab bar. Keep the raised post
+   button inside the bar there so it cannot cover the dock's chat button. */
+body:has([data-mobile-contact-bar]) .app-bottom-nav .nav-post-fab {
+  margin-top: 0;
 }
 
 /* The header grows a destination row from the md breakpoint (see main's old
