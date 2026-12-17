@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { BrandLockup } from './BrandLockup';
 
@@ -89,10 +90,38 @@ const ENAMAD_HTML =
   "<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=8743744&Code=7VHPkq3VWifTz2YgUPSKJVbz1XwaJ4iU'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=8743744&Code=7VHPkq3VWifTz2YgUPSKJVbz1XwaJ4iU' alt='' style='cursor:pointer' code='7VHPkq3VWifTz2YgUPSKJVbz1XwaJ4iU'></a>";
 
 function EnamadSeal({ id = 'enamad-seal-slot' }: { id?: string }) {
+  const slot = useRef<HTMLDivElement>(null);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+
+  // The seal is a remote image. If its host is unreachable, hide the empty
+  // white frame instead of leaving a stray dot in the dark footer.
+  useEffect(() => {
+    const image = slot.current?.querySelector('img');
+    if (!image) {
+      setStatus('failed');
+      return;
+    }
+    const show = () => setStatus('ready');
+    const fail = () => setStatus('failed');
+    image.addEventListener('load', show);
+    image.addEventListener('error', fail);
+    if (image.complete) {
+      if (image.naturalWidth > 0) setStatus('ready');
+      else setStatus('failed');
+    }
+    return () => {
+      image.removeEventListener('load', show);
+      image.removeEventListener('error', fail);
+    };
+  }, []);
+
+  if (status === 'failed') return null;
+
   return (
     <div
       id={id}
-      className="inline-flex shrink-0 items-center justify-center rounded-xl bg-white p-2 shadow-xs"
+      ref={slot}
+      className={`${status === 'ready' ? 'inline-flex' : 'hidden'} shrink-0 items-center justify-center rounded-xl bg-white p-2 shadow-xs [&_img]:block [&_img]:h-20 [&_img]:w-20 [&_img]:object-contain`}
       dangerouslySetInnerHTML={{ __html: ENAMAD_HTML }}
     />
   );
