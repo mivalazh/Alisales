@@ -172,7 +172,7 @@ export default async function SellerPage({
               {
                 label: t('آگهی‌های فعال', 'Active listings'),
                 value: formatAmountLatin(profile.stats.active),
-                tone: 'text-[#B45309] dark:text-[#F98513]',
+                tone: 'text-[#B05008] dark:text-[#F98513]',
               },
               {
                 label: t('استوری‌ها', 'Stories'),
@@ -277,7 +277,7 @@ export default async function SellerPage({
               <li key={review.id} className="rounded-card border border-line bg-card p-4">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-extrabold">{sellerText(review.authorName)}</p>
-                  <p className="text-xs font-extrabold" style={{ color: 'var(--price-ink, #B45309)' }} dir="ltr">
+                  <p className="text-xs font-extrabold" style={{ color: 'var(--price-ink, #B05008)' }} dir="ltr">
                     {'★'.repeat(review.rating)}
                     <span className="text-faint">{'★'.repeat(5 - review.rating)}</span>
                   </p>
@@ -343,7 +343,7 @@ export default async function SellerPage({
                     <p className="truncate text-[11px] font-extrabold text-ink">{title}</p>
                     <p
                       className="mt-0.5 truncate text-[11px] font-extrabold"
-                      style={{ color: 'var(--price-ink, #B45309)' }}
+                      style={{ color: 'var(--price-ink, #B05008)' }}
                       dir="rtl"
                     >
                       {formatAmountLatin(irrToToman(listing.priceIRR))}{' '}

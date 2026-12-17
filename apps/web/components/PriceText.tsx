@@ -10,7 +10,7 @@ import { usePriceUnit } from './PriceUnitProvider';
  * light mode where #F98513 on white only reaches 2.5:1. The literal is the
  * light-mode fallback for environments that never load the token sheet.
  */
-const PRICE_INK = 'var(--price-ink, #B45309)';
+const PRICE_INK = 'var(--price-ink, #B05008)';
 /** Muted token: #475569 on cream, #B8C0D0 on the dark card (both ≥ 4.5:1). */
 const SECONDARY_INK = 'var(--color-text-secondary, #475569)';
 
@@ -20,7 +20,7 @@ const SECONDARY_INK = 'var(--color-text-secondary, #475569)';
  * The stored price is always IRR. The rate comes from the one stored value
  * (`RateProvider` → the externally managed settings row), so every AED figure matches.
  *
- * The headline is bold orange text (`--price-ink`: #B45309 in light, #F98513 in
+ * The headline is bold orange text (`--price-ink`: #B05008 in light, #F98513 in
  * dark) on a transparent background;
  * the reference «≈ … AED» sits directly underneath in muted slate, right-aligned
  * on the start edge of the card, so the figure reads like a classifieds price

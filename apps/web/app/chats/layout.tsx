@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
  */
 export default function ChatsLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-[calc(100dvh-var(--shell-top)-var(--shell-bottom))] bg-[#F4F1EC] dark:bg-[#0B0D1E]">
+    <div className="min-h-[calc(100dvh-var(--shell-top)-var(--shell-bottom))] bg-[#F4F1EC] dark:bg-[#111144]">
       {children}
     </div>
   );

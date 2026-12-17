@@ -27,7 +27,7 @@ export function InspectionOffer({
     <>
       <section className="rounded-card border border-[#F98513]/40 bg-gradient-to-br from-[#FFF7EC] to-white p-4 sm:p-5 dark:from-[#2a2418] dark:to-[#171b2c]">
         <p className="flex items-center gap-2 text-sm font-extrabold text-ink">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F98513] text-white">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F98513] text-[#111144]">
             <Icon name="shieldCheck" size={17} />
           </span>
           {showWorkshopName
@@ -39,7 +39,7 @@ export function InspectionOffer({
         </p>
         <p className="mt-2 text-xs leading-6 text-ink/80">
           {t('آفر ویژه کاربران سایت:', 'Special offer for site members:')}{' '}
-          <b className="font-extrabold text-[#B45309]">{t('20٪ تخفیف', '20% off')}</b>{' '}
+          <b className="font-extrabold text-[#B45309] dark:text-[#F98513]">{t('20٪ تخفیف', '20% off')}</b>{' '}
           {t(
             'کارشناسی کامل موتور، گیربکس، بدنه و دیاگ تخصصی پیش از خرید + صدور برگه ضمانت کارشناسی.',
             'A full pre-purchase inspection of the engine, gearbox and body with a specialist diagnostic, plus an inspection warranty sheet.',
@@ -66,7 +66,7 @@ export function InspectionOffer({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="mt-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-pill)] bg-[#111144] px-4 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#1b1b5c] sm:w-auto"
+          className="mt-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-pill)] bg-[#111144] px-4 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#1b1b5c] dark:bg-[#F98513] dark:text-[#111144] dark:hover:bg-[#ffa13d] sm:w-auto"
         >
           {t(
             'رزرو نوبت کارشناسی با آفر ویژه',
