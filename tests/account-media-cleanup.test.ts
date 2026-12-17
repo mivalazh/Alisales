@@ -7,6 +7,7 @@ vi.mock('@supabase/supabase-js', async () => {
 
 import { deleteAccount } from '../apps/web/lib/data/s2-store';
 import {
+  clearPendingMediaCleanup,
   queueFailedMediaCleanup,
   retryPendingMediaCleanup,
   sweepOrphanedAccountMedia,
@@ -121,6 +122,8 @@ describe('account media cleanup retry queue', () => {
     expect(socialTables.account_media_cleanup[0]).toMatchObject({
       attempts: 1,
       last_error: 'storage_delete_failed',
+      locked_until: null,
+      lock_token: null,
     });
     expect(String(socialTables.account_media_cleanup[0]?.next_attempt_at)).toBe(
       new Date(now.getTime() + 15 * 60_000).toISOString(),
@@ -136,6 +139,23 @@ describe('account media cleanup retry queue', () => {
     expect(retried).toEqual({ attempted: 1, removed: 1, failed: 0 });
     expect(socialTables.account_media_cleanup).toHaveLength(0);
     expect(socialStorage['story-media']?.has(`${USER}/story.webp`)).toBe(false);
+  });
+
+  it('leases due rows so overlapping retry runs do not process the same row', async () => {
+    put('profile-media', `${USER}/avatar.webp`);
+    await queueFailedMediaCleanup(fakeAdmin(), [
+      { bucket: 'profile-media', path: `${USER}/avatar.webp` },
+    ]);
+    const now = new Date(Date.now() + 1000);
+
+    const firstRun = retryPendingMediaCleanup(fakeAdmin(), { now });
+    const secondRun = await retryPendingMediaCleanup(fakeAdmin(), { now });
+    const first = await firstRun;
+
+    expect(secondRun).toEqual({ attempted: 0, removed: 0, failed: 0 });
+    expect(first).toEqual({ attempted: 1, removed: 1, failed: 0 });
+    expect(socialStorage['profile-media']?.has(`${USER}/avatar.webp`)).toBe(false);
+    expect(socialTables.account_media_cleanup).toHaveLength(0);
   });
 
   it('clears queued rows when the user retries account deletion successfully', async () => {
@@ -256,5 +276,52 @@ describe('one-time orphan media sweep', () => {
     });
     expect(retried.removed).toBe(1);
     expect(socialStorage['profile-media']?.has(`${ORPHAN}/avatar.webp`)).toBe(false);
+  });
+});
+
+describe('clearPendingMediaCleanup exact queued paths', () => {
+  it('clears only the exact queued target, not a prefix-similar row', async () => {
+    await queueFailedMediaCleanup(fakeAdmin(), [
+      { bucket: 'profile-media', path: `${USER}/avatar.webp` },
+      { bucket: 'profile-media', path: `${USER}-extra/avatar.webp` },
+    ]);
+
+    await clearPendingMediaCleanup(fakeAdmin(), [
+      { bucket: 'profile-media', path: `${USER}/avatar.webp` },
+    ]);
+
+    expect(socialTables.account_media_cleanup).toHaveLength(1);
+    expect(socialTables.account_media_cleanup[0]?.path).toBe(`${USER}-extra/avatar.webp`);
+  });
+
+  it('clears an account folder without matching prefix-similar queued rows', async () => {
+    await queueFailedMediaCleanup(fakeAdmin(), [
+      { bucket: 'profile-media', path: `${USER}/avatar.webp` },
+      { bucket: 'profile-media', path: `${USER}-extra/avatar.webp` },
+    ]);
+
+    await clearPendingMediaCleanup(fakeAdmin(), USER);
+
+    expect(socialTables.account_media_cleanup).toHaveLength(1);
+    expect(socialTables.account_media_cleanup[0]?.path).toBe(`${USER}-extra/avatar.webp`);
+  });
+});
+
+describe('showroom licence cleanup queue', () => {
+  it('queues, retries and removes showroom licence files', async () => {
+    socialStorage['showroom-licenses'] ??= new Map();
+    socialStorage['showroom-licenses']!.set(`${USER}/license.webp`, new Uint8Array([1, 2, 3]));
+
+    await queueFailedMediaCleanup(fakeAdmin(), [
+      { bucket: 'showroom-licenses', path: `${USER}/license.webp` },
+    ]);
+    expect(socialTables.account_media_cleanup).toContainEqual(
+      expect.objectContaining({ bucket: 'showroom-licenses', path: `${USER}/license.webp` }),
+    );
+
+    const result = await retryPendingMediaCleanup(fakeAdmin(), { now: new Date(Date.now() + 1000) });
+    expect(result.removed).toBe(1);
+    expect(socialStorage['showroom-licenses']?.has(`${USER}/license.webp`)).toBe(false);
+    expect(socialTables.account_media_cleanup).toHaveLength(0);
   });
 });

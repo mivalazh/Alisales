@@ -46,6 +46,7 @@ export const MIGRATION_FILES = [
   '0033_support_contact_verified.sql',
   '0034_account_media_cleanup.sql',
   '0035_account_deletion_restrict.sql',
+  '0037_account_media_cleanup_lease.sql',
 ];
 
 /** Rows in `public` that the app reads or writes directly. */
@@ -102,6 +103,10 @@ export const RPCS = [
   {
     name: 'record_listing_notification_event',
     migration: '0012_notification_history.sql',
+  },
+  {
+    name: 'claim_account_media_cleanup',
+    migration: '0037_account_media_cleanup_lease.sql',
   },
 ];
 

@@ -11,6 +11,9 @@ import { ALLOWED_PHOTO_MIME, ALLOWED_VIDEO_MIME } from '@alisales/schemas';
 
 export const PROFILE_MEDIA_BUCKET = 'profile-media';
 export const STORY_MEDIA_BUCKET = 'story-media';
+export const SHOWROOM_LICENSE_BUCKET = 'showroom-licenses';
+export const SHOWROOM_LICENSES_BUCKET = SHOWROOM_LICENSE_BUCKET;
+export const LICENSE_BUCKET = SHOWROOM_LICENSE_BUCKET;
 
 export type ProfileMediaKind = 'avatar' | 'cover';
 

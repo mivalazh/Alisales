@@ -18,7 +18,7 @@ permissions: {}
 
 concurrency:
   group: account-media-cleanup
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   retry:

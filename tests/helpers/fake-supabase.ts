@@ -448,7 +448,7 @@ export function fakeAdmin(): {
   rpc: (
     name: string,
     params?: Record<string, unknown>,
-  ) => Promise<{ data: null; error: { message: string } | null }>;
+  ) => Promise<{ data: Row[] | null; error: { message: string } | null }>;
 } {
   return {
     from: (table: keyof FakeDatabase) => new FakeQuery(table, socialTables),
@@ -534,6 +534,38 @@ export function fakeAdmin(): {
       },
     },
     rpc: async (name, params) => {
+      if (name === 'claim_account_media_cleanup') {
+        const limit = Math.max(1, Math.min(Number(params?.p_limit ?? 100), 500));
+        const nowIso = typeof params?.p_now === 'string' ? params.p_now : new Date().toISOString();
+        const leaseSeconds = Math.max(1, Number(params?.p_lease_seconds ?? 300));
+        const token = typeof params?.p_token === 'string' ? params.p_token : crypto.randomUUID();
+        const nowMs = Date.parse(nowIso);
+        const lockedUntil = new Date(nowMs + leaseSeconds * 1000).toISOString();
+        const due = socialTables.account_media_cleanup
+          .filter((row) => {
+            const next = typeof row.next_attempt_at === 'string' ? row.next_attempt_at : '';
+            const locked = typeof row.locked_until === 'string' ? row.locked_until : null;
+            return next <= nowIso && (!locked || locked <= nowIso);
+          })
+          .sort((a, b) =>
+            String(a.next_attempt_at ?? '').localeCompare(String(b.next_attempt_at ?? '')),
+          )
+          .slice(0, limit);
+        for (const row of due) {
+          row.locked_until = lockedUntil;
+          row.lock_token = token;
+          row.updated_at = nowIso;
+        }
+        return {
+          data: due.map((row) => ({
+            id: row.id,
+            bucket: row.bucket,
+            path: row.path,
+            attempts: row.attempts ?? 0,
+          })),
+          error: null,
+        };
+      }
       if (name !== 'increment_faq_topic') {
         return { data: null, error: { message: `unknown rpc: ${name}` } };
       }
