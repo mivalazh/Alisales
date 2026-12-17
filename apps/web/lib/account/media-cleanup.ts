@@ -15,8 +15,8 @@ import { LEGACY_PHOTO_BUCKET, PHOTO_BUCKET } from '../data/photo-rules';
  * short lease (0037), removes them, deletes each row after storage confirms
  * the object is gone, and backs off failures with only a generic reason code.
  * Claiming is atomic, so scheduled and manual runs never process the same row.
- * The one-time sweep lists account folders in the profile and story buckets
- * and removes folders whose account no longer exists.
+ * The one-time sweep lists account folders in the profile, story and showroom
+ * licence buckets and removes folders whose account no longer exists.
  *
  * No function here logs paths, user ids, phone numbers or provider messages.
  */
@@ -31,7 +31,11 @@ const CLEANUP_BUCKETS = new Set<string>([
   LEGACY_PHOTO_BUCKET,
   SHOWROOM_LICENSE_BUCKET,
 ]);
-const SWEEP_BUCKETS = [PROFILE_MEDIA_BUCKET, STORY_MEDIA_BUCKET] as const;
+const SWEEP_BUCKETS = [
+  PROFILE_MEDIA_BUCKET,
+  STORY_MEDIA_BUCKET,
+  SHOWROOM_LICENSE_BUCKET,
+] as const;
 
 export interface MediaCleanupTarget {
   bucket: string;
@@ -100,9 +104,9 @@ export async function queueFailedMediaCleanup(
 /**
  * Remove queued rows for an account.
  *
- * Prefer exact queued targets/paths when they are known; otherwise fall back to
- * the account's folder and delete the exact queued rows by id, so a prefix
- * pattern can never remove or keep the wrong row.
+ * Delete exact queued targets/paths when they are known. When an account id is
+ * also given, delete the matching queued rows by id so a prefix pattern can
+ * never remove or keep the wrong row.
  */
 export async function clearPendingMediaCleanup(
   sb: SupabaseClient,
@@ -168,8 +172,6 @@ export async function clearPendingMediaCleanup(
       .in('path', [...paths]);
     if (error) throw new Error('pending media cleanup row delete failed');
   }
-  if (uniqueTargets.length > 0 || paths.length > 0) return;
-
   if (!userId) return;
   const { data, error } = await sb
     .from('account_media_cleanup')
@@ -325,10 +327,11 @@ async function listRootFolders(sb: SupabaseClient, bucket: string): Promise<stri
 }
 
 /**
- * One-time cleanup for files left by past account deletions: in the profile
- * and story buckets, folders named like an account id with no matching `users`
- * row are removed. Non-UUID folders are left alone. Failed deletes are queued
- * for the retry runner. `dryRun` only counts what would be removed.
+ * One-time cleanup for files left by past account deletions: in the profile,
+ * story and showroom licence buckets, folders named like an account id with no
+ * matching `users` row are removed. Non-UUID folders are left alone. Failed
+ * deletes are queued for the retry runner. `dryRun` only counts what would be
+ * removed.
  */
 export async function sweepOrphanedAccountMedia(
   sb: SupabaseClient | null,

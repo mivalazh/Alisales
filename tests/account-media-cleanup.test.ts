@@ -200,6 +200,8 @@ describe('one-time orphan media sweep', () => {
     put('profile-media', `health-probe/probe.txt`);
     put('story-media', `${ORPHAN}/story.webp`);
     put('story-media', `${USER}/story.webp`);
+    put('showroom-licenses', `${ORPHAN}/license.webp`);
+    put('showroom-licenses', `${USER}/license.webp`);
     put('photos', `${ORPHAN}/photo.webp`);
   });
 
@@ -208,31 +210,34 @@ describe('one-time orphan media sweep', () => {
 
     expect(result).toMatchObject({
       dryRun: true,
-      scannedFolders: 4,
-      orphanFolders: 2,
-      filesFound: 2,
+      scannedFolders: 6,
+      orphanFolders: 3,
+      filesFound: 3,
       filesRemoved: 0,
       filesFailed: 0,
     });
     expect(socialStorage['profile-media']?.has(`${ORPHAN}/avatar.webp`)).toBe(true);
     expect(socialStorage['story-media']?.has(`${ORPHAN}/story.webp`)).toBe(true);
+    expect(socialStorage['showroom-licenses']?.has(`${ORPHAN}/license.webp`)).toBe(true);
     expect(socialStorage['photos']?.has(`${ORPHAN}/photo.webp`)).toBe(true);
   });
 
-  it('removes only orphan UUID folders in profile and story media', async () => {
+  it('removes only orphan UUID folders in profile, story, and showroom licence media', async () => {
     const result = await sweepOrphanedAccountMedia(fakeAdmin());
 
     expect(result).toMatchObject({
       dryRun: false,
-      orphanFolders: 2,
-      filesFound: 2,
-      filesRemoved: 2,
+      orphanFolders: 3,
+      filesFound: 3,
+      filesRemoved: 3,
       filesFailed: 0,
     });
     expect(socialStorage['profile-media']?.has(`${ORPHAN}/avatar.webp`)).toBe(false);
     expect(socialStorage['story-media']?.has(`${ORPHAN}/story.webp`)).toBe(false);
+    expect(socialStorage['showroom-licenses']?.has(`${ORPHAN}/license.webp`)).toBe(false);
     expect(socialStorage['profile-media']?.has(`${USER}/avatar.webp`)).toBe(true);
     expect(socialStorage['story-media']?.has(`${USER}/story.webp`)).toBe(true);
+    expect(socialStorage['showroom-licenses']?.has(`${USER}/license.webp`)).toBe(true);
     expect(socialStorage['profile-media']?.has('health-probe/probe.txt')).toBe(true);
     expect(socialStorage['photos']?.has(`${ORPHAN}/photo.webp`)).toBe(true);
   });
@@ -243,7 +248,7 @@ describe('one-time orphan media sweep', () => {
     );
     try {
       const result = await sweepOrphanedAccountMedia(fakeAdmin());
-      expect(result.filesRemoved).toBe(2);
+      expect(result.filesRemoved).toBe(3);
       const text = spies
         .flatMap((spy) => spy.mock.calls)
         .map((parts) => parts.map(String).join(' '))
@@ -301,6 +306,23 @@ describe('clearPendingMediaCleanup exact queued paths', () => {
     ]);
 
     await clearPendingMediaCleanup(fakeAdmin(), USER);
+
+    expect(socialTables.account_media_cleanup).toHaveLength(1);
+    expect(socialTables.account_media_cleanup[0]?.path).toBe(`${USER}-extra/avatar.webp`);
+  });
+
+  it('clears exact queued listing photo paths and the account folder together', async () => {
+    await queueFailedMediaCleanup(fakeAdmin(), [
+      { bucket: 'photos', path: 'legacy/photo.webp' },
+      { bucket: 'listing-photos', path: `${USER}/photo.webp` },
+      { bucket: 'profile-media', path: `${USER}/avatar.webp` },
+      { bucket: 'profile-media', path: `${USER}-extra/avatar.webp` },
+    ]);
+
+    await clearPendingMediaCleanup(fakeAdmin(), {
+      userId: USER,
+      targets: [{ bucket: 'photos', path: 'legacy/photo.webp' }],
+    });
 
     expect(socialTables.account_media_cleanup).toHaveLength(1);
     expect(socialTables.account_media_cleanup[0]?.path).toBe(`${USER}-extra/avatar.webp`);

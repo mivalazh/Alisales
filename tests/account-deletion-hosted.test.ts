@@ -244,4 +244,39 @@ describe('hosted deleteAccount showroom licence cleanup', () => {
       showrooms_deleted: 1,
     });
   });
+
+  it('queues failed showroom licence deletes and clears exact retry rows after success', async () => {
+    put('photos', `${USER}/orphan-photo.webp`);
+    socialTables.account_media_cleanup.push({
+      id: 'stale-other',
+      bucket: 'profile-media',
+      path: `${OTHER}/avatar.webp`,
+      attempts: 0,
+      next_attempt_at: new Date().toISOString(),
+      last_error: 'storage_delete_failed',
+    });
+    fakeFailures.removeStorage = { bucket: 'showroom-licenses', message: 'storage down' };
+
+    await expect(deleteAccount(USER)).rejects.toThrow(/storage/);
+
+    expect(socialTables.users.some((row) => row.id === USER)).toBe(true);
+    expect(socialStorage['showroom-licenses']?.has(`${USER}/license.webp`)).toBe(true);
+    expect(socialTables.account_media_cleanup).toContainEqual(
+      expect.objectContaining({ bucket: 'showroom-licenses', path: `${USER}/license.webp` }),
+    );
+    expect(socialTables.account_media_cleanup).toContainEqual(
+      expect.objectContaining({ bucket: 'listing-photos', path: `${USER}/photo.webp` }),
+    );
+
+    fakeFailures.removeStorage = null;
+    await deleteAccount(USER);
+
+    expect(socialStorage['showroom-licenses']?.has(`${USER}/license.webp`)).toBe(false);
+    expect(socialStorage['showroom-licenses']?.has(`${USER}/orphan-license.webp`)).toBe(false);
+    expect(socialStorage['showroom-licenses']?.has(`${OTHER}/license.webp`)).toBe(true);
+    expect(socialStorage['photos']?.has(`${USER}/orphan-photo.webp`)).toBe(false);
+    expect(socialTables.account_media_cleanup.map((row) => row.path)).toEqual([
+      `${OTHER}/avatar.webp`,
+    ]);
+  });
 });

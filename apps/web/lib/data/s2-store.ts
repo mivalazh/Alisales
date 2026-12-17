@@ -7,7 +7,12 @@ import {
   STORY_MEDIA_BUCKET,
   isSafeMediaPath,
 } from '../media-rules';
-import { photoBucket, photoRowUrl } from './photo-rules';
+import {
+  LEGACY_PHOTO_BUCKET,
+  PHOTO_BUCKET,
+  photoBucket,
+  photoRowUrl,
+} from './photo-rules';
 import { serverSupabaseServiceKey, serverSupabaseUrl } from '../config/mode';
 import { dataUnavailable } from './unavailable';
 import {
@@ -800,6 +805,14 @@ function addStoragePath(
   byBucket.set(bucket, paths);
 }
 
+const ACCOUNT_MEDIA_BUCKETS = [
+  PROFILE_MEDIA_BUCKET,
+  STORY_MEDIA_BUCKET,
+  SHOWROOM_LICENSE_BUCKET,
+  PHOTO_BUCKET,
+  LEGACY_PHOTO_BUCKET,
+] as const;
+
 async function removeMediaObjects(
   sb: SupabaseClient,
   byBucket: Map<string, Set<string>>,
@@ -954,7 +967,7 @@ export async function deleteAccount(userId: string): Promise<void> {
   }
 
   // Also list the account folders so orphaned uploads with no row are removed.
-  for (const bucket of [PROFILE_MEDIA_BUCKET, STORY_MEDIA_BUCKET, SHOWROOM_LICENSE_BUCKET]) {
+  for (const bucket of ACCOUNT_MEDIA_BUCKETS) {
     for (const path of await listMediaObjects(sb, bucket, userId)) {
       addStoragePath(mediaByBucket, bucket, path);
     }
@@ -965,7 +978,7 @@ export async function deleteAccount(userId: string): Promise<void> {
   );
   try {
     await removeMediaObjects(sb, mediaByBucket);
-    for (const bucket of [PROFILE_MEDIA_BUCKET, STORY_MEDIA_BUCKET]) {
+    for (const bucket of ACCOUNT_MEDIA_BUCKETS) {
       const remaining = await listMediaObjects(sb, bucket, userId);
       if (remaining.length > 0) {
         throw new Error(
@@ -983,7 +996,7 @@ export async function deleteAccount(userId: string): Promise<void> {
     throw error;
   }
   try {
-    await clearPendingMediaCleanup(sb, userId);
+    await clearPendingMediaCleanup(sb, { userId, targets: storageTargets });
   } catch {
     console.warn('[alisales] pending media cleanup clear failed');
   }
