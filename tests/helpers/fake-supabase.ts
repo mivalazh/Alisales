@@ -62,6 +62,7 @@ export const socialTables: FakeDatabase = {
 export const socialStorage: Record<string, Map<string, Uint8Array>> = {
   'profile-media': new Map(),
   'story-media': new Map(),
+  'showroom-licenses': new Map(),
 };
 
 /** Mutable failure switches used by account-deletion retry tests. */
@@ -401,7 +402,9 @@ function cascadeUserDelete(db: FakeDatabase, removed: Row[]): void {
       .map((row) => String(row.id)),
   );
   db.messages = db.messages.filter(
-    (row) => !conversationIds.has(String(row.conversation_id)),
+    (row) =>
+      !conversationIds.has(String(row.conversation_id)) &&
+      !userIds.has(String(row.sender_id)),
   );
   db.conversations = db.conversations.filter(
     (row) => !userIds.has(String(row.buyer_id)) && !userIds.has(String(row.seller_id)),
@@ -418,9 +421,14 @@ function cascadeUserDelete(db: FakeDatabase, removed: Row[]): void {
   for (const version of db.report_versions) {
     if (userIds.has(String(version.created_by))) version.created_by = null;
   }
+  db.showrooms = db.showrooms.filter((row) => !userIds.has(String(row.owner_id)));
   for (const showroom of db.showrooms) {
     if (userIds.has(String(showroom.reviewed_by))) showroom.reviewed_by = null;
   }
+  db.seller_follows = db.seller_follows.filter(
+    (row) =>
+      !userIds.has(String(row.follower_id)) && !userIds.has(String(row.seller_id)),
+  );
 }
 
 export function fakeAdmin(): {

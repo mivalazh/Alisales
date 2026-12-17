@@ -1,7 +1,12 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { supabaseFetch } from './supabase-fetch';
 import { deleteBytesWithPrefix, readJson, writeJson } from '../storage/demo-store';
-import { PROFILE_MEDIA_BUCKET, STORY_MEDIA_BUCKET } from '../media-rules';
+import {
+  PROFILE_MEDIA_BUCKET,
+  SHOWROOM_LICENSE_BUCKET,
+  STORY_MEDIA_BUCKET,
+  isSafeMediaPath,
+} from '../media-rules';
 import { photoBucket, photoRowUrl } from './photo-rules';
 import { serverSupabaseServiceKey, serverSupabaseUrl } from '../config/mode';
 import { dataUnavailable } from './unavailable';
@@ -933,8 +938,23 @@ export async function deleteAccount(userId: string): Promise<void> {
     }
   }
 
+  // Showroom licence files are stored privately under the owner's folder. Collect
+  // both the recorded paths and any orphaned uploads before the account row is
+  // removed (showrooms cascade from users).
+  const showroomsResult = await sb
+    .from('showrooms')
+    .select('license_photo_path')
+    .eq('owner_id', userId);
+  assertAccountDb('list showroom licences', showroomsResult.error);
+  for (const row of (showroomsResult.data ?? []) as Array<{ license_photo_path?: unknown }>) {
+    const path = typeof row.license_photo_path === 'string' ? row.license_photo_path : '';
+    if (path && isSafeMediaPath(path)) {
+      addStoragePath(mediaByBucket, SHOWROOM_LICENSE_BUCKET, path);
+    }
+  }
+
   // Also list the account folders so orphaned uploads with no row are removed.
-  for (const bucket of [PROFILE_MEDIA_BUCKET, STORY_MEDIA_BUCKET]) {
+  for (const bucket of [PROFILE_MEDIA_BUCKET, STORY_MEDIA_BUCKET, SHOWROOM_LICENSE_BUCKET]) {
     for (const path of await listMediaObjects(sb, bucket, userId)) {
       addStoragePath(mediaByBucket, bucket, path);
     }
