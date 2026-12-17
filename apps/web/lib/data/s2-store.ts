@@ -1001,6 +1001,7 @@ export async function deleteAccount(userId: string): Promise<void> {
   const vehicleIds = ((vehiclesResult.data ?? []) as Array<{ id?: unknown }>)
     .map((row) => (row?.id ? String(row.id) : ''))
     .filter(Boolean);
+  let vehiclesReassigned = 0;
   if (vehicleIds.length > 0) {
     const refsResult = await sb
       .from('listings')
@@ -1023,10 +1024,27 @@ export async function deleteAccount(userId: string): Promise<void> {
         'reassign vehicle',
       );
     }
+    vehiclesReassigned = nextOwner.size;
   }
   // Deleting the account row cascades its own listings, vehicles, stories,
   // profile, conversations and messages in one statement.
   await checkedDelete(sb.from('users').delete().eq('id', userId), 'delete account row');
+
+  // Record time and counts only; never an account id, phone or path. A log
+  // failure must not turn a completed deletion into an error for the caller.
+  try {
+    const { error: auditError } = await sb.from('account_deletion_audit').insert({
+      deleted_at: new Date().toISOString(),
+      listings_deleted: listingIds.length,
+      vehicles_deleted: vehicleIds.length - vehiclesReassigned,
+      vehicles_reassigned: vehiclesReassigned,
+      media_files_deleted: storageTargets.length,
+      showrooms_deleted: showroomsResult.data?.length ?? 0,
+    });
+    if (auditError) console.warn('[alisales] account deletion audit write failed');
+  } catch {
+    console.warn('[alisales] account deletion audit write failed');
+  }
 }
 
 /**

@@ -46,6 +46,7 @@ export const MIGRATION_FILES = [
   '0033_support_contact_verified.sql',
   '0034_account_media_cleanup.sql',
   '0035_account_deletion_restrict.sql',
+  '0036_account_deletion_audit.sql',
   '0037_account_media_cleanup_lease.sql',
 ];
 
@@ -84,6 +85,7 @@ export const TABLES = [
   { name: 'health_probes', migration: '0013_health_probes.sql' },
   { name: 'monitor_events', migration: '0032_monitor_events.sql' },
   { name: 'account_media_cleanup', migration: '0034_account_media_cleanup.sql' },
+  { name: 'account_deletion_audit', migration: '0036_account_deletion_audit.sql' },
   { name: 'push_subscriptions', migration: '0025_push_subscriptions.sql' },
 ];
 

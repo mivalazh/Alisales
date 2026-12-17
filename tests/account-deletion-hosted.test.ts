@@ -130,6 +130,22 @@ describe('hosted deleteAccount cleanup', () => {
     expect(socialTables.listing_photos.map((row) => row.listing_id)).toEqual(['listing-2']);
     expect(socialTables.support_requests.map((row) => row.id)).toEqual(['ticket-2']);
     expect(socialTables.conversations.map((row) => row.id)).toEqual(['conv-other']);
+
+    expect(socialTables.account_deletion_audit).toHaveLength(1);
+    expect(socialTables.account_deletion_audit[0]).toMatchObject({
+      listings_deleted: 1,
+      vehicles_deleted: 0,
+      vehicles_reassigned: 0,
+      media_files_deleted: 6,
+      showrooms_deleted: 0,
+    });
+    const audit = socialTables.account_deletion_audit[0]!;
+    expect(typeof audit.deleted_at).toBe('string');
+    expect(Number.isNaN(Date.parse(String(audit.deleted_at)))).toBe(false);
+    const serialized = JSON.stringify(audit);
+    for (const privateValue of [USER, OTHER, '09120000001', 'photo.webp', 'story.webp']) {
+      expect(serialized).not.toContain(privateValue);
+    }
   });
 
   it('stops before database deletion when a storage delete fails, then succeeds on retry', async () => {
@@ -143,6 +159,7 @@ describe('hosted deleteAccount cleanup', () => {
     expect(socialTables.listings.some((row) => row.id === 'listing-1')).toBe(true);
     expect(socialTables.support_requests.some((row) => row.user_id === USER)).toBe(true);
     expect(socialStorage['story-media']?.has(`${USER}/story.webp`)).toBe(true);
+    expect(socialTables.account_deletion_audit).toHaveLength(0);
 
     fakeFailures.removeStorage = null;
     await deleteAccount(USER);
@@ -151,6 +168,7 @@ describe('hosted deleteAccount cleanup', () => {
     expect(socialStorage['story-media']?.has(`${USER}/story.webp`)).toBe(false);
     expect(socialStorage['story-media']?.has(`${USER}/orphan.mp4`)).toBe(false);
     expect(socialTables.story_submissions.some((row) => row.author_id === USER)).toBe(false);
+    expect(socialTables.account_deletion_audit).toHaveLength(1);
   });
 
   it('stops before deleting anything when storage listing fails, then retries', async () => {
@@ -188,5 +206,42 @@ describe('hosted deleteAccount cleanup', () => {
     expect(socialTables.users.some((row) => row.id === USER)).toBe(false);
     expect(socialTables.profile_customizations.some((row) => row.user_id === USER)).toBe(false);
     expect(socialTables.story_submissions.some((row) => row.author_id === USER)).toBe(false);
+  });
+});
+
+describe('hosted deleteAccount showroom licence cleanup', () => {
+  beforeEach(() => {
+    resetSocialDb();
+    seedAccount();
+    socialTables.showrooms.push({
+      id: 'showroom-1',
+      owner_id: USER,
+      name: 'Test showroom',
+      slug: 'test-showroom',
+      city: 'kish',
+      license_photo_path: `${USER}/license.webp`,
+    });
+    put('showroom-licenses', `${USER}/license.webp`);
+    put('showroom-licenses', `${USER}/orphan-license.webp`);
+    socialTables.showrooms.push({
+      id: 'showroom-2',
+      owner_id: OTHER,
+      name: 'Other showroom',
+      slug: 'other-showroom',
+      city: 'kish',
+      license_photo_path: `${OTHER}/license.webp`,
+    });
+    put('showroom-licenses', `${OTHER}/license.webp`);
+  });
+
+  it('deletes showroom licence files and orphans for the account', async () => {
+    await deleteAccount(USER);
+
+    expect([...(socialStorage['showroom-licenses']?.keys() ?? [])]).toEqual([`${OTHER}/license.webp`]);
+    expect(socialTables.showrooms.some((row) => row.owner_id === USER)).toBe(false);
+    expect(socialTables.account_deletion_audit[0]).toMatchObject({
+      media_files_deleted: 8,
+      showrooms_deleted: 1,
+    });
   });
 });

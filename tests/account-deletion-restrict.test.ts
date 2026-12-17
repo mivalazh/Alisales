@@ -92,6 +92,10 @@ describe('account deletion with restrict foreign keys', () => {
     expect(socialTables.users.some((row) => row.id === USER)).toBe(false);
     expect(socialTables.vehicles[0]?.created_by).toBe(OTHER);
     expect(socialTables.listings[0]?.vehicle_id).toBe('vehicle-1');
+    expect(socialTables.account_deletion_audit[0]).toMatchObject({
+      vehicles_deleted: 0,
+      vehicles_reassigned: 1,
+    });
   });
 
   it('keeps a vehicle shared by the account listing and another listing', async () => {
@@ -112,6 +116,10 @@ describe('account deletion with restrict foreign keys', () => {
     expect(socialTables.users.some((row) => row.id === USER)).toBe(false);
     expect(socialTables.listings.map((row) => row.id)).toEqual(['listing-other']);
     expect(socialTables.vehicles[0]?.created_by).toBe(OTHER);
+    expect(socialTables.account_deletion_audit[0]).toMatchObject({
+      vehicles_deleted: 0,
+      vehicles_reassigned: 1,
+    });
   });
 
   it('deletes a vehicle that no remaining listing uses', async () => {
@@ -133,6 +141,10 @@ describe('account deletion with restrict foreign keys', () => {
     expect(socialTables.users.some((row) => row.id === USER)).toBe(false);
     expect(socialTables.listings.some((row) => row.id === 'listing-2')).toBe(false);
     expect(socialTables.vehicles.some((row) => row.id === 'vehicle-2')).toBe(false);
+    expect(socialTables.account_deletion_audit[0]).toMatchObject({
+      vehicles_deleted: 1,
+      vehicles_reassigned: 0,
+    });
   });
 
   it('keeps an inspection report and clears its listing link when the account listing is deleted', async () => {
