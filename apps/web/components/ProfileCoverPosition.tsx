@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { coverPosition, withCoverPosition } from '@/lib/data/profile-cover';
 
@@ -10,13 +10,22 @@ export function ProfileCoverPosition({ coverUrl }: { coverUrl: string | null }) 
   const { t } = useI18n();
   const [pos, setPos] = useState(coverPosition(coverUrl));
   const [busy, setBusy] = useState(false);
+  const latest = useRef(coverPosition(coverUrl));
+  const saved = useRef(coverPosition(coverUrl));
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, []);
 
   if (!coverUrl) return null;
   const base = coverUrl.split('?')[0] ?? coverUrl;
 
-  async function save(next: number): Promise<void> {
-    setPos(next);
-    if (!coverUrl) return;
+  async function persist(next: number): Promise<void> {
+    if (!coverUrl || next === saved.current) return;
+    saved.current = next;
     setBusy(true);
     try {
       const newUrl = withCoverPosition(coverUrl, next);
@@ -29,6 +38,15 @@ export function ProfileCoverPosition({ coverUrl }: { coverUrl: string | null }) 
     } finally {
       setBusy(false);
     }
+  }
+
+  /** Persist only after the drag or key press ends, not on every step. */
+  function scheduleSave(): void {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      void persist(latest.current);
+    }, 150);
   }
 
   return (
@@ -50,7 +68,19 @@ export function ProfileCoverPosition({ coverUrl }: { coverUrl: string | null }) 
           max={100}
           value={pos}
           disabled={busy}
-          onChange={(event) => void save(Number(event.target.value))}
+          onChange={(event) => {
+            const next = Number(event.target.value);
+            latest.current = next;
+            setPos(next);
+            // A change arriving mid-debounce resets the release timer.
+            if (timer.current) {
+              clearTimeout(timer.current);
+              timer.current = null;
+            }
+          }}
+          onPointerUp={scheduleSave}
+          onKeyUp={scheduleSave}
+          onBlur={scheduleSave}
           className="h-2 flex-1 accent-[#F98513]"
           aria-label={t('موقعیت عمودی کاور', 'Cover vertical position')}
         />
