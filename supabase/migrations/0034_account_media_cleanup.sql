@@ -13,7 +13,7 @@
 create table if not exists public.account_media_cleanup (
   id uuid primary key default gen_random_uuid(),
   bucket text not null
-    check (bucket in ('profile-media', 'story-media', 'photos', 'listing-photos', 'showroom-licenses')),
+    check (bucket in ('profile-media', 'story-media', 'photos', 'listing-photos')),
   path text not null check (char_length(path) between 1 and 1024),
   attempts integer not null default 0 check (attempts >= 0),
   next_attempt_at timestamptz not null default now(),
