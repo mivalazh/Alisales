@@ -318,6 +318,6 @@ describe('account deletion audit migration (0036)', () => {
         and grantee = 'service_role'
       order by privilege_type
     `);
-    expect(grants.rows.map((row) => row.privilege_type)).toEqual(['INSERT', 'SELECT']);
+    expect(grants.rows.map((row) => row.privilege_type)).toEqual(['INSERT']);
   });
 });
