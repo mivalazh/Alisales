@@ -12,6 +12,7 @@ import { getSession } from '@/lib/auth/session';
 import { getUser, listFavoriteIds, listingsBySeller } from '@/lib/data/s2-store';
 import { averageRating, reviewsFor } from '@/lib/data/reviews';
 import { followedSellerIds, profileCustomization } from '@/lib/data/social-store';
+import { listSavedSearches } from '@/lib/data/saved-search-store';
 import { coverForSeller, mediaFrameStyle } from '@/lib/data/profile-cover';
 import { isPreSizedSource } from '@/lib/images';
 import { listStoriesByAuthor } from '@/lib/data/platform-store';
@@ -87,6 +88,13 @@ export default async function ProfilePage() {
   }
   const initial = (session.displayName ?? '?').trim().charAt(0) || '?';
 
+  let savedSearchCount = 0;
+  try {
+    savedSearchCount = (await listSavedSearches(session.sub)).length;
+  } catch {
+    // Saved searches are an enhancement; the profile still renders without them.
+  }
+
   const followedIds = isBusiness ? await followedSellerIds(session.sub) : [];
   const followed = await Promise.all(
     followedIds.slice(0, 12).map(async (id) => {
@@ -107,6 +115,15 @@ export default async function ProfilePage() {
       label: t('ذخیره‌شده‌ها'),
       hint: t(`${favoriteIds.length} آگهی ذخیره‌شده`),
       icon: 'bookmark',
+    },
+    {
+      href: '/saved-searches',
+      label: t('جستجوهای ذخیره‌شده'),
+      hint:
+        savedSearchCount > 0
+          ? t(`${savedSearchCount} جستجو با اعلان آگهی‌های تازه`)
+          : t('ذخیره‌ی فیلترها و اعلان آگهی‌های تازه'),
+      icon: 'search',
     },
   ];
   const settingsShortcut: Shortcut = {
@@ -152,13 +169,14 @@ export default async function ProfilePage() {
       <section className="overflow-hidden rounded-3xl border border-line bg-card shadow-sm">
         <div className="relative h-28 w-full overflow-hidden bg-sunken sm:h-36">
           {custom?.coverUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <Image
               src={(custom.coverUrl ?? '').split('?')[0] ?? ''}
               alt={t('کاور پروفایل')}
-              width={1600}
-              height={480}
-              className="h-full w-full object-cover"
+              fill
+              sizes="(min-width: 896px) 896px, 100vw"
+              priority
+              unoptimized={isPreSizedSource((custom.coverUrl ?? '').split('?')[0])}
+              className="object-cover"
               style={mediaFrameStyle(custom.coverUrl)}
             />
           ) : (
@@ -168,7 +186,7 @@ export default async function ProfilePage() {
               src={coverForSeller(session.sub)}
               alt=""
               fill
-              sizes="100vw"
+              sizes="(min-width: 896px) 896px, 100vw"
               priority
               unoptimized={isPreSizedSource(coverForSeller(session.sub))}
               className="object-cover"
@@ -178,18 +196,20 @@ export default async function ProfilePage() {
           <ProfileMediaButton kind="cover" label={t('تغییر کاور پروفایل')} />
         </div>
         <ProfileCoverPosition coverUrl={custom?.coverUrl ?? null} />
-        <div className="px-4 pb-4 sm:px-6">
+        <div className={`px-4 pb-4 sm:px-6 ${custom?.coverUrl ? 'pt-1' : ''}`}>
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="relative -mt-9 shrink-0 sm:-mt-11">
-              <div className="inline-flex h-[4.5rem] w-[4.5rem] items-center justify-center overflow-hidden rounded-full border-4 border-card bg-cta-soft text-2xl font-extrabold leading-none text-ink shadow-lg select-none sm:h-20 sm:w-20 sm:text-3xl">
+            <div
+              className={`relative shrink-0 ${custom?.coverUrl ? '' : '-mt-9 sm:-mt-11'}`}
+            >
+              <div className="relative inline-flex h-[4.5rem] w-[4.5rem] items-center justify-center overflow-hidden rounded-full border-4 border-card bg-cta-soft text-2xl font-extrabold leading-none text-ink shadow-lg select-none sm:h-20 sm:w-20 sm:text-3xl">
                 {custom?.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <Image
                     src={(custom.avatarUrl ?? '').split('?')[0] ?? ''}
                     alt=""
-                    width={512}
-                    height={512}
-                    className="h-full w-full object-cover"
+                    fill
+                    sizes="80px"
+                    unoptimized={isPreSizedSource((custom.avatarUrl ?? '').split('?')[0])}
+                    className="object-cover"
                     style={mediaFrameStyle(custom.avatarUrl)}
                   />
                 ) : (
@@ -200,7 +220,7 @@ export default async function ProfilePage() {
               </div>
               <ProfileMediaButton kind="avatar" label={t('تغییر عکس پروفایل')} />
             </div>
-            <div className="min-w-0 flex-1 pt-2 sm:pt-2.5">
+            <div className={`min-w-0 flex-1 sm:pt-2.5 ${custom?.coverUrl ? 'pt-1' : 'pt-2'}`}>
               <h1 className="truncate text-lg font-extrabold leading-7 sm:text-xl">
                 {session.displayName}
               </h1>

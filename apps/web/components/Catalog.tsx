@@ -22,6 +22,7 @@ import { Stories, type StoryItem } from './Stories';
 import { Icon } from './Icon';
 import { CarLoader } from './CarLoader';
 import { EndOfFeed } from './EndOfFeed';
+import { SaveSearchButton } from './SaveSearchButton';
 import { useDelayedBusy } from '@/lib/useDelayedBusy';
 import { useI18n } from '@/lib/i18n';
 import { readCatalogView, writeCatalogView } from '@/lib/catalog-view';
@@ -249,6 +250,7 @@ export function Catalog({
         {customFilterButton}
 
         <div className="ms-auto flex min-w-0 shrink-0 items-center gap-2">
+          <SaveSearchButton defaultName={filters.q ?? filters.model ?? filters.brand[0] ?? undefined} />
           <SortControl value={sort} onChange={(key) => commit(filters, key)} />
           <ViewModeToggle value={view} onChange={changeView} />
         </div>
