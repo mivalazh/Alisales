@@ -1,7 +1,9 @@
 'use client';
 
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { isPreSizedSource } from '@/lib/images';
 import { useI18n } from '@/lib/i18n';
 import { mediaFrame, withMediaFrame, type MediaFrame } from '@/lib/data/profile-cover';
 import { MediaFrameControls } from './MediaFrameControls';
@@ -61,11 +63,14 @@ export function ProfileCoverPosition({ coverUrl }: { coverUrl: string | null }) 
   return (
     <div className="space-y-3 px-4 pb-3 sm:px-6">
       <div className="relative h-28 w-full overflow-hidden rounded-xl bg-sunken sm:h-36">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <Image
           src={base}
           alt=""
-          className="h-full w-full object-cover"
+          fill
+          sizes="(min-width: 896px) 896px, 100vw"
+          loading="lazy"
+          unoptimized={isPreSizedSource(base)}
+          className="object-cover"
           style={{
             objectPosition: `${frame.x}% ${frame.y}%`,
             transform: `scale(${frame.zoom})`,

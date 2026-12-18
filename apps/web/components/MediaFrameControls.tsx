@@ -59,7 +59,7 @@ export function MediaFrameControls({
             onPointerUp={onCommit}
             onKeyUp={onCommit}
             onBlur={onCommit}
-            className="h-2 flex-1 accent-[#F98513]"
+            className="h-2 min-w-0 flex-1 accent-[#F98513]"
             aria-label={slider.label}
           />
           <span className="w-10 shrink-0 text-end tabular-nums">{slider.display}</span>
