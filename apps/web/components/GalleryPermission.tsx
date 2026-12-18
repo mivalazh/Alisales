@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
+import { useModalFocus } from '@/lib/useModalFocus';
 import { Icon } from './Icon';
 
 const CONSENT_KEY = 'alisales_gallery_permission_granted';
@@ -59,17 +60,21 @@ export function GalleryPermissionDialog({
   onCancel: () => void;
 }) {
   const { t } = useI18n();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalFocus({ active: open, containerRef: dialogRef, onClose: onCancel, initialFocus: '[data-autofocus]' });
   if (!open) return null;
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('دسترسی به گالری', 'Gallery access')}
       className="fixed inset-0 z-[70] flex items-end justify-center bg-black/55 p-3 sm:items-center"
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-sm rounded-3xl border border-line bg-card p-5 shadow-2xl"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('دسترسی به گالری', 'Gallery access')}
+        tabIndex={-1}
+        className="w-full max-w-sm rounded-3xl border border-line bg-card p-5 shadow-2xl focus:outline-none"
         onClick={(event) => event.stopPropagation()}
       >
         <span className="flex h-12 w-12 items-center justify-center rounded-full bg-cta-soft text-cta">
@@ -85,10 +90,10 @@ export function GalleryPermissionDialog({
           )}
         </p>
         <div className="mt-4 flex gap-2">
-          <button type="button" onClick={onAllow} className="btn-cta flex-1 text-sm">
+          <button type="button" data-autofocus onClick={onAllow} className="btn-cta min-h-11 flex-1 text-sm">
             {t('اجازه و انتخاب', 'Allow and choose')}
           </button>
-          <button type="button" onClick={onCancel} className="btn-ghost text-sm">
+          <button type="button" onClick={onCancel} className="btn-ghost min-h-11 text-sm">
             {t('انصراف', 'Cancel')}
           </button>
         </div>

@@ -117,6 +117,22 @@ export async function notifyChatMessage(input: {
   });
 }
 
+/** A new listing that matches one of the buyer's saved searches. */
+export async function notifySavedSearchMatch(input: {
+  recipientId: string;
+  searchId: string;
+  searchName: string;
+  listingTitle: string;
+  slug: string;
+}): Promise<void> {
+  await sendPushToUser(input.recipientId, {
+    title: 'آگهی تازه مطابق جستجوی ذخیره‌شده',
+    body: `${input.searchName}: ${input.listingTitle}`,
+    url: `/listing/${input.slug}`,
+    tag: `saved-search-${input.searchId}`,
+  });
+}
+
 /** A support-team reply for the ticket owner. */
 export async function notifySupportReply(input: {
   recipientId: string;

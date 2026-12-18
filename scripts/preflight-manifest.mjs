@@ -49,6 +49,7 @@ export const MIGRATION_FILES = [
   '0036_account_deletion_audit.sql',
   '0037_account_media_cleanup_lease.sql',
   '0038_account_media_cleanup_bucket_showroom.sql',
+  '0039_saved_searches.sql',
 ];
 
 /** Rows in `public` that the app reads or writes directly. */
@@ -88,6 +89,7 @@ export const TABLES = [
   { name: 'account_media_cleanup', migration: '0034_account_media_cleanup.sql' },
   { name: 'account_deletion_audit', migration: '0036_account_deletion_audit.sql' },
   { name: 'push_subscriptions', migration: '0025_push_subscriptions.sql' },
+  { name: 'saved_searches', migration: '0039_saved_searches.sql' },
 ];
 
 /** RPCs the server calls; a missing one breaks a feature quietly. */

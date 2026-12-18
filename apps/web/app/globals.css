@@ -883,4 +883,23 @@ html[data-catalog-view='row'] .catalog-results .catalog-dots {
   }
 }
 
+/* ── Reduced motion ─────────────────────────────────────────────────────────
+ * One global rule: stop decorative animations and transitions, freeze
+ * auto-playing loaders and the footer car, and keep scrolling instant for
+ * visitors who ask the OS to reduce motion. Component-specific rules above
+ * still apply where they also reposition a moving element. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* theme tokens: navy #223382, price ink #b45309 (light) */

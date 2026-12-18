@@ -11,7 +11,7 @@ import { PushToggle } from './PushToggle';
 
 interface ServerNotification {
   id: string;
-  kind: 'saved_sold' | 'price_drop' | 'followed' | 'inspection' | 'ticket_reply';
+  kind: 'saved_sold' | 'price_drop' | 'followed' | 'inspection' | 'ticket_reply' | 'saved_search';
   title: string;
   body: string;
   href: string;
@@ -24,6 +24,7 @@ const ICON_FOR: Record<string, IconName> = {
   inspection: 'shieldCheck',
   ticket_reply: 'message',
   price_drop: 'tag',
+  saved_search: 'search',
 };
 
 function timeValue(iso: string): number {

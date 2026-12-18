@@ -6,6 +6,8 @@ import { isPreSizedSource } from '@/lib/images';
 import { useI18n } from '@/lib/i18n';
 import type { StoryItem } from './Stories';
 import { storyImageFallback } from '@/lib/story-images';
+import { prefersReducedMotion } from '@/lib/motion';
+import { useModalFocus } from '@/lib/useModalFocus';
 import { Icon } from './Icon';
 
 const STORY_MS = 5200;
@@ -43,6 +45,7 @@ export function StoryViewer({
   // slug so the next story never inherits the previous one's ready state.
   const [readySlug, setReadySlug] = useState<string | null>(null);
   const timer = useRef<number | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const active = stories[index];
   const ready = Boolean(active && readySlug === active.slug);
   const fallback = active ? storyImageFallback(active.slug) : '';
@@ -84,7 +87,9 @@ export function StoryViewer({
   // seconds on a black screen.
   useEffect(() => {
     setProgress(0);
-    if (!ready) return;
+    // Reduced motion: no timed auto-advance; the viewer stays on a story until
+    // the visitor navigates with the arrows or a tap.
+    if (!ready || prefersReducedMotion()) return;
     const started = Date.now();
     if (timer.current) window.clearInterval(timer.current);
     timer.current = window.setInterval(() => {
@@ -97,9 +102,10 @@ export function StoryViewer({
     };
   }, [index, ready, next]);
 
+  useModalFocus({ active: Boolean(active), containerRef: dialogRef, onClose });
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
       if (event.key === 'ArrowLeft') next();
       if (event.key === 'ArrowRight') prev();
     };
@@ -110,7 +116,7 @@ export function StoryViewer({
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = previous;
     };
-  }, [next, onClose]);
+  }, [next]);
 
   const own = Boolean(active && currentUserId && active.authorId === currentUserId && onDelete);
   const linked = Boolean(active && (active.listingSlug || active.href.startsWith('/listing/')));
@@ -137,10 +143,12 @@ export function StoryViewer({
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label={active.title}
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-3"
+      tabIndex={-1}
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-3 focus:outline-none"
       onClick={onClose}
     >
       <div
@@ -250,9 +258,10 @@ export function StoryViewer({
             ))}
           <button
             type="button"
+            data-autofocus
             onClick={onClose}
             aria-label={t('بستن استوری', 'Close story')}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-white"
           >
             <Icon name="close" size={16} />
           </button>

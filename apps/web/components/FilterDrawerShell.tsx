@@ -61,6 +61,17 @@ export function FilterDrawerShell({
 
   useModalFocus({ active: open && !sidebar, containerRef: panelRef, onClose, modal: narrow });
 
+  // The desktop sidebar is not modal, but Escape and the close button still
+  // dismiss it like the mobile drawer.
+  useEffect(() => {
+    if (!open || !sidebar) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, sidebar, onClose]);
+
   useEffect(() => {
     if (!open || sidebar) return;
     const previous = document.body.style.overflow;
@@ -76,6 +87,7 @@ export function FilterDrawerShell({
     <div
       ref={panelRef}
       role="dialog"
+      aria-modal={!sidebar && narrow ? true : undefined}
       aria-label={title}
       tabIndex={-1}
       className={
@@ -95,7 +107,7 @@ export function FilterDrawerShell({
         <button
           type="button"
           onClick={onClear}
-          className="ms-auto shrink-0 rounded-full bg-cta-soft px-2.5 py-1 text-[10px] font-extrabold text-ink transition hover:bg-cta hover:text-white"
+          className="ms-auto inline-flex min-h-11 shrink-0 items-center rounded-full bg-cta-soft px-2.5 text-[10px] font-extrabold text-ink transition hover:bg-cta hover:text-white"
         >
           {clearLabel}
         </button>
@@ -103,7 +115,7 @@ export function FilterDrawerShell({
           type="button"
           onClick={onClose}
           aria-label={closeLabel}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-cta-soft hover:text-ink"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-cta-soft hover:text-ink"
         >
           <Icon name="close" size={16} />
         </button>

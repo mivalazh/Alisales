@@ -103,18 +103,20 @@ export function SubscriptionPlans() {
                 )}
               </ul>
 
-              <button
-                type="button"
-                disabled
-                aria-disabled="true"
-                title={t('به‌زودی', 'Coming soon')}
-                className="mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-line bg-sunken px-3 text-xs font-extrabold text-muted disabled:cursor-not-allowed disabled:opacity-70"
-              >
-                {t('پرداخت با زرین‌پال', 'Pay with Zarinpal')}
-                <span className="rounded-full bg-card px-1.5 py-0.5 text-[10px] font-bold text-faint">
-                  {t('به‌زودی', 'Soon')}
-                </span>
-              </button>
+              <div className="mt-3 flex flex-1 flex-col justify-end">
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  title={t('به‌زودی', 'Coming soon')}
+                  className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-line bg-sunken px-3 text-xs font-extrabold text-muted disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  {t('پرداخت با زرین‌پال', 'Pay with Zarinpal')}
+                  <span className="rounded-full bg-card px-1.5 py-0.5 text-[10px] font-bold text-faint">
+                    {t('به‌زودی', 'Soon')}
+                  </span>
+                </button>
+              </div>
             </div>
           );
         })}

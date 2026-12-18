@@ -33,6 +33,40 @@ export function CitySelect({ className = '' }: { className?: string }) {
   const [open, setOpen] = useState(false);
   const { t } = useI18n();
   const root = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // Move focus into the open menu so keyboard users land on the choices.
+  useEffect(() => {
+    if (!open) return;
+    const first = menuRef.current?.querySelector<HTMLElement>('[role="menuitemradio"]:not([disabled])');
+    first?.focus();
+  }, [open]);
+
+  const closeMenu = () => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
+
+  const onMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(
+      menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]:not([disabled])') ?? [],
+    );
+    if (items.length === 0) return;
+    const current = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      const next = items[(current + step + items.length) % items.length];
+      next?.focus();
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      items[event.key === 'Home' ? 0 : items.length - 1]?.focus();
+    } else if (event.key === 'Escape' || event.key === 'Tab') {
+      if (event.key === 'Escape') event.preventDefault();
+      closeMenu();
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -40,7 +74,7 @@ export function CitySelect({ className = '' }: { className?: string }) {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') closeMenu();
     };
     document.addEventListener('mousedown', onPointer);
     document.addEventListener('touchstart', onPointer);
@@ -55,8 +89,15 @@ export function CitySelect({ className = '' }: { className?: string }) {
   return (
     <div ref={root} className={`relative ${className}`}>
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown' && !open) {
+            event.preventDefault();
+            setOpen(true);
+          }
+        }}
         aria-haspopup="menu"
         aria-expanded={open}
         className="flex min-h-11 items-center gap-1.5 rounded-[var(--radius-pill)] border border-line bg-card px-3 py-1.5 text-sm font-extrabold text-ink transition hover:border-line-strong"
@@ -70,15 +111,17 @@ export function CitySelect({ className = '' }: { className?: string }) {
 
       {open && (
         <div
+          ref={menuRef}
           role="menu"
           aria-label={t('انتخاب شهر', 'Choose a city')}
+          onKeyDown={onMenuKeyDown}
           className="absolute end-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-card border border-line bg-card p-1.5 shadow-xl"
         >
           <button
             type="button"
             role="menuitemradio"
             aria-checked="true"
-            onClick={() => setOpen(false)}
+            onClick={closeMenu}
             className="flex min-h-11 w-full items-center justify-between gap-2 rounded-field px-2.5 py-2 text-sm font-extrabold text-ink transition hover:bg-cta-soft"
           >
             <span>{t(CITY_LABELS[DEFAULT_CITY] ?? 'کیش')}</span>

@@ -197,7 +197,7 @@ export function FavoritesList() {
                     src={coverOf(item) as string}
                     alt={displayTitle(item)}
                     fill
-                    sizes="(min-width: 1024px) 25vw, 50vw"
+                    sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, 50vw"
                     unoptimized={isPreSizedSource(coverOf(item))}
                     loading="lazy"
                     decoding="async"

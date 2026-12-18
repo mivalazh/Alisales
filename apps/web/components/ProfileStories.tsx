@@ -1,6 +1,8 @@
 'use client';
 
+import Image from 'next/image';
 import { useState } from 'react';
+import { isPreSizedSource } from '@/lib/images';
 import { useI18n } from '@/lib/i18n';
 import { Icon } from './Icon';
 
@@ -89,11 +91,15 @@ export function ProfileStories({ initial }: { initial: ProfileStory[] }) {
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <Image
                       src={story.mediaUrl}
                       alt={story.title}
-                      className="h-full w-full object-cover"
+                      fill
+                      sizes="(min-width: 640px) 128px, 33vw"
+                      loading="lazy"
+                      decoding="async"
+                      unoptimized={isPreSizedSource(story.mediaUrl)}
+                      className="object-cover"
                     />
                   )}
 

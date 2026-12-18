@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { IconName } from '@studio/design';
 import { onAccountChanged } from '@/lib/auth/account-events';
 import { useI18n } from '@/lib/i18n';
@@ -15,6 +15,7 @@ import { LogoutButton } from './LogoutButton';
 import { NotificationBell } from './NotificationBell';
 import { ThemeToggle } from './ThemeToggle';
 import { useActivePath } from './useActivePath';
+import { useModalFocus } from '@/lib/useModalFocus';
 
 /**
  * App header + the standard drawer.
@@ -230,18 +231,17 @@ export function Header() {
     if (!menuOpen) setRentalSoon(false);
   }, [menuOpen]);
 
-  // Escape closes the drawer, and the page behind it must not scroll.
+  // The mobile drawer traps focus, closes on Escape, and the page behind it
+  // must not scroll.
+  const menuRef = useRef<HTMLDivElement>(null);
+  useModalFocus({ active: menuOpen, containerRef: menuRef, onClose: () => setMenuOpen(false) });
+
   useEffect(() => {
     if (!menuOpen) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false);
-    };
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    document.addEventListener('keydown', onKey);
     return () => {
       document.body.style.overflow = previous;
-      document.removeEventListener('keydown', onKey);
     };
   }, [menuOpen]);
 
@@ -338,10 +338,12 @@ export function Header() {
             className="absolute inset-0 h-full w-full cursor-default bg-[#111144]/45"
           />
           <div
+            ref={menuRef}
             role="dialog"
             aria-modal="true"
             aria-label={t('منوی اصلی', 'Main menu')}
-            className="absolute inset-y-0 start-0 flex w-80 max-w-[85vw] flex-col border-e border-line bg-card shadow-2xl"
+            tabIndex={-1}
+            className="absolute inset-y-0 start-0 flex w-80 max-w-[85vw] flex-col border-e border-line bg-card shadow-2xl focus:outline-none"
           >
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 pb-3 pt-[max(1.25rem,env(safe-area-inset-top))]">
               <span className="text-sm font-extrabold leading-none text-ink">{t('منو', 'Menu')}</span>

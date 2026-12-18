@@ -97,7 +97,7 @@ export function ListingRow({
             </p>
           )}
 
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2">
             <h3
               className={`min-w-0 flex-1 truncate text-sm font-extrabold leading-tight sm:text-base ${
                 sold ? 'text-muted' : 'text-ink'
@@ -112,7 +112,7 @@ export function ListingRow({
                 </>
               )}
             </h3>
-            <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-bold text-muted">
+            <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-bold leading-4 text-muted">
               <Icon name="pin" size={12} />
               {t(CITY_LABELS[listing.city] ?? listing.city)}
             </span>

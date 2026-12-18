@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Icon } from './Icon';
 import { useI18n } from '@/lib/i18n';
+import { scrollBehavior } from '@/lib/motion';
 
 /**
  * Floating «back to top» control — icon only.
@@ -44,7 +45,7 @@ export function BackToTop() {
   return (
     <button
       type="button"
-      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      onClick={() => window.scrollTo({ top: 0, behavior: scrollBehavior() })}
       aria-label={t('بازگشت به بالا', 'Back to top')}
       title={t('بازگشت به بالا', 'Back to top')}
       aria-hidden={!visible}

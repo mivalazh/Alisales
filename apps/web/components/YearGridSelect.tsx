@@ -89,7 +89,7 @@ export function YearGridSelect({
                   onChange('');
                   setOpen(false);
                 }}
-                className="rounded-full bg-cta-soft px-2.5 py-1 text-cta"
+                className="inline-flex min-h-11 items-center rounded-full bg-cta-soft px-2.5 text-cta"
               >
                 {t('پاک کردن', 'Clear')}
               </button>
@@ -107,7 +107,7 @@ export function YearGridSelect({
                     onChange(String(year));
                     setOpen(false);
                   }}
-                  className={`rounded-field border py-1.5 text-xs font-extrabold tabular-nums transition ${
+                  className={`min-h-11 rounded-field border py-1.5 text-xs font-extrabold tabular-nums transition ${
                     active
                       ? 'border-[#F98513] bg-[#F98513] text-[#111144]'
                       : 'border-line bg-page text-muted hover:border-cta hover:text-ink'

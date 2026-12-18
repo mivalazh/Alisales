@@ -102,8 +102,9 @@ export default async function SellerPage({
             src={(profile.coverUrl ?? coverForSeller(profile.id)).split('?')[0] ?? ''}
             alt=""
             fill
-            sizes="100vw"
+            sizes="(min-width: 896px) 896px, 100vw"
             priority
+            unoptimized={isPreSizedSource((profile.coverUrl ?? coverForSeller(profile.id)).split('?')[0])}
             className="object-cover"
             style={mediaFrameStyle(profile.coverUrl)}
           />
@@ -122,13 +123,13 @@ export default async function SellerPage({
               className="relative z-10 -mt-10 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-cta-soft text-2xl font-extrabold text-ink shadow ring-4 ring-card"
             >
               {profile.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <Image
                   src={(profile.avatarUrl ?? '').split('?')[0] ?? ''}
                   alt=""
-                  width={512}
-                  height={512}
-                  className="h-full w-full object-cover"
+                  fill
+                  sizes="80px"
+                  unoptimized={isPreSizedSource((profile.avatarUrl ?? '').split('?')[0])}
+                  className="object-cover"
                   style={mediaFrameStyle(profile.avatarUrl)}
                 />
               ) : (
@@ -327,7 +328,7 @@ export default async function SellerPage({
                         src={listing.coverUrl}
                         alt={title}
                         fill
-                        sizes="(min-width: 640px) 30vw, 33vw"
+                        sizes="(min-width: 896px) 280px, (min-width: 640px) 30vw, 50vw"
                         unoptimized={isPreSizedSource(listing.coverUrl)}
                         loading="lazy"
                         decoding="async"

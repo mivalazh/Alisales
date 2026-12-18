@@ -22,7 +22,8 @@ export type DataSource =
   | 'conversations'
   | 'messages'
   | 'profiles'
-  | 'notifications';
+  | 'notifications'
+  | 'saved searches';
 
 export class DataUnavailableError extends Error {
   readonly code = DATA_UNAVAILABLE_CODE;

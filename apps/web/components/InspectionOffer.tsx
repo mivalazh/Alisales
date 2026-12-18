@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { useI18n } from '@/lib/i18n';
+import { useModalFocus } from '@/lib/useModalFocus';
 
 /**
  * Pre-purchase inspection booking. The workshop name is shown only where the
@@ -121,19 +122,17 @@ function BookingModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useModalFocus({ active: true, containerRef: dialogRef, onClose, initialFocus: '[data-autofocus]' });
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
-      document.removeEventListener('keydown', onKey);
       document.body.style.overflow = previous;
     };
-  }, [onClose]);
+  }, []);
 
   const set = (key: keyof typeof form, value: string) =>
     setForm((current) => ({ ...current, [key]: value }));
@@ -163,14 +162,16 @@ function BookingModal({
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('رزرو نوبت کارشناسی', 'Book an inspection')}
       className="fixed inset-0 z-[55] flex items-center justify-center bg-black/60 p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-card border border-line bg-card p-5 shadow-2xl"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('رزرو نوبت کارشناسی', 'Book an inspection')}
+        tabIndex={-1}
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-card border border-line bg-card p-5 shadow-2xl focus:outline-none"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center gap-2">
@@ -184,9 +185,10 @@ function BookingModal({
           </h2>
           <button
             type="button"
+            data-autofocus
             onClick={onClose}
             aria-label={t('بستن', 'Close')}
-            className="ms-auto flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-cta-soft hover:text-ink"
+            className="ms-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-cta-soft hover:text-ink"
           >
             <Icon name="close" size={16} />
           </button>
@@ -194,7 +196,7 @@ function BookingModal({
 
         {done ? (
           <div className="mt-4 space-y-2 text-sm">
-            <p className="rounded-field border border-ok/40 bg-ok/10 px-3 py-2 font-bold text-ok">
+            <p role="status" className="rounded-field border border-ok/40 bg-ok/10 px-3 py-2 font-bold text-ok">
               {t(
                 'نوبت شما ثبت شد؛ کارشناس برای تأیید ساعت با شما تماس می‌گیرد.',
                 'Your appointment is booked; the specialist will call you to confirm the time.',
@@ -214,6 +216,7 @@ function BookingModal({
           <div className="mt-3 space-y-2.5">
             <input
               className="field"
+              aria-label={t('نام و نام خانوادگی', 'Full name')}
               placeholder={t('نام و نام خانوادگی', 'Full name')}
               value={form.name}
               onChange={(event) => set('name', event.target.value)}
@@ -222,6 +225,7 @@ function BookingModal({
               className="field"
               inputMode="tel"
               dir="ltr"
+              aria-label={t('شماره تماس', 'Phone number')}
               placeholder="09xxxxxxxxx"
               value={form.phone}
               onChange={(event) => set('phone', event.target.value)}
@@ -244,6 +248,7 @@ function BookingModal({
             </div>
             <input
               className="field"
+              aria-label={t('خودروی مورد بررسی', 'Vehicle to inspect')}
               placeholder={t(
                 'خودروی مورد بررسی (مثلاً لندکروزر 2022)',
                 'Vehicle to inspect (e.g. Land Cruiser 2022)',
@@ -253,6 +258,7 @@ function BookingModal({
             />
             <input
               className="field"
+              aria-label={t('توضیح اختیاری', 'Optional note')}
               placeholder={t(
                 'توضیح اختیاری (سابقه، قطعه، نگرانی…)',
                 'Optional note (history, part, concern...)',

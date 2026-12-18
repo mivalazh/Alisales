@@ -62,7 +62,7 @@ function FooterColumn({
           <li key={link.href}>
             <Link
               href={link.href}
-              className="flex min-h-11 items-center text-sm font-semibold text-[#F4F1EC]/65 transition hover:text-[#F98513] focus-visible:text-[#F98513] focus-visible:outline-none"
+              className="flex min-h-11 items-center rounded-sm text-sm font-semibold text-[#F4F1EC]/65 transition hover:text-[#F98513] focus-visible:text-[#F98513] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F98513]"
             >
               {t(link.label, link.en)}
             </Link>
@@ -88,6 +88,7 @@ function EnamadSeal() {
         rel="noopener noreferrer"
         referrerPolicy="origin"
         aria-label="نماد اعتماد الکترونیکی"
+        className="rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F98513]"
       >
         <img
           src="https://trustseal.enamad.ir/logo.aspx?id=8743744&Code=7VHPkq3VWifTz2YgUPSKJVbz1XwaJ4iU"
@@ -156,7 +157,7 @@ export function SiteFooter() {
 
       <div className="relative mx-auto w-full max-w-[var(--content-max)] px-4 pb-6 pt-14 sm:px-6 sm:pt-16">
         <div className="flex flex-col items-start gap-2">
-          <BrandLockup size="md" />
+          <BrandLockup size="md" inverse />
           <p className="text-xs font-semibold leading-6 text-[#F4F1EC]/60">
             {t('بازار خودرو در کیش', 'Kish’s vehicle marketplace')}
           </p>
@@ -190,7 +191,7 @@ export function SiteFooter() {
             rel="noopener noreferrer"
             aria-label="Created by Miva Tech — opens in a new tab"
             dir="ltr"
-            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[var(--radius-pill)] border border-[#F4F1EC]/20 px-3 py-1 text-xs font-semibold tracking-wide text-[#F4F1EC]/70 transition hover:border-[#F98513]/70 hover:text-[#F98513]"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[var(--radius-pill)] border border-[#F4F1EC]/20 px-3 py-1 text-xs font-semibold tracking-wide text-[#F4F1EC]/70 transition hover:border-[#F98513]/70 hover:text-[#F98513] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F98513]"
           >
             <span>Created by</span>
             <span className="font-extrabold text-[#F4F1EC]">Miva Tech</span>
