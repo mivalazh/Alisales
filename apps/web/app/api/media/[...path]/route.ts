@@ -15,6 +15,7 @@ export async function GET(
     headers: {
       'content-type': media.mime,
       'cache-control': 'public, max-age=31536000, immutable',
+      'cdn-cache-control': 'public, max-age=31536000, immutable',
     },
   });
 }

@@ -1,7 +1,9 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { isPreSizedSource } from '@/lib/images';
 import { useI18n } from '@/lib/i18n';
 import { CURATED_AVATARS } from '@/lib/avatars';
 import { mediaFrame, withMediaFrame, type MediaFrame } from '@/lib/data/profile-cover';
@@ -67,11 +69,14 @@ export function ProfileAvatarAdjuster({ avatarUrl }: { avatarUrl: string | null 
       </p>
       <div className="flex items-center gap-3">
         <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border border-line bg-cta-soft">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <Image
             src={base}
             alt=""
-            className="h-full w-full object-cover"
+            fill
+            sizes="64px"
+            loading="lazy"
+            unoptimized={isPreSizedSource(base)}
+            className="object-cover"
             style={{
               objectPosition: `${frame.x}% ${frame.y}%`,
               transform: `scale(${frame.zoom})`,

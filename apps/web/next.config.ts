@@ -29,17 +29,24 @@ function assertCatalogueBuild(phase: string): void {
 
 /** Allow Supabase storage covers when a project URL is configured. */
 function storageImageHost(): NextConfig['images'] {
+  // Stored media paths are unique per upload (UUID file names), so an
+  // optimised variant for a given width never goes stale. Cache it for a
+  // year, matching the immutable storage objects.
+  const base: NonNullable<NextConfig['images']> = {
+    minimumCacheTTL: 31536000,
+  };
   const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!raw) return undefined;
+  if (!raw) return base;
   try {
     const hostname = new URL(raw).hostname;
     return {
+      ...base,
       remotePatterns: [
         { protocol: 'https', hostname, pathname: '/storage/v1/object/public/**' },
       ],
     };
   } catch {
-    return undefined;
+    return base;
   }
 }
 
@@ -125,12 +132,43 @@ const config: NextConfig = {
           { key: 'CDN-Cache-Control', value: 'public, max-age=31536000, immutable' },
         ],
       },
+      // Optimised image variants key on the source URL + width. Stored photos
+      // and avatars have unique file names, so the variant never goes stale;
+      // without this rule the catch-all would mark the optimiser no-store.
+      {
+        source: '/_next/image',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+          { key: 'CDN-Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
       // API responses are user/config sensitive and must not be cached.
       {
         source: '/api/:path*',
         headers: [
           { key: 'Cache-Control', value: 'private, no-store, max-age=0, must-revalidate' },
           { key: 'CDN-Cache-Control', value: 'no-store' },
+        ],
+      },
+      // Uploaded photos and profile/story media are content-addressed by a
+      // unique file name, so the read routes can be cached for a year. Listed
+      // after `/api/:path*` so these values win for the media URLs.
+      ...['/api/photos/:path*', '/api/media/profile-media/:path*', '/api/media/story-media/:path*'].map(
+        (source) => ({
+          source,
+          headers: [
+            { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+            { key: 'CDN-Cache-Control', value: 'public, max-age=31536000, immutable' },
+          ],
+        }),
+      ),
+      // Curated catalogue art keeps stable file names; cache it for 30 days and
+      // let the CDN revalidate in the background after that.
+      {
+        source: '/covers/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400' },
+          { key: 'CDN-Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400' },
         ],
       },
       // Catalogue HTML: one minute at the edge, then a background revalidate.

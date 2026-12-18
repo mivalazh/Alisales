@@ -70,9 +70,12 @@ async function storeInBucket(
   assertSafePath(path);
   const sb = admin();
   if (sb) {
-    const uploaded = await sb.storage
-      .from(bucket)
-      .upload(path, bytes, { contentType: mime, upsert: false });
+    const uploaded = await sb.storage.from(bucket).upload(path, bytes, {
+      contentType: mime,
+      // Every object gets a fresh UUID name; the bucket can serve it forever.
+      cacheControl: '31536000',
+      upsert: false,
+    });
     if (uploaded.error) throw new Error(`media upload failed: ${uploaded.error.message}`);
     const url = sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
     return { path, url };
