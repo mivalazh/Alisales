@@ -859,4 +859,28 @@ html[data-catalog-view='row'] .catalog-results .catalog-dots {
   display: none;
 }
 
+/* Footer doodle car: slow single-line glide along the bottom strip. */
+.doodle-car {
+  left: -160px;
+  animation: footer-car-drive 42s linear infinite;
+  will-change: transform;
+}
+
+@keyframes footer-car-drive {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(100vw + 320px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doodle-car {
+    animation: none;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
 /* theme tokens: navy #223382, price ink #b45309 (light) */

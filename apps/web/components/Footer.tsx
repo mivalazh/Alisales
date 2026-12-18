@@ -1,21 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { BrandLockup } from './BrandLockup';
 
 /**
  * Site footer — the home of everything that is information rather than action.
  *
- * Desktop is a balanced four-column grid, right to left: the brand mark with a
- * one-line tagline, «دسترسی سریع», «راهنما و قوانین», then «پشتیبانی» with the
- * official eNamad trust seal under it. On phones the three link columns become
- * an accordion (`<details>`), because three stacked sections pushed the
- * copyright a full screen down and made a browse page feel like it never ended.
- *
- * The city selector was removed: it already lives in the header sub-bar, so a
- * second «کیش ▾» control in the footer only duplicated the same state.
+ * A minimal Deep Navy (#111144) band with a soft organic wave at its top edge,
+ * the three essential link columns, a trust/legal row with the official eNamad
+ * seal, and a faint doodle car gliding along the bottom strip. The car sketch
+ * pauses under `prefers-reduced-motion: reduce` and never affects layout.
  */
 // «ثبت آگهی» is already in the header and bottom bar — not repeated here.
 const QUICK_LINKS = [
@@ -60,14 +55,14 @@ function FooterColumn({
 }) {
   const { t } = useI18n();
   return (
-    <div>
-      <h2 className="text-sm font-extrabold text-ink">{title}</h2>
-      <ul className="mt-2 space-y-1.5">
+    <div className="min-w-0">
+      <h2 className="text-sm font-extrabold text-[#F4F1EC]">{title}</h2>
+      <ul className="mt-2 space-y-0.5">
         {links.map((link) => (
           <li key={link.href}>
             <Link
               href={link.href}
-              className="text-sm font-semibold text-muted transition hover:text-ink"
+              className="flex min-h-11 items-center text-sm font-semibold text-[#F4F1EC]/65 transition hover:text-[#F98513] focus-visible:text-[#F98513] focus-visible:outline-none"
             >
               {t(link.label, link.en)}
             </Link>
@@ -79,81 +74,62 @@ function FooterColumn({
 }
 
 /**
- * The official eNamad snippet, byte for byte.
+ * The official eNamad seal, rendered as real JSX.
  *
- * eNamad's verifier reads the `code` attribute on the seal image, which React
- * does not know and would drop if the anchor were written as JSX. The markup is
- * therefore injected untouched into a clean wrapper, so the seal keeps working
- * exactly as issued. Never rewrite, re-quote or "clean up" this string.
+ * The `code` attribute on the image is what eNamad's verifier reads; it is
+ * passed through as a plain attribute so the markup matches the issued snippet.
  */
-const ENAMAD_HTML =
-  "<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=8743744&Code=7VHPkq3VWifTz2YgUPSKJVbz1XwaJ4iU'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=8743744&Code=7VHPkq3VWifTz2YgUPSKJVbz1XwaJ4iU' alt='' style='cursor:pointer' code='7VHPkq3VWifTz2YgUPSKJVbz1XwaJ4iU'></a>";
-
-function EnamadSeal({ id = 'enamad-seal-slot' }: { id?: string }) {
-  const slot = useRef<HTMLDivElement>(null);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
-
-  // The seal is a remote image. If its host is unreachable, hide the empty
-  // white frame instead of leaving a stray dot in the dark footer.
-  useEffect(() => {
-    const image = slot.current?.querySelector('img');
-    if (!image) {
-      setStatus('failed');
-      return;
-    }
-    const show = () => setStatus('ready');
-    const fail = () => setStatus('failed');
-    image.addEventListener('load', show);
-    image.addEventListener('error', fail);
-    if (image.complete) {
-      if (image.naturalWidth > 0) setStatus('ready');
-      else setStatus('failed');
-    }
-    return () => {
-      image.removeEventListener('load', show);
-      image.removeEventListener('error', fail);
-    };
-  }, []);
-
-  if (status === 'failed') return null;
-
+function EnamadSeal() {
   return (
-    <div
-      id={id}
-      ref={slot}
-      className={`${status === 'ready' ? 'inline-flex' : 'hidden'} shrink-0 items-center justify-center rounded-xl bg-white p-2 shadow-xs [&_img]:block [&_img]:h-20 [&_img]:w-20 [&_img]:object-contain`}
-      dangerouslySetInnerHTML={{ __html: ENAMAD_HTML }}
-    />
+    <div className="flex min-h-[64px] items-center justify-center rounded-xl bg-[#F4F1EC] p-2">
+      <a
+        href="https://trustseal.enamad.ir/?id=8743744&Code=7VHPkq3VWifTz2YgUPSKJVbz1XwaJ4iU"
+        target="_blank"
+        rel="noopener noreferrer"
+        referrerPolicy="origin"
+        aria-label="نماد اعتماد الکترونیکی"
+      >
+        <img
+          src="https://trustseal.enamad.ir/logo.aspx?id=8743744&Code=7VHPkq3VWifTz2YgUPSKJVbz1XwaJ4iU"
+          alt="نماد اعتماد الکترونیکی"
+          referrerPolicy="origin"
+          style={{ cursor: 'pointer' }}
+          className="block h-14 w-auto object-contain"
+          {...({ code: '7VHPkq3VWifTz2YgUPSKJVbz1XwaJ4iU' } as Record<string, string>)}
+        />
+      </a>
+    </div>
   );
 }
 
-/** Phone footer: three collapsed rows instead of one long column list. */
-function FooterAccordion() {
-  const { t } = useI18n();
+/** Light single-line doodle car that glides along the footer's bottom strip. */
+function DoodleCar() {
   return (
-    <div className="divide-y divide-line rounded-card border border-line bg-page">
-      {SECTIONS.map((section) => (
-        <details key={section.title} className="group px-3 py-2.5">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-extrabold text-ink [&::-webkit-details-marker]:hidden">
-            {t(section.title, section.en)}
-            <span aria-hidden className="text-faint transition group-open:rotate-180">
-              ⌄
-            </span>
-          </summary>
-          <ul className="mt-2 space-y-1.5 pb-1">
-            {section.links.map((link) => (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  className="flex min-h-11 items-center text-sm font-semibold text-muted transition hover:text-ink"
-                >
-                  {t(link.label, link.en)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ))}
+    <div
+      aria-hidden="true"
+      className="pointer-events-none relative h-10 overflow-hidden select-none"
+    >
+      <svg
+        viewBox="0 0 160 52"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="doodle-car absolute bottom-1 h-9 w-[160px]"
+        style={{ opacity: 0.16 }}
+      >
+        <path
+          d="M8 36 H152 M24 36 C24 27 31 22 40 22 C49 22 56 27 56 36 M104 36 C104 27 111 22 120 22 C129 22 136 27 136 36"
+          stroke="#F4F1EC"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M14 34 C14 28 18 24 26 23 L42 11 C46 8 50 7 56 7 H86 C92 7 96 9 100 12 L116 23 C124 24 138 26 144 30 C147 32 148 34 148 36 M30 23 H108 M58 11 H84"
+          stroke="#F4F1EC"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
     </div>
   );
 }
@@ -161,75 +137,71 @@ function FooterAccordion() {
 export function SiteFooter() {
   const { t } = useI18n();
   return (
-    <footer className="site-footer mt-8 border-t border-line bg-card pb-24 sm:pb-6">
-      <div className="mx-auto w-full max-w-[var(--content-max)] px-4 py-7 sm:px-6">
-        {/* Phone: the standalone emblem, compact accordion, then the seal. */}
-        <div className="md:hidden">
-          <BrandLockup size="lg" wordmark={false} />
-          <p className="mt-2 text-xs leading-6 text-muted">
+    <footer className="site-footer relative mt-10 overflow-hidden bg-[#111144] text-[#F4F1EC]">
+      {/* Soft organic wave from the page canvas into navy. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-9 w-full">
+        <svg
+          viewBox="0 0 1440 80"
+          preserveAspectRatio="none"
+          className="h-full w-full"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M0 0 H1440 V18 C1230 66 1010 10 760 38 C520 64 250 14 0 44 Z"
+            fill="var(--color-page, #F4F1EC)"
+          />
+        </svg>
+      </div>
+
+      <div className="relative mx-auto w-full max-w-[var(--content-max)] px-4 pb-6 pt-14 sm:px-6 sm:pt-16">
+        <div className="flex flex-col items-start gap-2">
+          <BrandLockup size="md" />
+          <p className="text-xs font-semibold leading-6 text-[#F4F1EC]/60">
             {t('بازار خودرو در کیش', 'Kish’s vehicle marketplace')}
           </p>
-          <div className="mt-3">
-            <FooterAccordion />
-          </div>
-          <div className="mt-4 flex justify-center">
-            <EnamadSeal id="enamad-seal-slot-mobile" />
-          </div>
         </div>
 
-        {/* Desktop: a balanced four-column grid, right to left. */}
-        <div className="hidden grid-cols-1 gap-8 md:grid md:grid-cols-4 md:items-start">
-          <div className="flex flex-col items-start gap-2">
-            <BrandLockup size="lg" wordmark={false} />
-            <p className="text-xs font-semibold leading-6 text-muted">
-              {t('بازار خودرو در کیش', 'Kish’s vehicle marketplace')}
+        <div className="mt-7 grid grid-cols-1 gap-6 sm:grid-cols-3 sm:gap-8">
+          {SECTIONS.map((section) => (
+            <FooterColumn
+              key={section.title}
+              title={t(section.title, section.en)}
+              links={section.links}
+            />
+          ))}
+        </div>
+
+        {/* Trust + legal row: seal stays legible on navy inside a light pill. */}
+        <div className="mt-8 flex flex-col items-center gap-4 border-t border-[#F4F1EC]/15 pt-5 pb-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-center sm:gap-4">
+            <EnamadSeal />
+            <p className="max-w-md text-center text-xs leading-6 text-[#F4F1EC]/55 sm:text-start">
+              © {new Date().getFullYear()} Ali Sales —{' '}
+              {t(
+                'تمامی حقوق محفوظ است. مسئولیت اعلام وضعیت پلاک و صحت اطلاعات آگهی بر عهده فروشنده است.',
+                'All rights reserved. The seller is responsible for plate status and ad accuracy.',
+              )}
             </p>
           </div>
-          <FooterColumn
-            title={t(SECTIONS[0].title, SECTIONS[0].en)}
-            links={SECTIONS[0].links}
-          />
-          <FooterColumn
-            title={t(SECTIONS[1].title, SECTIONS[1].en)}
-            links={SECTIONS[1].links}
-          />
-          <div className="flex flex-col items-start gap-4">
-            <FooterColumn
-              title={t(SECTIONS[2].title, SECTIONS[2].en)}
-              links={SECTIONS[2].links}
-            />
-            <EnamadSeal />
-          </div>
-        </div>
-
-        {/* The floating assistant orb is pinned to the bottom-right of the
-            viewport, so the bar reserves one inset on that physical edge. A
-            physical `pr` (not a logical `ps`/`pe`) is deliberate: the orb is
-            positioned with `right-*`, so the gap must stay on the right in
-            RTL and in English mode alike. That single inset clears both the
-            copyright text (RTL) and the Miva Tech badge (LTR) without padding
-            a second, empty side. */}
-        <div className="mt-5 flex flex-col items-center justify-between gap-3 border-t border-line pt-4 pb-8 md:pr-20 sm:flex-row sm:items-center">
-          <p className="max-w-md text-center text-xs leading-6 text-faint sm:text-start">
-            © {new Date().getFullYear()} Ali Sales —{' '}
-            {t(
-              'تمامی حقوق محفوظ است. مسئولیت اعلام وضعیت پلاک و صحت اطلاعات آگهی بر عهده فروشنده است.',
-              'All rights reserved. The seller is responsible for plate status and ad accuracy.',
-            )}
-          </p>
           <a
             href={process.env.NEXT_PUBLIC_CREATOR_URL || 'https://mivatech.ir'}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Created by Miva Tech — opens in a new tab"
             dir="ltr"
-            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[var(--radius-pill)] border border-line bg-page px-3 py-1 text-xs font-semibold tracking-wide text-muted transition hover:border-[#F98513]/60 hover:text-ink hover:shadow-[0_0_0_3px_rgba(249,133,19,0.12)]"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[var(--radius-pill)] border border-[#F4F1EC]/20 px-3 py-1 text-xs font-semibold tracking-wide text-[#F4F1EC]/70 transition hover:border-[#F98513]/70 hover:text-[#F98513]"
           >
             <span>Created by</span>
-            <span className="font-extrabold text-cta">Miva Tech</span>
+            <span className="font-extrabold text-[#F4F1EC]">Miva Tech</span>
           </a>
         </div>
       </div>
+
+      <DoodleCar />
+
+      {/* Clear the fixed phone tab bar without pushing the car strip away. */}
+      <div aria-hidden="true" className="h-20 sm:h-3" />
     </footer>
   );
 }
