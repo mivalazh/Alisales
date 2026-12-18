@@ -31,6 +31,7 @@ import { VerifiedStar, sellerDisplayName } from '@/components/SellerVerified';
 import { SoldBadge } from '@/components/SoldBadge';
 import { getListing, getSellerPhone } from '@/lib/data/listings';
 import { profileCustomization } from '@/lib/data/social-store';
+import { mediaFrameStyle } from '@/lib/data/profile-cover';
 import { getUser } from '@/lib/data/s2-store';
 import { isPublicSellerProfile, resolveSellerProfileMode } from '@/lib/seller-visibility';
 import { brandLatinFor, sellerText, vehicleTitle } from '@/lib/listing-text';
@@ -653,11 +654,12 @@ export default async function ListingDetailPage({
                 >
                   {sellerCustom?.avatarUrl ? (
                     <img
-                      src={sellerCustom.avatarUrl}
+                      src={(sellerCustom.avatarUrl ?? '').split('?')[0] ?? ''}
                       alt=""
                       width={44}
                       height={44}
                       className="h-full w-full object-cover"
+                      style={mediaFrameStyle(sellerCustom.avatarUrl)}
                     />
                   ) : (
                     <span aria-hidden="true">{sellerName.trim().charAt(0)}</span>

@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { badgeFor, type BadgeKey } from '@studio/design';
-import { postingAgeLabel } from '@alisales/schemas';
+import { CITY_LABELS, postingAgeLabel } from '@alisales/schemas';
 import type { ReactNode } from 'react';
 import type { ListingCardData } from '@/lib/data/listings';
 import { brandLatinFor, vehicleTitle } from '@/lib/listing-text';
@@ -47,7 +47,7 @@ export function ListingRow({
 
   return (
     <li className="relative min-w-0 overflow-hidden rounded-card border border-line bg-card transition hover:border-line-strong hover:shadow-lg">
-      <Link href={`/listing/${listing.slug}`} className="relative flex items-stretch gap-3 p-3 sm:gap-4 sm:p-4">
+      <Link href={`/listing/${listing.slug}`} className="relative flex items-center gap-3 p-3 sm:gap-4 sm:p-4">
         {/* Strict square frame: the photo fills the whole slot edge to edge,
             so no grey strip can appear under a short or stretched image. */}
         <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-sunken">
@@ -97,24 +97,27 @@ export function ListingRow({
             </p>
           )}
 
-          <h3
-            className={`truncate text-sm font-extrabold leading-tight sm:text-base ${
-              sold ? 'text-muted' : 'text-ink'
-            }`}
-          >
-            {part ? (
-              title
-            ) : (
-              <>
-                <bdi>{vehicleTitle(listing)}</bdi>{' '}
-                {listing.year > 0 && <span className="font-bold">{listing.year}</span>}
-              </>
-            )}
-          </h3>
+          <div className="flex min-w-0 items-center gap-2">
+            <h3
+              className={`min-w-0 flex-1 truncate text-sm font-extrabold leading-tight sm:text-base ${
+                sold ? 'text-muted' : 'text-ink'
+              }`}
+            >
+              {part ? (
+                title
+              ) : (
+                <>
+                  <bdi>{vehicleTitle(listing)}</bdi>{' '}
+                  {listing.year > 0 && <span className="font-bold">{listing.year}</span>}
+                </>
+              )}
+            </h3>
+            <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-bold text-muted">
+              <Icon name="pin" size={12} />
+              {t(CITY_LABELS[listing.city] ?? listing.city)}
+            </span>
+          </div>
 
-          {/* The spec/city line is gone here too: full specs live on the
-              detail page, so the title runs straight into the price with the
-              row's own 6px rhythm. */}
           <div className="mt-auto flex items-end justify-between gap-2">
             <PriceText irr={listing.priceIRR} sold={sold} hideAed={listing.hideAed} />
           </div>

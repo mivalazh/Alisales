@@ -12,7 +12,7 @@ import { getSession } from '@/lib/auth/session';
 import { getUser, listFavoriteIds, listingsBySeller } from '@/lib/data/s2-store';
 import { averageRating, reviewsFor } from '@/lib/data/reviews';
 import { followedSellerIds, profileCustomization } from '@/lib/data/social-store';
-import { coverForSeller, coverPosition } from '@/lib/data/profile-cover';
+import { coverForSeller, mediaFrameStyle } from '@/lib/data/profile-cover';
 import { isPreSizedSource } from '@/lib/images';
 import { listStoriesByAuthor } from '@/lib/data/platform-store';
 import { Icon, type IconName } from '@/components/Icon';
@@ -22,6 +22,7 @@ import { DataUnavailableNotice } from '@/components/DataUnavailableNotice';
 import { isDataUnavailable } from '@/lib/data/unavailable';
 import { ProfileMediaButton } from '@/components/ProfileMediaButton';
 import { ProfileCoverPosition } from '@/components/ProfileCoverPosition';
+import { ProfileAvatarAdjuster } from '@/components/ProfileAvatarAdjuster';
 import { getLanguage } from '@/lib/i18n/server';
 import { serverT } from '@/lib/i18n/server';
 
@@ -158,7 +159,7 @@ export default async function ProfilePage() {
               width={1600}
               height={480}
               className="h-full w-full object-cover"
-              style={{ objectPosition: `50% ${coverPosition(custom.coverUrl)}%` }}
+              style={mediaFrameStyle(custom.coverUrl)}
             />
           ) : (
             // A deterministic catalogue vehicle, the same photo the public
@@ -183,7 +184,14 @@ export default async function ProfilePage() {
               <div className="inline-flex h-[4.5rem] w-[4.5rem] items-center justify-center overflow-hidden rounded-full border-4 border-card bg-cta-soft text-2xl font-extrabold leading-none text-ink shadow-lg select-none sm:h-20 sm:w-20 sm:text-3xl">
                 {custom?.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={custom.avatarUrl} alt="" width={512} height={512} className="h-full w-full object-cover" />
+                  <img
+                    src={(custom.avatarUrl ?? '').split('?')[0] ?? ''}
+                    alt=""
+                    width={512}
+                    height={512}
+                    className="h-full w-full object-cover"
+                    style={mediaFrameStyle(custom.avatarUrl)}
+                  />
                 ) : (
                   <span aria-hidden="true" className="inline-flex items-center justify-center leading-none select-none">
                     {initial}
@@ -213,6 +221,8 @@ export default async function ProfilePage() {
               </div>
             </div>
           </div>
+
+          <ProfileAvatarAdjuster avatarUrl={custom?.avatarUrl ?? null} />
 
           {custom?.bio?.trim() ? (
             <p className="mt-2.5 whitespace-pre-line text-xs leading-6 text-muted sm:text-sm">

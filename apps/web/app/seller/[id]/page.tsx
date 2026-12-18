@@ -18,7 +18,7 @@ import { getLanguage } from '@/lib/i18n/server';
 import { serverT } from '@/lib/i18n/server';
 import { postingAgeEnglish } from '@/lib/i18n/dictionary';
 import { translateListingContentToEn } from '@/lib/i18n/content';
-import { coverForSeller, coverPosition } from '@/lib/data/profile-cover';
+import { coverForSeller, mediaFrameStyle } from '@/lib/data/profile-cover';
 
 export async function generateMetadata({
   params,
@@ -105,7 +105,7 @@ export default async function SellerPage({
             sizes="100vw"
             priority
             className="object-cover"
-            style={{ objectPosition: `50% ${coverPosition(profile.coverUrl)}%` }}
+            style={mediaFrameStyle(profile.coverUrl)}
           />
           <div className="absolute top-3 right-3 z-20">
             <DetailBackButton fallbackHref="/" />
@@ -123,7 +123,14 @@ export default async function SellerPage({
             >
               {profile.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={profile.avatarUrl} alt="" width={512} height={512} className="h-full w-full object-cover" />
+                <img
+                  src={(profile.avatarUrl ?? '').split('?')[0] ?? ''}
+                  alt=""
+                  width={512}
+                  height={512}
+                  className="h-full w-full object-cover"
+                  style={mediaFrameStyle(profile.avatarUrl)}
+                />
               ) : (
                 profile.initials
               )}

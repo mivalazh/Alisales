@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { maskPhone, profileModeFor } from '@alisales/schemas';
 import { profileCustomization } from '@/lib/data/social-store';
 import { AccountModeForm } from '@/components/AccountModeForm';
+import { SubscriptionPlans } from '@/components/SubscriptionPlans';
 import { getSession } from '@/lib/auth/session';
 import { hasAccountPassword } from '@/lib/auth/password';
 import { LogoutButton } from '@/components/LogoutButton';
@@ -76,6 +77,8 @@ export default async function SettingsPage() {
         initialMode={profileMode}
         initialBusinessType={custom?.businessType ?? null}
       />
+
+      <SubscriptionPlans />
 
       <section className="rounded-card border border-line bg-card p-4">
         <h2 className="font-extrabold">{t('رمز عبور', 'Password')}</h2>
