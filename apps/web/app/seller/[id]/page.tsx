@@ -18,7 +18,7 @@ import { getLanguage } from '@/lib/i18n/server';
 import { serverT } from '@/lib/i18n/server';
 import { postingAgeEnglish } from '@/lib/i18n/dictionary';
 import { translateListingContentToEn } from '@/lib/i18n/content';
-import { coverForSeller } from '@/lib/data/profile-cover';
+import { coverForSeller, coverPosition } from '@/lib/data/profile-cover';
 
 export async function generateMetadata({
   params,
@@ -99,12 +99,13 @@ export default async function SellerPage({
             flat orange banner. */}
         <div className="relative h-32 w-full overflow-hidden bg-sunken sm:h-44">
           <Image
-            src={profile.coverUrl ?? coverForSeller(profile.id)}
+            src={(profile.coverUrl ?? coverForSeller(profile.id)).split('?')[0] ?? ''}
             alt=""
             fill
             sizes="100vw"
             priority
             className="object-cover"
+            style={{ objectPosition: `50% ${coverPosition(profile.coverUrl)}%` }}
           />
           <div className="absolute top-3 right-3 z-20">
             <DetailBackButton fallbackHref="/" />

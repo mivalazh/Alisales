@@ -32,3 +32,25 @@ export function coverForSeller(sellerId: string): string {
   }
   return VEHICLE_COVERS[Math.abs(hash) % VEHICLE_COVERS.length]!;
 }
+
+/** Vertical position (0-100) stored as a `pos` query param on the cover URL. */
+export function coverPosition(url: string | null | undefined): number {
+  if (!url) return 50;
+  const qIndex = url.indexOf('?');
+  if (qIndex < 0) return 50;
+  const params = new URLSearchParams(url.slice(qIndex + 1));
+  const raw = params.get('pos');
+  const n = raw ? Number(raw) : NaN;
+  if (!Number.isFinite(n)) return 50;
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
+/** Return the cover URL with its `pos` query param set to the given value. */
+export function withCoverPosition(url: string, pos: number): string {
+  const qIndex = url.indexOf('?');
+  const path = qIndex >= 0 ? url.slice(0, qIndex) : url;
+  const search = qIndex >= 0 ? url.slice(qIndex + 1) : '';
+  const params = new URLSearchParams(search);
+  params.set('pos', String(Math.max(0, Math.min(100, Math.round(pos)))));
+  return `${path}?${params.toString()}`;
+}

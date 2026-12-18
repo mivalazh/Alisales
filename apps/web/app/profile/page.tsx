@@ -12,7 +12,7 @@ import { getSession } from '@/lib/auth/session';
 import { getUser, listFavoriteIds, listingsBySeller } from '@/lib/data/s2-store';
 import { averageRating, reviewsFor } from '@/lib/data/reviews';
 import { followedSellerIds, profileCustomization } from '@/lib/data/social-store';
-import { coverForSeller } from '@/lib/data/profile-cover';
+import { coverForSeller, coverPosition } from '@/lib/data/profile-cover';
 import { isPreSizedSource } from '@/lib/images';
 import { listStoriesByAuthor } from '@/lib/data/platform-store';
 import { Icon, type IconName } from '@/components/Icon';
@@ -21,6 +21,7 @@ import { LogoutButton } from '@/components/LogoutButton';
 import { DataUnavailableNotice } from '@/components/DataUnavailableNotice';
 import { isDataUnavailable } from '@/lib/data/unavailable';
 import { ProfileMediaButton } from '@/components/ProfileMediaButton';
+import { ProfileCoverPosition } from '@/components/ProfileCoverPosition';
 import { getLanguage } from '@/lib/i18n/server';
 import { serverT } from '@/lib/i18n/server';
 
@@ -152,11 +153,12 @@ export default async function ProfilePage() {
           {custom?.coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={custom.coverUrl}
+              src={(custom.coverUrl ?? '').split('?')[0] ?? ''}
               alt={t('کاور پروفایل')}
               width={1600}
               height={480}
               className="h-full w-full object-cover"
+              style={{ objectPosition: `50% ${coverPosition(custom.coverUrl)}%` }}
             />
           ) : (
             // A deterministic catalogue vehicle, the same photo the public
@@ -169,10 +171,12 @@ export default async function ProfilePage() {
               priority
               unoptimized={isPreSizedSource(coverForSeller(session.sub))}
               className="object-cover"
+              style={{ objectPosition: '50% 50%' }}
             />
           )}
           <ProfileMediaButton kind="cover" label={t('تغییر کاور پروفایل')} />
         </div>
+        <ProfileCoverPosition coverUrl={custom?.coverUrl ?? null} />
         <div className="px-4 pb-4 sm:px-6">
           <div className="flex items-start gap-3 sm:gap-4">
             <div className="relative -mt-9 shrink-0 sm:-mt-11">
