@@ -113,7 +113,7 @@ export function BrandModelBox({
             <button
               type="button"
               onClick={() => onPick('')}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-pill)] border border-line bg-page px-3 py-1.5 text-xs font-extrabold text-ink transition hover:border-line-strong"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-pill)] border border-line bg-page px-3 py-1.5 text-xs font-extrabold text-ink transition hover:border-line-strong"
             >
               <Icon name="arrowLeft" size={14} />
               {t('بازگشت به همه برندها', 'Back to all brands')}

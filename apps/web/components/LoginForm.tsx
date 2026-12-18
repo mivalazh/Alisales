@@ -483,7 +483,7 @@ export function LoginForm() {
               type="button"
               onClick={() => void resendResetCode()}
               disabled={busy || wait > 0}
-              className="flex min-h-10 w-full items-center justify-center text-center text-xs font-bold text-muted disabled:opacity-60"
+              className="flex min-h-11 w-full items-center justify-center text-center text-xs font-bold text-muted disabled:opacity-60"
             >
               {wait > 0 && !refused
                 ? t(`ارسال دوباره کد تا ${wait} ثانیه`, `Resend code in ${wait} seconds`)
@@ -501,7 +501,7 @@ export function LoginForm() {
                 setError(null);
                 setNotice(null);
               }}
-              className="flex min-h-10 w-full items-center justify-center text-center text-xs font-bold text-faint"
+              className="flex min-h-11 w-full items-center justify-center text-center text-xs font-bold text-faint"
             >
               {t('بازگشت به ورود با رمز عبور', 'Back to password sign-in')}
             </button>
@@ -562,7 +562,7 @@ export function LoginForm() {
             type="button"
             onClick={() => void forgotPassword()}
             disabled={busy}
-            className="flex min-h-10 w-full items-center justify-center rounded-full bg-cta-soft px-3 py-2 text-center text-xs font-extrabold text-ink transition hover:bg-cta hover:text-white disabled:opacity-60"
+            className="flex min-h-11 w-full items-center justify-center rounded-full bg-cta-soft px-3 py-2 text-center text-xs font-extrabold text-ink transition hover:bg-cta hover:text-white disabled:opacity-60"
           >
             {t('رمز عبور خود را فراموش کرده‌اید؟', 'Forgot password?')}
           </button>
@@ -706,7 +706,7 @@ export function LoginForm() {
             type="button"
             onClick={() => void requestCode()}
             disabled={busy || wait > 0}
-            className="flex min-h-10 w-full items-center justify-center text-center text-xs font-bold text-muted disabled:opacity-60"
+            className="flex min-h-11 w-full items-center justify-center text-center text-xs font-bold text-muted disabled:opacity-60"
           >
             {wait > 0 && !refused
               ? t(
@@ -725,7 +725,7 @@ export function LoginForm() {
               setError(null);
               setNotice(null);
             }}
-            className="flex min-h-10 w-full items-center justify-center text-center text-xs font-bold text-faint"
+            className="flex min-h-11 w-full items-center justify-center text-center text-xs font-bold text-faint"
           >
             {t('تغییر شماره موبایل', 'Change mobile number')}
           </button>

@@ -122,7 +122,7 @@ export default async function MonitoringPage() {
         </div>
         <Link
           href="/admin"
-          className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-bold text-muted transition hover:text-ink"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-bold text-muted transition hover:text-ink"
         >
           <Icon name="arrowLeft" size={16} />
           پنل مدیریت

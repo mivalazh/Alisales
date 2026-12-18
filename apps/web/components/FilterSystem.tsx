@@ -75,7 +75,7 @@ function Group({
 }) {
   return (
     <details open={open} className="group border-b border-line py-2 last:border-b-0">
-      <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 py-1 text-sm font-extrabold text-ink">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-1 text-sm font-extrabold text-ink">
         {title}
         <Icon
           name="chevronDown"
@@ -227,7 +227,7 @@ function YearGrid({
               type="button"
               onClick={() => setActiveBound('from')}
               aria-pressed={activeBound === 'from'}
-              className={`min-h-10 min-w-0 flex-1 rounded-field border px-2 py-1.5 text-start transition ${
+              className={`min-h-11 min-w-0 flex-1 rounded-field border px-2 py-1.5 text-start transition ${
                 activeBound === 'from'
                   ? 'border-[#F98513]/50 bg-[#F98513]/10 text-ink'
                   : 'border-line bg-page text-muted hover:border-line-strong'
@@ -244,7 +244,7 @@ function YearGrid({
               type="button"
               onClick={() => setActiveBound('to')}
               aria-pressed={activeBound === 'to'}
-              className={`min-h-10 min-w-0 flex-1 rounded-field border px-2 py-1.5 text-start transition ${
+              className={`min-h-11 min-w-0 flex-1 rounded-field border px-2 py-1.5 text-start transition ${
                 activeBound === 'to'
                   ? 'border-[#F98513]/50 bg-[#F98513]/10 text-ink'
                   : 'border-line bg-page text-muted hover:border-line-strong'
@@ -259,7 +259,7 @@ function YearGrid({
               <button
                 type="button"
                 onClick={reset}
-                className="inline-flex min-h-9 shrink-0 items-center rounded-full bg-cta-soft px-2.5 py-1 text-[10px] font-extrabold text-ink"
+                className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-cta-soft px-2.5 py-1 text-[10px] font-extrabold text-ink"
               >
                 {t('پاک کردن', 'Clear')}
               </button>
@@ -531,7 +531,7 @@ export function FilterGroups({
           <button
             type="button"
             onClick={() => setShowAllBrands((v) => !v)}
-            className="mt-2 inline-flex min-h-9 items-center rounded-full border border-line bg-card px-3 py-1.5 text-[11px] font-bold text-ink transition hover:border-cta hover:text-cta"
+            className="mt-2 inline-flex min-h-11 items-center rounded-full border border-line bg-card px-3 py-1.5 text-[11px] font-bold text-ink transition hover:border-cta hover:text-cta"
           >
             {showAllBrands
               ? t('نمایش کمتر', 'Show less')

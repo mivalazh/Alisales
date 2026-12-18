@@ -37,7 +37,7 @@ export function ListEmptyState({
       </p>
       <Link
         href={actionHref}
-        className="mt-6 inline-flex min-h-10 items-center justify-center rounded-[var(--radius-pill)] bg-[#111144] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#1b1b57] active:scale-[0.98] dark:bg-[#F98513] dark:text-[#111144] dark:hover:bg-[#ffa13d]"
+        className="mt-6 inline-flex min-h-11 items-center justify-center rounded-[var(--radius-pill)] bg-[#111144] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#1b1b57] active:scale-[0.98] dark:bg-[#F98513] dark:text-[#111144] dark:hover:bg-[#ffa13d]"
       >
         {actionLabel}
       </Link>
