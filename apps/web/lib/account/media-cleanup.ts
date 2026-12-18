@@ -102,74 +102,28 @@ export async function queueFailedMediaCleanup(
 }
 
 /**
- * Remove queued rows for an account.
- *
- * Delete exact queued targets/paths when they are known. When an account id is
- * also given, delete the matching queued rows by id so a prefix pattern can
- * never remove or keep the wrong row.
+ * Remove queued rows. Pass exact targets to clear those rows, or an account
+ * id to clear every queued row under that account folder.
  */
 export async function clearPendingMediaCleanup(
   sb: SupabaseClient,
-  userIdOrTargets:
-    | string
-    | readonly MediaCleanupTarget[]
-    | {
-        userId?: string;
-        targets?: readonly MediaCleanupTarget[];
-        paths?: readonly string[];
-        mediaTargets?: readonly MediaCleanupTarget[];
-      } = '',
-  maybeTargets?: readonly MediaCleanupTarget[] | readonly string[],
+  userIdOrTargets: string | readonly MediaCleanupTarget[],
 ): Promise<void> {
   let userId = '';
   let targets: readonly MediaCleanupTarget[] = [];
-  let paths: readonly string[] = [];
 
   if (typeof userIdOrTargets === 'string') {
     userId = userIdOrTargets;
-    if (Array.isArray(maybeTargets)) {
-      if (maybeTargets.length === 0 || typeof maybeTargets[0] === 'string') {
-        paths = maybeTargets as readonly string[];
-      } else {
-        targets = maybeTargets as readonly MediaCleanupTarget[];
-      }
-    }
   } else if (Array.isArray(userIdOrTargets)) {
-    const values = userIdOrTargets as readonly unknown[];
-    if (values.length === 0 || typeof values[0] === 'string') {
-      paths = values as readonly string[];
-    } else {
-      targets = values as readonly MediaCleanupTarget[];
-    }
-  } else if (userIdOrTargets && typeof userIdOrTargets === 'object') {
-    const value = userIdOrTargets as {
-      userId?: string;
-      targets?: readonly MediaCleanupTarget[];
-      paths?: readonly string[];
-      mediaTargets?: readonly MediaCleanupTarget[];
-    };
-    if (typeof value.userId === 'string') userId = value.userId;
-    if (Array.isArray(value.targets)) targets = value.targets;
-    if (Array.isArray(value.paths)) paths = value.paths;
-    if (Array.isArray(value.mediaTargets)) targets = value.mediaTargets;
+    targets = userIdOrTargets as readonly MediaCleanupTarget[];
   }
 
-  const uniqueTargets = targets.length > 0 ? dedupeTargets(targets) : [];
-  if (uniqueTargets.length > 0) {
-    for (const target of uniqueTargets) {
-      const { error } = await sb
-        .from('account_media_cleanup')
-        .delete()
-        .eq('bucket', target.bucket)
-        .eq('path', target.path);
-      if (error) throw new Error('pending media cleanup row delete failed');
-    }
-  }
-  if (paths.length > 0) {
+  for (const target of dedupeTargets(targets)) {
     const { error } = await sb
       .from('account_media_cleanup')
       .delete()
-      .in('path', [...paths]);
+      .eq('bucket', target.bucket)
+      .eq('path', target.path);
     if (error) throw new Error('pending media cleanup row delete failed');
   }
   if (!userId) return;

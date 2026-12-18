@@ -319,10 +319,10 @@ describe('clearPendingMediaCleanup exact queued paths', () => {
       { bucket: 'profile-media', path: `${USER}-extra/avatar.webp` },
     ]);
 
-    await clearPendingMediaCleanup(fakeAdmin(), {
-      userId: USER,
-      targets: [{ bucket: 'photos', path: 'legacy/photo.webp' }],
-    });
+    await clearPendingMediaCleanup(fakeAdmin(), [
+      { bucket: 'photos', path: 'legacy/photo.webp' },
+    ]);
+    await clearPendingMediaCleanup(fakeAdmin(), USER);
 
     expect(socialTables.account_media_cleanup).toHaveLength(1);
     expect(socialTables.account_media_cleanup[0]?.path).toBe(`${USER}-extra/avatar.webp`);

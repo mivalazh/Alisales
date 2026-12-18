@@ -996,7 +996,8 @@ export async function deleteAccount(userId: string): Promise<void> {
     throw error;
   }
   try {
-    await clearPendingMediaCleanup(sb, { userId, targets: storageTargets });
+    await clearPendingMediaCleanup(sb, storageTargets);
+    await clearPendingMediaCleanup(sb, userId);
   } catch {
     console.warn('[alisales] pending media cleanup clear failed');
   }
