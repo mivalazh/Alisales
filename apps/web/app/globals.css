@@ -654,7 +654,7 @@ html.app-standalone button {
 /* ── Catalog results: CSS-first view ──────────────────────────────────────
  * Browse pages are prerendered once and served to every visitor, so the
  * document itself cannot know the viewport. The default layout is therefore
- * decided here — compact rows on a phone, grid tiles from 768px — and an
+ * decided here — a 2-column grid on a phone, 4 columns on desktop — and an
  * explicit choice is applied through `<html data-catalog-view>`, which the head
  * bootstrap script sets before the first paint (see lib/catalog-view.ts).
  *
@@ -664,8 +664,8 @@ html.app-standalone button {
  * win over the direction utilities on the same elements.
  */
 .catalog-results {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -712,11 +712,12 @@ html.app-standalone button {
   inset-inline-start: 8px;
 }
 
-/* Results list: compact row on a phone (96px cover at the start edge), tile
-   from `md` — the same markup, so the server HTML is already right. */
+/* Results list: grid by default — 2 columns on a phone, 4 on desktop. The
+   compact row layout is still reachable through the view toggle
+   (data-catalog-view='row'). */
 .catalog-results {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -725,68 +726,41 @@ html.app-standalone button {
 }
 
 .catalog-results .catalog-item {
-  flex-direction: row;
-  align-items: stretch;
-  gap: 12px;
-  padding: 12px;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
 }
 
 .catalog-results .catalog-item-media {
-  width: 96px;
-  height: 96px;
-  aspect-ratio: auto;
-  border-radius: 12px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 4;
+  border-radius: 0;
 }
 
 .catalog-results .catalog-item .catalog-favorite {
-  top: 12px;
-  inset-inline-start: auto;
-  inset-inline-end: 12px;
+  top: 8px;
+  inset-inline-start: 8px;
+  inset-inline-end: auto;
 }
 
 .catalog-results .catalog-item-body {
-  padding: 0;
-  padding-inline-end: 48px;
+  padding: 12px;
 }
 
 .catalog-results .catalog-item-slot,
 .catalog-results .catalog-dots {
-  display: none;
+  display: flex;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 640px) {
   .catalog-results {
-    display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
   }
 
-  .catalog-results .catalog-item {
-    flex-direction: column;
-    gap: 0;
-    padding: 0;
-  }
-
   .catalog-results .catalog-item-media {
-    width: 100%;
-    height: auto;
     aspect-ratio: var(--photo-aspect);
-    border-radius: 0;
-  }
-
-  .catalog-results .catalog-item .catalog-favorite {
-    top: 8px;
-    inset-inline-start: 8px;
-    inset-inline-end: auto;
-  }
-
-  .catalog-results .catalog-item-body {
-    padding: 12px;
-  }
-
-  .catalog-results .catalog-item-slot,
-  .catalog-results .catalog-dots {
-    display: flex;
   }
 }
 

@@ -23,7 +23,9 @@ export const catalogViewBootstrapScript = `(function(){try{var v=localStorage.ge
 export function readCatalogView(): CatalogView {
   const attr = document.documentElement.getAttribute('data-catalog-view');
   if (attr === 'grid' || attr === 'row') return attr;
-  return window.matchMedia('(min-width: 768px)').matches ? 'grid' : 'row';
+  // The default layout is now a grid at every width, so the toggle reflects
+  // that unless the visitor explicitly chose rows.
+  return 'grid';
 }
 
 /** Apply a choice now (CSS responds immediately) and remember it. */
