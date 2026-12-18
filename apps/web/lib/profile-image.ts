@@ -98,29 +98,46 @@ export async function profileImageBlob(file: File, maxEdge: number): Promise<Pro
     throw new ProfileImageError('خواندن فایل تصویر ممکن نیست؛ فایل دیگری انتخاب کنید.');
   }
 
-  const scale = Math.min(1, maxEdge / Math.max(source.width, source.height));
-  const width = Math.max(1, Math.round(source.width * scale));
-  const height = Math.max(1, Math.round(source.height * scale));
-
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
+  let currentMaxEdge = maxEdge;
+  let canvas = document.createElement('canvas');
+  let ctx = canvas.getContext('2d');
   if (!ctx) {
     throw new ProfileImageError('پردازش تصویر در این مرورگر در دسترس نیست.');
   }
-  source.draw(ctx, width, height);
 
+  let width = 0;
+  let height = 0;
+  let blob: Blob | null = null;
   let quality = PROFILE_IMAGE_QUALITY;
-  let blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, 'image/webp', quality),
-  );
-  while (blob && blob.size > MAX_PROFILE_MEDIA_BYTES && quality > 0.4) {
-    quality -= 0.1;
+
+  // Compress in two stages: first lower quality, then shrink dimensions, until
+  // the blob fits under the byte cap. This avoids the "image too large" error
+  // on big photos instead of rejecting them outright.
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const scale = Math.min(1, currentMaxEdge / Math.max(source.width, source.height));
+    width = Math.max(1, Math.round(source.width * scale));
+    height = Math.max(1, Math.round(source.height * scale));
+    canvas.width = width;
+    canvas.height = height;
+    ctx = canvas.getContext('2d');
+    if (!ctx) throw new ProfileImageError('پردازش تصویر در این مرورگر در دسترس نیست.');
+    ctx.clearRect(0, 0, width, height);
+    source.draw(ctx, width, height);
+
+    quality = PROFILE_IMAGE_QUALITY;
     blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, 'image/webp', quality),
     );
+    while (blob && blob.size > MAX_PROFILE_MEDIA_BYTES && quality > 0.35) {
+      quality -= 0.08;
+      blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, 'image/webp', quality),
+      );
+    }
+    if (blob && blob.size <= MAX_PROFILE_MEDIA_BYTES) break;
+    currentMaxEdge = Math.max(200, Math.round(currentMaxEdge * 0.75));
   }
+
   if (!blob) throw new ProfileImageError('تبدیل تصویر به WebP ممکن نیست.');
   if (blob.size > MAX_PROFILE_MEDIA_BYTES) {
     throw new ProfileImageError('حجم تصویر بیش از حد مجاز است.');

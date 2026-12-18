@@ -48,6 +48,7 @@ export const MIGRATION_FILES = [
   '0035_account_deletion_restrict.sql',
   '0036_account_deletion_audit.sql',
   '0037_account_media_cleanup_lease.sql',
+  '0038_account_media_cleanup_bucket_showroom.sql',
 ];
 
 /** Rows in `public` that the app reads or writes directly. */

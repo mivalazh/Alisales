@@ -163,7 +163,7 @@ export function Stories({ stories, label = 'داستان‌های آگهی' }: {
   };
 
   return (
-    <section aria-label={t(label)} className="rounded-card border border-line bg-card p-3 sm:p-4">
+    <section aria-label={t(label)} className="rounded-card border border-line/50 bg-transparent p-2 sm:p-3">
       {rail.length === 0 ? (
         // No stories yet: a compact invitation instead of an empty 160px box.
         <div className="flex flex-wrap items-center justify-between gap-2">

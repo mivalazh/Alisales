@@ -31,6 +31,7 @@ import { VerifiedStar, sellerDisplayName } from '@/components/SellerVerified';
 import { SoldBadge } from '@/components/SoldBadge';
 import { getListing, getSellerPhone } from '@/lib/data/listings';
 import { profileCustomization } from '@/lib/data/social-store';
+import { getUser } from '@/lib/data/s2-store';
 import { isPublicSellerProfile, resolveSellerProfileMode } from '@/lib/seller-visibility';
 import { brandLatinFor, sellerText, vehicleTitle } from '@/lib/listing-text';
 import { translateListingContentToEn } from '@/lib/i18n/content';
@@ -132,6 +133,15 @@ async function safeSellerProfile(sellerId: string) {
   }
 }
 
+async function safeSellerAccount(sellerId: string) {
+  try {
+    return await getUser(sellerId);
+  } catch (error) {
+    console.warn('[alisales] seller account read failed:', error);
+    return null;
+  }
+}
+
 async function safeSession() {
   try {
     return await getSession();
@@ -172,9 +182,10 @@ export default async function ListingDetailPage({
   const t = (fa: string, en?: string) => serverT(lang, fa, en);
 
   // Server guarantees: null for sold / non-revealed phones.
-  const [phone, sellerCustom] = await Promise.all([
+  const [phone, sellerCustom, sellerAccount] = await Promise.all([
     safeSellerPhone(listing.id),
     safeSellerProfile(listing.sellerId),
+    safeSellerAccount(listing.sellerId),
   ]);
   const sellerIsBusiness = isPublicSellerProfile(
     resolveSellerProfileMode(sellerCustom?.profileMode, null, [listing]),
@@ -211,7 +222,7 @@ export default async function ListingDetailPage({
   const sellerName = sellerIsBusiness
     ? sellerDisplayName(displaySeller) ??
       t(part ? 'تعمیرگاه' : 'فروشنده', part ? 'Workshop' : 'Seller')
-    : t('فروشنده حقیقی', 'Private seller');
+    : sellerAccount?.displayName?.trim() || t('فروشنده حقیقی', 'Private seller');
 
   const badges: BadgeKey[] = [];
   if (listing.state !== 'active' && listing.state !== 'sold') {

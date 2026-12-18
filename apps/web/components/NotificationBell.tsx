@@ -112,6 +112,12 @@ export function NotificationBell({ authed }: { authed: boolean }) {
     if (open) loadNotifications();
   }, [open, loadNotifications]);
 
+  // Opening the panel clears the unread badge immediately and persists the
+  // read state so it does not reappear on re-render or reload.
+  useEffect(() => {
+    if (open) markAllRead();
+  }, [open]);
+
   // Returning to the tab (or its window) refreshes too. `focus` and
   // `visibilitychange` both fire on the same return, so a short floor keeps it
   // to one request.

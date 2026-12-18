@@ -321,6 +321,10 @@ export function LoginForm() {
       );
       return;
     }
+    if (needsProfile && !displayName.trim()) {
+      setError(t('نام نمایشی را وارد کنید.', 'Please enter a display name.'));
+      return;
+    }
     setBusy(true);
     try {
       const { status, data } = await post('/api/auth/verify', {
