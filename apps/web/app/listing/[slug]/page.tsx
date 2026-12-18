@@ -686,7 +686,7 @@ export default async function ListingDetailPage({
               ) : (
                 <Link
                   href={`/seller/${listing.sellerId}`}
-                  className="shrink-0 whitespace-nowrap text-xs font-extrabold text-cta transition hover:text-ink"
+                  className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap text-xs font-extrabold text-cta transition hover:text-ink"
                 >
                   {t('مشاهده پروفایل', 'View profile')}{' '}
                   <span aria-hidden="true">‹</span>

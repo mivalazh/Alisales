@@ -21,7 +21,7 @@ env:
 
 jobs:
   verify:
-    name: typecheck · test · build
+    name: typecheck · test · build · preflight
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -59,13 +59,28 @@ jobs:
         env:
           ALLOW_EMPTY_CATALOGUE: 'true'
 
+      # Live release preflight: proves the deployed Supabase project has this
+      # code's schema and buckets. It needs project secrets, so it runs when
+      # SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are configured in the repo
+      # settings and skips cleanly otherwise (forks and fresh clones).
+      - name: Preflight
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            npm run preflight
+          else
+            echo "Skipping live preflight: Supabase secrets are not configured."
+          fi
+
   # The catalogue shells are the one wiring the unit suite cannot see: a static
   # first paint that a client hook replaces with the full matching pool. These
   # specs run the real dev server against the seeded fixture catalogue (no
   # Supabase credentials), so they cover the swap, the request URL and the
   # failed/aborted fallback exactly as a browser sees them.
   e2e:
-    name: e2e · catalogue shells
+    name: e2e · catalogue, layout and accessibility
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

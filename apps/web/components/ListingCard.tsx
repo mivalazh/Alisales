@@ -167,6 +167,7 @@ export function ListingCard({
           <>
             <button
               type="button"
+              data-compact-target="true"
               onClick={() => go(-1)}
               aria-label={t('عکس قبلی', 'Previous photo')}
               className="absolute start-2 top-1/2 z-20 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#111144] shadow-md transition-opacity duration-150 hover:bg-white md:flex md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
@@ -175,6 +176,7 @@ export function ListingCard({
             </button>
             <button
               type="button"
+              data-compact-target="true"
               onClick={() => go(1)}
               aria-label={t('عکس بعدی', 'Next photo')}
               className="absolute end-2 top-1/2 z-20 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#111144] shadow-md transition-opacity duration-150 hover:bg-white md:flex md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"

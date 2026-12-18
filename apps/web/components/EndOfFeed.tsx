@@ -21,7 +21,7 @@ export function EndOfFeed({ count }: { count: number }) {
               <button
                 type="button"
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                className="rounded-full bg-card px-2.5 py-1 font-extrabold text-[#B45309] transition hover:underline dark:text-[#F98513]"
+                className="inline-flex min-h-11 items-center rounded-full bg-card px-2.5 py-1 font-extrabold text-[#B45309] transition hover:underline dark:text-[#F98513]"
               >
                 {t('بازگشت به بالا ↑', 'Back to top ↑')}
               </button>

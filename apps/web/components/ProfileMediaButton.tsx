@@ -98,6 +98,7 @@ export function ProfileMediaButton({
     <>
       <button
         type="button"
+        data-compact-target="true"
         onClick={() => gallery.request(() => input.current?.click())}
         disabled={busy}
         aria-label={label}

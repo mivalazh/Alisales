@@ -59,7 +59,7 @@ export function CitySelect({ className = '' }: { className?: string }) {
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-line bg-card px-3 py-1.5 text-sm font-extrabold text-ink transition hover:border-line-strong"
+        className="flex min-h-11 items-center gap-1.5 rounded-[var(--radius-pill)] border border-line bg-card px-3 py-1.5 text-sm font-extrabold text-ink transition hover:border-line-strong"
       >
         <Icon name="pin" size={16} className="text-cta" />
         <span>{t(CITY_LABELS[DEFAULT_CITY] ?? 'کیش')}</span>
@@ -79,7 +79,7 @@ export function CitySelect({ className = '' }: { className?: string }) {
             role="menuitemradio"
             aria-checked="true"
             onClick={() => setOpen(false)}
-            className="flex w-full items-center justify-between gap-2 rounded-field px-2.5 py-2 text-sm font-extrabold text-ink transition hover:bg-cta-soft"
+            className="flex min-h-11 w-full items-center justify-between gap-2 rounded-field px-2.5 py-2 text-sm font-extrabold text-ink transition hover:bg-cta-soft"
           >
             <span>{t(CITY_LABELS[DEFAULT_CITY] ?? 'کیش')}</span>
             <Icon name="check" size={16} className="text-cta" />
@@ -95,7 +95,7 @@ export function CitySelect({ className = '' }: { className?: string }) {
               aria-checked="false"
               aria-disabled="true"
               disabled
-              className="flex w-full cursor-not-allowed items-center justify-between gap-2 rounded-field px-2.5 py-2 text-sm font-bold text-muted opacity-50"
+              className="flex min-h-11 w-full cursor-not-allowed items-center justify-between gap-2 rounded-field px-2.5 py-2 text-sm font-bold text-muted opacity-50"
             >
               <span>{t(city.label)}</span>
               <span className="rounded-[var(--radius-pill)] border border-line px-1.5 py-0.5 text-[10px] font-extrabold">

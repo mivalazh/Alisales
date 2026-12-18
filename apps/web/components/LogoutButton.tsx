@@ -22,7 +22,7 @@ export function LogoutButton() {
         router.push('/');
         router.refresh();
       }}
-      className="w-full rounded-field border border-red-300 bg-red-50/70 px-3 py-2 text-sm font-bold text-red-600 transition hover:border-red-400 hover:bg-red-50 disabled:opacity-60 dark:border-red-500/60 dark:bg-red-950/40 dark:text-red-400 dark:hover:bg-red-950/60"
+      className="min-h-11 w-full rounded-field border border-red-300 bg-red-50/70 px-3 py-2 text-sm font-bold text-red-600 transition hover:border-red-400 hover:bg-red-50 disabled:opacity-60 dark:border-red-500/60 dark:bg-red-950/40 dark:text-red-400 dark:hover:bg-red-950/60"
     >
       {busy ? t('در حال خروج…', 'Signing out…') : t('خروج از حساب کاربری', 'Sign out')}
     </button>
