@@ -1,7 +1,63 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
-import { MAX_MEDIA_ZOOM, type MediaFrame } from '@/lib/data/profile-cover';
+import { mediaFrame, withMediaFrame, MAX_MEDIA_ZOOM, type MediaFrame } from '@/lib/data/profile-cover';
+
+/** Load a saved frame and save slider commits through `/api/profile`. */
+export function useMediaFrame(url: string, field: 'coverUrl' | 'avatarUrl') {
+  const router = useRouter();
+  const [frame, setFrame] = useState<MediaFrame>(() => mediaFrame(url));
+  const [busy, setBusy] = useState(false);
+  const latest = useRef(frame);
+  const saved = useRef(frame);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, []);
+
+  async function persist(next: MediaFrame): Promise<void> {
+    if (next.zoom === saved.current.zoom && next.x === saved.current.x && next.y === saved.current.y) {
+      return;
+    }
+    saved.current = next;
+    setBusy(true);
+    try {
+      await fetch('/api/profile', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ [field]: withMediaFrame(url, next) }),
+      });
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Persist only after the drag or key press ends, not on every step. */
+  function onCommit(): void {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      void persist(latest.current);
+    }, 150);
+  }
+
+  function onChange(next: MediaFrame): void {
+    latest.current = next;
+    setFrame(next);
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+  }
+
+  return { frame, busy, onChange, onCommit };
+}
 
 /** Shared zoom (1x-4x) + horizontal/vertical pan controls for profile media. */
 export function MediaFrameControls({

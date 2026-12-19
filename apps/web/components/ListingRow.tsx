@@ -41,9 +41,12 @@ export function ListingRow({
   const latin = part ? null : brandLatinFor(listing.brand);
   const rawTitle = part ? part.title : vehicleTitle(listing);
   const title = lang === 'en' ? translateListingContentToEn(rawTitle) : rawTitle;
-  const hasPhoto = Boolean(
-    listing.coverUrl && !/no-image|placeholder/i.test(listing.coverUrl),
-  );
+  const cover =
+    listing.coverUrl && !/no-image|placeholder/i.test(listing.coverUrl) ? listing.coverUrl : null;
+  const stateBadge =
+    listing.state !== 'active' && listing.state !== 'sold'
+      ? badgeFor(STATE_BADGE[listing.state])
+      : null;
 
   return (
     <li className="relative min-w-0 overflow-hidden rounded-card border border-line bg-card transition hover:border-line-strong hover:shadow-lg">
@@ -51,13 +54,13 @@ export function ListingRow({
         {/* Strict square frame: the photo fills the whole slot edge to edge,
             so no grey strip can appear under a short or stretched image. */}
         <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-sunken">
-          {hasPhoto && listing.coverUrl ? (
+          {cover ? (
             <Image
-              src={listing.coverUrl}
+              src={cover}
               alt={part ? title : `${translateListingContentToEn(listing.model)} ${listing.year}`}
               fill
               sizes="96px"
-              unoptimized={isPreSizedSource(listing.coverUrl)}
+              unoptimized={isPreSizedSource(cover)}
               loading="lazy"
               decoding="async"
               className={`h-full w-full object-cover ${sold ? 'opacity-60 grayscale' : ''}`}
@@ -74,16 +77,16 @@ export function ListingRow({
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 pe-16">
           <div className="flex flex-wrap items-center gap-1.5">
             {sold && <SoldBadge />}
-            {listing.state !== 'active' && listing.state !== 'sold' && (
+            {stateBadge && (
               <span
                 className="rounded-[var(--radius-pill)] border px-2 py-0.5 text-xs font-bold"
                 style={{
-                  background: badgeFor(STATE_BADGE[listing.state]).background,
-                  color: badgeFor(STATE_BADGE[listing.state]).foreground,
-                  borderColor: badgeFor(STATE_BADGE[listing.state]).border,
+                  background: stateBadge.background,
+                  color: stateBadge.foreground,
+                  borderColor: stateBadge.border,
                 }}
               >
-                {t(badgeFor(STATE_BADGE[listing.state]).label)}
+                {t(stateBadge.label)}
               </span>
             )}
             {listing.showroomVerified && (

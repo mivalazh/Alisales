@@ -74,13 +74,11 @@ jobs:
             echo "Skipping live preflight: Supabase secrets are not configured."
           fi
 
-  # The catalogue shells are the one wiring the unit suite cannot see: a static
-  # first paint that a client hook replaces with the full matching pool. These
-  # specs run the real dev server against the seeded fixture catalogue (no
-  # Supabase credentials), so they cover the swap, the request URL and the
-  # failed/aborted fallback exactly as a browser sees them.
+  # Browser checks: catalogue shells, layout/accessibility, brand digits,
+  # chats and the signed-in support smoke. The specs run against one real dev
+  # server with the seeded fixture catalogue (no Supabase credentials).
   e2e:
-    name: e2e · catalogue, layout and accessibility
+    name: e2e · browser checks
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -114,72 +112,3 @@ jobs:
             test-results/
           retention-days: 7
 
-  # Dedicated layout and accessibility guard: dialog focus traps, 44px tap
-  # targets, dark-mode contrast and horizontal overflow.
-  layout-a11y:
-    name: e2e · layout and accessibility
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Check out
-        uses: actions/checkout@v4
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '26'
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Layout and accessibility guard
-        run: npx playwright test e2e/layout-a11y.spec.ts
-
-      - name: Upload Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: layout-a11y-report
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 7
-
-  # A short signed-in smoke flow: log in with the dev on-screen code, open
-  # /support, create a ticket and confirm it lands in the inbox.
-  smoke:
-    name: e2e · signed-in support smoke
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Check out
-        uses: actions/checkout@v4
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '26'
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Playwright smoke
-        run: npm run e2e:smoke
-
-      - name: Upload Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-smoke-report
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 7

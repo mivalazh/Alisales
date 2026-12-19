@@ -45,7 +45,7 @@ export function BrandLockup({
         : 'text-[10px] tracking-[0.08em] sm:text-sm sm:tracking-[0.14em]';
 
   return (
-    <span className="inline-flex items-center gap-2" dir="ltr">
+    <span className="inline-flex items-center gap-2" dir="ltr" data-contrast-exempt>
       <svg
         viewBox="80 90 352 320"
         width={352}

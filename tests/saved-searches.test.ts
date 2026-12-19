@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,6 +7,11 @@ import { join } from 'node:path';
  * Saved searches: query canonicalisation and the fixture store's account
  * scoping. Alert derivation and push fan-out build on these two contracts.
  */
+const { notifySavedSearchMatch } = vi.hoisted(() => ({
+  notifySavedSearchMatch: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock('../apps/web/lib/push/send', () => ({ notifySavedSearchMatch }));
+
 let dir: string;
 const previous = process.env.DEMO_DATA_DIR;
 
@@ -97,5 +102,84 @@ describe('saved search fixture store', () => {
     await expect(
       store.createSavedSearch('user-a', { name: 'One more', query: 'q=extra', path: '/' }),
     ).rejects.toBeInstanceOf(store.SavedSearchLimitError);
+  });
+});
+
+describe('saved search alerts in fixture mode', () => {
+  it('sends an alert when a published listing matches a saved search', async () => {
+    const store = await import('../apps/web/lib/data/saved-search-store');
+    const { notifySavedSearchAlerts } = await import('../apps/web/lib/data/saved-search-alerts');
+    const { fixtureListings } = await import('../apps/web/lib/data/fixtures');
+
+    await store.createSavedSearch('user-a', {
+      name: 'Toyota',
+      query: 'brand=toyota',
+      path: '/cars',
+      alerts: true,
+    });
+    const seed = fixtureListings.find((listing) => listing.brand === 'toyota' && listing.state === 'active');
+    expect(seed).toBeDefined();
+
+    notifySavedSearchMatch.mockClear();
+    await notifySavedSearchAlerts({
+      ...seed!,
+      id: 'published-toyota',
+      slug: 'published-toyota',
+      sellerId: 'seller-1',
+    });
+
+    expect(notifySavedSearchMatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        recipientId: 'user-a',
+        searchName: 'Toyota',
+        slug: 'published-toyota',
+      }),
+    );
+  });
+
+  it('drops sold and removed listings from the bell matches', async () => {
+    const store = await import('../apps/web/lib/data/saved-search-store');
+    const { newMatchesForSavedSearch } = await import('../apps/web/lib/data/saved-search-alerts');
+    const { addDevListing, updateDevListing, removeDevListing } = await import(
+      '../apps/web/lib/data/dev-store'
+    );
+    const { fixtureListings } = await import('../apps/web/lib/data/fixtures');
+
+    const search = (
+      await store.createSavedSearch('user-a', {
+        name: 'Toyota',
+        query: 'brand=toyota',
+        path: '/cars',
+        alerts: true,
+      })
+    ).search;
+
+    const seed = fixtureListings.find((listing) => listing.brand === 'toyota' && listing.state === 'active');
+    expect(seed).toBeDefined();
+    const later = Date.now() + 60_000;
+    const first = {
+      ...seed!,
+      id: 'saved-search-test-sold',
+      slug: 'saved-search-test-sold',
+      publishedAt: new Date(later).toISOString(),
+    };
+    const second = {
+      ...seed!,
+      id: 'saved-search-test-removed',
+      slug: 'saved-search-test-removed',
+      publishedAt: new Date(later + 1000).toISOString(),
+    };
+    addDevListing(first);
+    addDevListing(second);
+
+    expect((await newMatchesForSavedSearch(search)).map((listing) => listing.id).sort()).toEqual([
+      'saved-search-test-removed',
+      'saved-search-test-sold',
+    ]);
+
+    expect(updateDevListing(first.id, { state: 'sold' })).toBe(true);
+    removeDevListing(second.id);
+
+    expect(await newMatchesForSavedSearch(search)).toEqual([]);
   });
 });
