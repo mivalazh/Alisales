@@ -195,7 +195,7 @@ export function SearchBar({
                 <button
                   type="button"
                   onClick={clearRecent}
-                  className="text-xs font-bold text-faint transition hover:text-ink"
+                  className="inline-flex min-h-11 items-center px-2 text-xs font-bold text-faint transition hover:text-ink"
                 >
                   {t('پاک کردن', 'Clear')}
                 </button>
@@ -206,7 +206,7 @@ export function SearchBar({
                     <button
                       type="button"
                       onClick={() => apply({ q: term }, term)}
-                      className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-line bg-page px-3 py-1.5 text-xs font-bold text-ink transition hover:border-line-strong"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-pill)] border border-line bg-page px-3 py-1.5 text-xs font-bold text-ink transition hover:border-line-strong"
                     >
                       <Icon name="clock" size={14} className="text-faint" />
                       {term}
@@ -226,7 +226,7 @@ export function SearchBar({
                     <button
                       type="button"
                       onClick={() => apply({ q: hint }, hint)}
-                      className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-cta/40 bg-cta-soft px-3 py-1.5 text-xs font-extrabold text-ink transition hover:border-cta"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-pill)] border border-cta/40 bg-cta-soft px-3 py-1.5 text-xs font-extrabold text-ink transition hover:border-cta"
                     >
                       <Icon name="search" size={13} className="text-cta" />
                       {hint}
@@ -245,7 +245,7 @@ export function SearchBar({
                   <button
                     type="button"
                     onClick={() => apply(item.patch, item.label)}
-                    className="rounded-[var(--radius-pill)] bg-cta-soft px-3 py-1.5 text-xs font-extrabold text-ink transition hover:opacity-90"
+                    className="inline-flex min-h-11 items-center rounded-[var(--radius-pill)] bg-cta-soft px-3 py-1.5 text-xs font-extrabold text-ink transition hover:opacity-90"
                   >
                     {t(item.label)}
                   </button>
@@ -262,7 +262,7 @@ export function SearchBar({
                   <button
                     type="button"
                     onClick={() => apply({ brand: [brand.slug] }, brand.label)}
-                    className="rounded-[var(--radius-pill)] border border-line bg-page px-3 py-1.5 text-xs font-bold text-ink transition hover:border-line-strong"
+                    className="inline-flex min-h-11 items-center rounded-[var(--radius-pill)] border border-line bg-page px-3 py-1.5 text-xs font-bold text-ink transition hover:border-line-strong"
                   >
                     {brand.label}
                   </button>

@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { useI18n } from '@/lib/i18n';
+import { useModalFocus } from '@/lib/useModalFocus';
 
 /**
  * «افزودن کد پیگیری» — attach a ticket opened as a guest to this account.
@@ -25,20 +26,18 @@ export function AttachTicketDialog({
   const [code, setCode] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useModalFocus({ active: open, containerRef: dialogRef, onClose, initialFocus: '#attach-ticket-code' });
 
   useEffect(() => {
     if (!open) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
     return () => {
       document.body.style.overflow = previous;
-      document.removeEventListener('keydown', onKey);
     };
-  }, [open, onClose]);
+  }, [open]);
 
   useEffect(() => {
     if (open) return;
@@ -87,10 +86,12 @@ export function AttachTicketDialog({
   return (
     <div className="fixed inset-0 z-[80] flex items-end justify-center bg-[#111144]/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-5">
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="attach-ticket-title"
-        className="w-full max-w-md overflow-hidden rounded-t-2xl border border-line bg-card shadow-2xl sm:rounded-2xl"
+        tabIndex={-1}
+        className="w-full max-w-md overflow-hidden rounded-t-2xl border border-line bg-card shadow-2xl focus:outline-none sm:rounded-2xl"
       >
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#111144]/8 text-[#111144] dark:bg-white/10 dark:text-[#F4F1EC]">
@@ -111,7 +112,7 @@ export function AttachTicketDialog({
             type="button"
             onClick={onClose}
             aria-label={t('بستن', 'Close')}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-cta-soft hover:text-ink"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-cta-soft hover:text-ink"
           >
             <Icon name="close" size={16} />
           </button>

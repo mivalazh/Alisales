@@ -1,9 +1,10 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { useI18n } from '@/lib/i18n';
+import { useModalFocus } from '@/lib/useModalFocus';
 
 /**
  * «حذف آگهی» — a destructive action that always asks first.
@@ -35,16 +36,16 @@ export function DeleteListingButton({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    cancelRef.current?.focus();
-    function onKey(event: KeyboardEvent): void {
-      if (event.key === 'Escape') setOpen(false);
-    }
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
+  useModalFocus({
+    active: open,
+    containerRef: dialogRef,
+    initialFocus: '[data-autofocus]',
+    onClose: () => {
+      if (!busy) setOpen(false);
+    },
+  });
 
   async function remove(): Promise<void> {
     if (busy) return;
@@ -89,14 +90,16 @@ export function DeleteListingButton({
 
       {open && (
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={`delete-${id}`}
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#111144]/55 p-4 backdrop-blur-[2px]"
           onClick={() => (busy ? undefined : setOpen(false))}
         >
           <div
-            className="max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-card border border-line bg-card p-5 shadow-xl"
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`delete-${id}`}
+            tabIndex={-1}
+            className="max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-card border border-line bg-card p-5 shadow-xl focus:outline-none"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center gap-2">
@@ -120,6 +123,7 @@ export function DeleteListingButton({
             <div className="mt-4 flex gap-2">
               <button
                 ref={cancelRef}
+                data-autofocus
                 type="button"
                 onClick={() => setOpen(false)}
                 disabled={busy}

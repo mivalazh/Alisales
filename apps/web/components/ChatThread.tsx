@@ -18,6 +18,7 @@ import { Icon } from './Icon';
 import { PriceText } from './PriceText';
 import { isPreSizedSource } from '@/lib/images';
 import { sellerText } from '@/lib/listing-text';
+import { scrollBehavior } from '@/lib/motion';
 import { useKeyboardInset } from '@/lib/visual-viewport';
 
 export interface ThreadMessage {
@@ -148,7 +149,7 @@ export function ChatThread({
   const scrollToBottom = useCallback((smooth = false) => {
     const node = listRef.current;
     if (!node) return;
-    node.scrollTo({ top: node.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+    node.scrollTo({ top: node.scrollHeight, behavior: smooth ? scrollBehavior() : 'auto' });
     setAtBottom(true);
     setUnread(0);
   }, []);

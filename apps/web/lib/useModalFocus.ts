@@ -35,6 +35,21 @@ const FOCUSABLE = [
 
 const NON_VISUAL = new Set(['SCRIPT', 'STYLE', 'LINK', 'META', 'TEMPLATE', 'NOSCRIPT']);
 
+/** Roles that mark an overlay nested inside the modal (popover, menu, dialog). */
+const NESTED_OVERLAY_ROLES = new Set(['dialog', 'menu', 'listbox', 'grid', 'tree', 'popover']);
+
+/** True when the event target sits inside a nested overlay within the modal. */
+function isInsideNestedOverlay(target: EventTarget | null, container: HTMLElement): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  let node: HTMLElement | null = target;
+  while (node && node !== container) {
+    const role = node.getAttribute('role');
+    if (role && NESTED_OVERLAY_ROLES.has(role)) return true;
+    node = node.parentElement;
+  }
+  return false;
+}
+
 function focusableWithin(root: HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((element) => {
     if (element.hasAttribute('inert') || element.getAttribute('aria-hidden') === 'true') return false;
@@ -113,6 +128,11 @@ export function useModalFocus({
     (initial ?? container).focus({ preventScroll: true });
 
     const onKeyDown = (event: KeyboardEvent) => {
+      // A nested overlay (city menu, year grid, …) inside this modal owns its
+      // own Escape/Tab handling; let it run instead of closing or trapping at
+      // this level.
+      const nested = isInsideNestedOverlay(event.target, container);
+      if (nested) return;
       if (event.key === 'Escape' && closeRef.current) {
         event.preventDefault();
         closeRef.current();

@@ -1,6 +1,7 @@
 'use client';
 
 import { useI18n } from '@/lib/i18n';
+import { scrollBehavior } from '@/lib/motion';
 
 /** Minimal close to a browse feed, shown only after at least one listing. */
 export function EndOfFeed({ count }: { count: number }) {
@@ -20,7 +21,7 @@ export function EndOfFeed({ count }: { count: number }) {
               <span aria-hidden className="mx-1 h-3 w-px bg-line" />
               <button
                 type="button"
-                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                onClick={() => window.scrollTo({ top: 0, behavior: scrollBehavior() })}
                 className="inline-flex min-h-11 items-center rounded-full bg-card px-2.5 py-1 font-extrabold text-[#B45309] transition hover:underline dark:text-[#F98513]"
               >
                 {t('بازگشت به بالا ↑', 'Back to top ↑')}

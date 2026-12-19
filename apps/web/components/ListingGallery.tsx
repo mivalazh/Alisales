@@ -205,7 +205,7 @@ export function ListingGallery({
                   event.stopPropagation();
                   setZoomed((value) => !value);
                 }}
-                className="rounded-full border border-white/25 px-3 py-1.5 text-[11px] font-bold"
+                className="inline-flex min-h-11 items-center rounded-full border border-white/25 px-3 py-1.5 text-[11px] font-bold"
               >
                 {zoomed ? t('بزرگ‌نمایی کمتر', 'Zoom out') : t('بزرگ‌نمایی 2×', 'Zoom 2×')}
               </button>
@@ -220,12 +220,13 @@ export function ListingGallery({
             </div>
           </div>
           <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-3" onClick={(event) => event.stopPropagation()}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src={current}
               alt={alt}
               width={1600}
               height={1200}
+              sizes="100vw"
+              unoptimized={isPreSizedSource(current)}
               style={{ maxWidth: '100%', height: 'auto' }}
               onClick={() => setZoomed((value) => !value)}
               className={`max-h-full max-w-full cursor-zoom-in object-contain transition-transform duration-300 ${zoomed ? 'scale-[2] cursor-zoom-out' : 'scale-100'}`}

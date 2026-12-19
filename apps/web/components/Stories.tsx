@@ -12,6 +12,7 @@ import { storyImageFallback } from '@/lib/story-images';
 import { mediaExtension } from '@/lib/media-rules';
 import { processStoryMedia } from '@/lib/photos';
 import { useI18n } from '@/lib/i18n';
+import { useModalFocus } from '@/lib/useModalFocus';
 
 const StoryViewer = dynamic(
   () => import('./StoryViewer').then((module) => module.StoryViewer),
@@ -315,19 +316,17 @@ function StoryComposer({
   const [listingSlug, setListingSlug] = useState(listings[0]?.slug ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const composerRef = useRef<HTMLDivElement>(null);
+
+  useModalFocus({ active: true, containerRef: composerRef, onClose, initialFocus: '[data-autofocus]' });
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
-      document.removeEventListener('keydown', onKey);
       document.body.style.overflow = previous;
     };
-  }, [onClose]);
+  }, []);
 
   const picked = listings.find((item) => item.slug === listingSlug) ?? null;
 
@@ -457,10 +456,12 @@ function StoryComposer({
 
   return (
     <div
+      ref={composerRef}
       role="dialog"
       aria-modal="true"
       aria-label={t('ثبت استوری', 'Publish a story')}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      tabIndex={-1}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 focus:outline-none"
       onClick={onClose}
     >
       <div
@@ -474,9 +475,10 @@ function StoryComposer({
           <h2 className="text-sm font-extrabold text-ink">{t('انتشار استوری', 'Publish a story')}</h2>
           <button
             type="button"
+            data-autofocus
             onClick={onClose}
             aria-label={t('بستن', 'Close')}
-            className="ms-auto flex h-10 w-10 items-center justify-center rounded-full text-muted hover:bg-cta-soft hover:text-ink"
+            className="ms-auto flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-cta-soft hover:text-ink"
           >
             <Icon name="close" size={16} />
           </button>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
+import { scrollBehavior } from '@/lib/motion';
 import { Icon } from './Icon';
 import { useDelayedBusy } from '@/lib/useDelayedBusy';
 import { useModalFocus } from '@/lib/useModalFocus';
@@ -83,7 +84,7 @@ export function AIAssistantWidget() {
 
   useEffect(() => {
     if (!open) return;
-    scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' });
+    scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: scrollBehavior() });
   }, [messages, open, busy]);
 
   // On phones the floating orb is replaced by a header control so it never

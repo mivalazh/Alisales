@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
+import { useI18n } from '@/lib/i18n';
+import { useModalFocus } from '@/lib/useModalFocus';
 
 /**
  * Seller inspection-sheet viewer.
@@ -22,21 +24,27 @@ export function InspectionSheetLightbox({
   const [zoomed, setZoomed] = useState(false);
   const [mounted, setMounted] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const { t } = useI18n();
 
   useEffect(() => setMounted(true), []);
+
+  useModalFocus({
+    active: mounted && open,
+    containerRef: dialogRef,
+    initialFocus: '[data-autofocus]',
+    onClose: () => {
+      setOpen(false);
+      setZoomed(false);
+    },
+  });
 
   useEffect(() => {
     if (!open) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('keydown', onKey);
-    closeRef.current?.focus();
     return () => {
       document.body.style.overflow = previous;
-      document.removeEventListener('keydown', onKey);
     };
   }, [open]);
 
@@ -60,10 +68,12 @@ export function InspectionSheetLightbox({
         open &&
         createPortal(
           <div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-label={label}
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-[#090b18]/90 p-3 backdrop-blur-sm sm:p-6"
+            tabIndex={-1}
+            className="fixed inset-0 z-[80] flex items-center justify-center bg-[#090b18]/90 p-3 backdrop-blur-sm focus:outline-none sm:p-6"
             onClick={close}
           >
             <div
@@ -77,16 +87,17 @@ export function InspectionSheetLightbox({
                     type="button"
                     onClick={() => setZoomed((value) => !value)}
                     aria-pressed={zoomed}
-                    className="rounded-full border border-white/20 px-3 py-1.5 text-[11px] font-bold text-white/85 transition hover:border-white/40 hover:text-white"
+                    className="min-h-11 rounded-full border border-white/20 px-3 py-1.5 text-[11px] font-bold text-white/85 transition hover:border-white/40 hover:text-white"
                   >
                     {zoomed ? '−' : '+'} Zoom
                   </button>
                   <button
                     ref={closeRef}
+                    data-autofocus
                     type="button"
                     onClick={close}
-                    aria-label="Close inspection sheet"
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-white transition hover:border-white/40 hover:bg-white/10"
+                    aria-label={t('بستن برگه کارشناسی', 'Close inspection sheet')}
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 text-white transition hover:border-white/40 hover:bg-white/10"
                   >
                     <Icon name="close" size={17} />
                   </button>

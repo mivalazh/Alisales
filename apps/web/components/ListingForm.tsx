@@ -52,6 +52,7 @@ import {
   type VehicleInput,
 } from '@alisales/schemas';
 import { MENU_CATEGORY } from '@/lib/categories';
+import { scrollBehavior } from '@/lib/motion';
 import type { ListingCardData } from '@/lib/data/listings';
 import { ListingCard } from './ListingCard';
 import { DeleteListingButton } from './DeleteListingButton';
@@ -913,7 +914,7 @@ export function ListingForm() {
       window.setTimeout(() => {
         document
           .querySelector('.field-invalid')
-          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          ?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
       }, 0);
     }
   }
@@ -1038,7 +1039,7 @@ export function ListingForm() {
         setPublishedCard(
           previewCard(parsed.data, body.slug, body.id ?? body.slug, mode === 'part'),
         );
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: scrollBehavior() });
         return;
       }
       if (res.status === 400 && body?.issues) {

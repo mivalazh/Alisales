@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useI18n } from '@/lib/i18n';
+import { useModalFocus } from '@/lib/useModalFocus';
 import { CarLoader } from '@/components/CarLoader';
 import { Icon } from '@/components/Icon';
 import { TicketRow } from './TicketRow';
@@ -27,6 +28,9 @@ export function TicketHistoryDialog() {
   const [selected, setSelected] = useState<TicketSummary | null>(null);
   const [thread, setThread] = useState<ThreadMessage[]>([]);
   const [threadLoading, setThreadLoading] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useModalFocus({ active: open && mounted, containerRef: dialogRef, onClose: () => setOpen(false) });
 
   useEffect(() => setMounted(true), []);
 
@@ -53,15 +57,10 @@ export function TicketHistoryDialog() {
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    document.addEventListener('keydown', onKey);
     return () => {
       document.body.style.overflow = previous;
-      document.removeEventListener('keydown', onKey);
     };
   }, [open]);
 
@@ -104,10 +103,12 @@ export function TicketHistoryDialog() {
       onClick={() => setOpen(false)}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="ticket-history-title"
-        className="flex max-h-[min(86dvh,720px)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl"
+        tabIndex={-1}
+        className="flex max-h-[min(86dvh,720px)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl focus:outline-none"
         onClick={(event) => event.stopPropagation()}
       >
         {selected ? (
