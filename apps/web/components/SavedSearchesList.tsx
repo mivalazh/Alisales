@@ -8,32 +8,33 @@ import { savedSearchHref } from '@/lib/saved-search';
 import type { SavedSearch } from '@/lib/data/saved-search-store';
 import { Icon } from './Icon';
 
-/** The signed-in buyer's saved searches: open, toggle alerts, delete. */
+/* /** The signed-in buyer's saved searches: open, rename, delete. */
 export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
   const { t } = useI18n();
   const [searches, setSearches] = useState(initial);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const toggleAlerts = async (search: SavedSearch) => {
-    const next = !search.alerts;
+  const rename = async (search: SavedSearch, nextName: string) => {
+    const trimmed = nextName.trim();
+    if (!trimmed) return;
     setError(null);
     setBusyId(search.id);
     setSearches((current) =>
-      current.map((item) => (item.id === search.id ? { ...item, alerts: next } : item)),
+      current.map((item) => (item.id === search.id ? { ...item, name: trimmed } : item)),
     );
     try {
       const res = await fetch('/api/saved-searches', {
         method: 'PATCH',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ id: search.id, alerts: next }),
+        body: JSON.stringify({ id: search.id, name: trimmed }),
       });
-      if (!res.ok) throw new Error('toggle failed');
+      if (!res.ok) throw new Error('rename failed');
     } catch {
       setSearches((current) =>
-        current.map((item) => (item.id === search.id ? { ...item, alerts: !next } : item)),
+        current.map((item) => (item.id === search.id ? { ...item, name: search.name } : item)),
       );
-      setError(t('تغییر وضعیت اعلان انجام نشد؛ دوباره تلاش کنید.', 'Could not change the alert switch; try again.'));
+      setError(t('تغییر نام جستجو انجام نشد؛ دوباره تلاش کنید.', 'Could not rename the search; try again.'));
     } finally {
       setBusyId(null);
     }
@@ -63,8 +64,8 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
         </h1>
         <p className="mt-1 text-xs leading-6 text-muted">
           {t(
-            'وقتی آگهی تازه‌ای مطابق هر جستجو منتشر شود، در اعلان‌ها خبر می‌دهیم.',
-            'When a new listing matches a saved search, it appears in your notifications.',
+            'ذخیره‌ی یک جستجو مرورگر را روی همان فیلتر باز می‌کند.',
+            'A saved search reopens the browser on the same filters.',
           )}
         </p>
       </div>
@@ -87,8 +88,8 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
         </p>
         <p className="mt-1 text-xs leading-6 text-muted">
           {t(
-            'در صفحه‌ی آگهی‌ها فیلترها را انتخاب کنید و «ذخیره جستجو» را بزنید تا آگهی‌های تازه‌ی مطابق آن را خبر بدهیم.',
-            'Pick filters on a listings page and press “Save search” to hear about new matching listings.',
+            'در صفحه‌ی آگهی‌ها فیلترها را انتخاب کنید و «ذخیره جستجو» را بزنید تا همین فیلترها را بعداً باز کنید.',
+            'Pick filters on a listings page and press “Save search” to reopen the same filters later.',
           )}
         </p>
         <Link href="/cars" className="btn-cta mt-4 inline-flex min-h-11 items-center text-xs">
@@ -123,33 +124,28 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
                     className="inline-flex min-h-11 items-center gap-1.5 text-sm font-extrabold text-ink hover:text-cta"
                   >
                     <Icon name="search" size={15} />
-                    <span className="break-words">{search.name}</span>
+                    <span className={`break-words ${busy ? 'opacity-60' : ''}`}>{search.name}</span>
                   </Link>
                   <p dir="ltr" className="truncate text-[10px] font-bold text-faint">
                     {search.query}
                   </p>
                   <p className="mt-1 text-[11px] font-bold text-muted">
-                    {search.alerts
-                      ? t('اعلان آگهی‌های تازه روشن است', 'New-listing alerts are on')
-                      : t('اعلان خاموش است', 'Alerts are off')}
+                    {t('ذخیره شده', 'Saved')}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <button
                     type="button"
-                    role="switch"
-                    aria-checked={search.alerts}
-                    aria-label={t(`اعلان «${search.name}»`, `Alerts for “${search.name}”`)}
+                    aria-label={t(`نام «${search.name}» را تغییر بده`, `Rename “${search.name}”`)}
                     disabled={busy}
-                    onClick={() => toggleAlerts(search)}
-                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold transition disabled:opacity-60 ${
-                      search.alerts
-                        ? 'border-[#F98513] bg-[#F98513] text-[#111144]'
-                        : 'border-line bg-page text-muted hover:border-line-strong hover:text-ink'
-                    }`}
+                    onClick={() => {
+                      const next = window.prompt(t('نام جدید را بنویسید.', 'Write a new name.'));
+                      if (next !== null) rename(search, next);
+                    }}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-page px-3 py-1 text-[11px] font-extrabold text-muted transition hover:border-line-strong hover:text-ink disabled:opacity-60"
                   >
-                    <Icon name="bell" size={14} />
-                    {search.alerts ? t('روشن', 'On') : t('خاموش', 'Off')}
+                    <Icon name={busy ? 'spinner' : 'pencil'} size={14} />
+                    {busy ? t('در حال ذخیره…', 'Saving…') : t('تغییر نام', 'Rename')}
                   </button>
                   <button
                     type="button"
@@ -170,3 +166,4 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
     </>
   );
 }
+

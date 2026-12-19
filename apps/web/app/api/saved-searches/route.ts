@@ -13,7 +13,7 @@ import { normalizeSavedSearchPath, normalizeSavedSearchQuery } from '@/lib/saved
 import { dataUnavailableResponse } from '@/lib/http/data-unavailable';
 
 /**
- * Saved searches — a signed-in buyer's filter sets with alert switches.
+ * Saved searches — a signed-in buyer's filter sets.
  * Every read and write is scoped to the session account; the route never
  * trusts an owner id from the body.
  */
@@ -46,7 +46,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   } catch {
     return NextResponse.json({ error: 'بدنه درخواست نامعتبر است.' }, { status: 400 });
   }
-  const body = (raw ?? {}) as { name?: unknown; query?: unknown; path?: unknown; alerts?: unknown };
+  const body = (raw ?? {}) as { name?: unknown; query?: unknown; path?: unknown };
   const name = typeof body.name === 'string' ? body.name.trim().slice(0, SAVED_SEARCH_NAME_MAX) : '';
   if (!name) {
     return NextResponse.json({ error: 'یک نام برای جستجو بنویسید.' }, { status: 400 });
@@ -59,10 +59,9 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
   const path = normalizeSavedSearchPath(body.path);
-  const alerts = body.alerts !== false;
 
   try {
-    const result = await createSavedSearch(session.sub, { name, query, path, alerts });
+    const result = await createSavedSearch(session.sub, { name, query, path });
     return NextResponse.json({ ok: true, ...result }, { status: result.created ? 201 : 200 });
   } catch (error) {
     if (error instanceof SavedSearchLimitError) {
@@ -87,18 +86,17 @@ export async function PATCH(request: Request): Promise<NextResponse> {
   } catch {
     return NextResponse.json({ error: 'بدنه درخواست نامعتبر است.' }, { status: 400 });
   }
-  const body = (raw ?? {}) as { id?: unknown; name?: unknown; alerts?: unknown };
+  const body = (raw ?? {}) as { id?: unknown; name?: unknown };
   const id = typeof body.id === 'string' ? body.id : '';
   if (!id) return NextResponse.json({ error: 'شناسه جستجو لازم است.' }, { status: 400 });
 
-  const patch: { name?: string; alerts?: boolean } = {};
+  const patch: { name?: string } = {};
   if (typeof body.name === 'string') {
     const name = body.name.trim().slice(0, SAVED_SEARCH_NAME_MAX);
     if (!name) return NextResponse.json({ error: 'نام جستجو نمی‌تواند خالی باشد.' }, { status: 400 });
     patch.name = name;
   }
-  if (typeof body.alerts === 'boolean') patch.alerts = body.alerts;
-  if (patch.name === undefined && patch.alerts === undefined) {
+  if (patch.name === undefined) {
     return NextResponse.json({ error: 'تغییری برای ذخیره فرستاده نشد.' }, { status: 400 });
   }
 

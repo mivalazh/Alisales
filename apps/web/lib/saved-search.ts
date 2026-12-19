@@ -8,11 +8,11 @@ import {
 import { parseBodyType, parsePartCategory } from './browse';
 
 /**
- * Saved-search helpers shared by the API, the catalogue button and the alert
- * matching. A saved query is the canonical catalogue query string (filters plus
- * the non-filter URL dimensions: body group, kind and parts attributes). The
- * base path travels alongside because `category=car` on `/cars` is a vehicle
- * category while `category=engine` on home is a parts category.
+ * Saved-search helpers shared by the API and the catalogue button. A saved
+ * query is the canonical catalogue query string (filters plus the non-filter
+ * URL dimensions: body group, kind and parts attributes). The base path travels
+ * alongside because `category=car` on `/cars` is a vehicle category while
+ * `category=engine` on home is a parts category.
  */
 
 export const SAVED_SEARCH_PATHS = ['/', '/cars', '/motorcycles', '/heavy', '/parts'] as const;
@@ -65,13 +65,6 @@ export function normalizeSavedSearchQuery(raw: string): string | null {
 }
 
 /** Vehicle category scoped by a saved search's base path. */
-export function savedSearchCategory(path: string): VehicleCategory | undefined {
-  if (path === '/cars') return 'car';
-  if (path === '/motorcycles') return 'motorcycle';
-  if (path === '/heavy') return 'heavy';
-  return undefined;
-}
-
 export function savedSearchHref(path: string, query: string): string {
   return query ? `${path}?${query}` : path;
 }

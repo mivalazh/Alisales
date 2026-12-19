@@ -15,7 +15,6 @@ export function SaveSearchButton({ defaultName }: { defaultName?: string }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(defaultName ?? '');
-  const [alerts, setAlerts] = useState(true);
   const [query, setQuery] = useState('');
   const [path, setPath] = useState('/');
   const [busy, setBusy] = useState(false);
@@ -45,7 +44,6 @@ export function SaveSearchButton({ defaultName }: { defaultName?: string }) {
     setQuery(nextQuery);
     setPath(window.location.pathname || '/');
     setName(defaultName?.trim() || t('جستجوی من', 'My search'));
-    setAlerts(true);
     setError(null);
     setNeedsLogin(false);
     setSaved(false);
@@ -68,7 +66,7 @@ export function SaveSearchButton({ defaultName }: { defaultName?: string }) {
         const res = await fetch('/api/saved-searches', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ name: trimmed, query, path, alerts }),
+          body: JSON.stringify({ name: trimmed, query, path }),
         });
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
         if (res.status === 401) {
@@ -87,7 +85,7 @@ export function SaveSearchButton({ defaultName }: { defaultName?: string }) {
         setBusy(false);
       }
     },
-    [alerts, busy, name, path, query, t],
+    [busy, name, path, query, t],
   );
 
   return (
@@ -135,9 +133,7 @@ export function SaveSearchButton({ defaultName }: { defaultName?: string }) {
             {saved ? (
               <div className="mt-3 space-y-3">
                 <p className="rounded-field border border-line bg-page px-3 py-2 text-xs font-bold leading-6 text-ink">
-                  {alerts
-                    ? t('جستجو ذخیره شد. آگهی تازه‌ی مطابق آن در اعلان‌ها نمایش داده می‌شود.', 'Search saved. New matching listings will appear in your notifications.')
-                    : t('جستجو ذخیره شد.', 'Search saved.')}
+                  {t('جستجو ذخیره شد.', 'Search saved.')}
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
@@ -177,17 +173,6 @@ export function SaveSearchButton({ defaultName }: { defaultName?: string }) {
                     aria-label={t('نام جستجو', 'Search name')}
                     autoFocus
                   />
-                </label>
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-field border border-line bg-page px-3 py-2">
-                  <input
-                    type="checkbox"
-                    checked={alerts}
-                    onChange={(e) => setAlerts(e.target.checked)}
-                    className="h-4 w-4 accent-[#F98513]"
-                  />
-                  <span className="text-xs font-bold text-ink">
-                    {t('اعلان بده وقتی آگهی تازه‌ای مطابق این جستجو منتشر شد', 'Notify me when a new matching listing appears')}
-                  </span>
                 </label>
                 {error && (
                   <p role="alert" className="text-xs font-bold leading-5 text-[#B42318] dark:text-[#FCA5A5]">

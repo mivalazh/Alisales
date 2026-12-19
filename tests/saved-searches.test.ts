@@ -1,11 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 /**
  * Saved searches: query canonicalisation and the fixture store's account
- * scoping. Alert derivation builds on these two contracts.
+ * scoping.
  */
 
 let dir: string;
@@ -49,26 +49,29 @@ describe('normalizeSavedSearchQuery', () => {
 });
 
 describe('saved search fixture store', () => {
-  it('saves, dedupes by path + query, toggles alerts and deletes only own rows', async () => {
+  it('saves, dedups by path + query, renames and deletes only own rows', async () => {
     const store = await import('../apps/web/lib/data/saved-search-store');
     const created = await store.createSavedSearch('user-a', {
       name: 'Land Cruiser',
       query: 'brand=toyota&model=land%20cruiser',
       path: '/cars',
-      alerts: true,
     });
     expect(created.created).toBe(true);
+    expect(created.search).toHaveProperty('id');
+    expect(created.search).toHaveProperty('name', 'Land Cruiser');
+    expect(created.search).toHaveProperty('query', 'brand=toyota&model=land%20cruiser');
+    expect(created.search).toHaveProperty('path', '/cars');
+    expect(created.search).not.toHaveProperty('alerts');
 
     const again = await store.createSavedSearch('user-a', {
       name: 'Land Cruiser under 5B',
       query: 'brand=toyota&model=land%20cruiser',
       path: '/cars',
-      alerts: false,
     });
     expect(again.created).toBe(false);
     expect(again.search.id).toBe(created.search.id);
     expect(again.search.name).toBe('Land Cruiser under 5B');
-    expect(again.search.alerts).toBe(false);
+    expect(again.search).not.toHaveProperty('alerts');
 
     const other = await store.createSavedSearch('user-b', {
       name: 'Bike',
@@ -76,11 +79,10 @@ describe('saved search fixture store', () => {
       path: '/motorcycles',
     });
     expect(await store.listSavedSearches('user-a')).toHaveLength(1);
-    expect(await store.listAlertSavedSearches()).toHaveLength(1);
 
-    const toggled = await store.updateSavedSearch('user-a', created.search.id, { alerts: true });
-    expect(toggled?.alerts).toBe(true);
-    expect(await store.updateSavedSearch('user-b', created.search.id, { alerts: false })).toBeNull();
+    const renamed = await store.updateSavedSearch('user-a', created.search.id, { name: 'Renamed' });
+    expect(renamed?.name).toBe('Renamed');
+    expect(await store.updateSavedSearch('user-b', created.search.id, { name: 'Blocked' })).toBeNull();
     expect(await store.deleteSavedSearch('user-b', created.search.id)).toBe(false);
     expect(await store.deleteSavedSearch('user-a', created.search.id)).toBe(true);
     expect(await store.deleteSavedSearch('user-a', other.search.id)).toBe(false);
@@ -101,50 +103,3 @@ describe('saved search fixture store', () => {
   });
 });
 
-describe('saved search bell matches in fixture mode', () => {
-  it('derives bell matches from active listings published after the search', async () => {
-    const store = await import('../apps/web/lib/data/saved-search-store');
-    const { newMatchesForSavedSearch } = await import('../apps/web/lib/data/saved-search-alerts');
-    const { addDevListing, updateDevListing, removeDevListing } = await import(
-      '../apps/web/lib/data/dev-store'
-    );
-    const { fixtureListings } = await import('../apps/web/lib/data/fixtures');
-
-    const search = (
-      await store.createSavedSearch('user-a', {
-        name: 'Toyota',
-        query: 'brand=toyota',
-        path: '/cars',
-        alerts: true,
-      })
-    ).search;
-
-    const seed = fixtureListings.find((listing) => listing.brand === 'toyota' && listing.state === 'active');
-    expect(seed).toBeDefined();
-    const later = Date.now() + 60_000;
-    const first = {
-      ...seed!,
-      id: 'saved-search-test-sold',
-      slug: 'saved-search-test-sold',
-      publishedAt: new Date(later).toISOString(),
-    };
-    const second = {
-      ...seed!,
-      id: 'saved-search-test-removed',
-      slug: 'saved-search-test-removed',
-      publishedAt: new Date(later + 1000).toISOString(),
-    };
-    addDevListing(first);
-    addDevListing(second);
-
-    expect((await newMatchesForSavedSearch(search)).map((listing) => listing.id).sort()).toEqual([
-      'saved-search-test-removed',
-      'saved-search-test-sold',
-    ]);
-
-    expect(updateDevListing(first.id, { state: 'sold' })).toBe(true);
-    removeDevListing(second.id);
-
-    expect(await newMatchesForSavedSearch(search)).toEqual([]);
-  });
-});

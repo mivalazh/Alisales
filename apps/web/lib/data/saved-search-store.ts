@@ -4,7 +4,7 @@ import { admin } from './s2-store';
 import { dataUnavailable } from './unavailable';
 
 /**
- * Saved searches: a buyer's named catalogue filter set with an alert switch.
+ * Saved searches: a buyer's named catalogue filter set.
  *
  * Fixture mode keeps the rows in `saved-searches.json`; hosted mode uses
  * `saved_searches` (migration 0039). Every read/write is scoped by the session
@@ -17,7 +17,6 @@ export interface SavedSearch {
   /** Canonical catalogue query string (no leading `?`). */
   query: string;
   path: SavedSearchPath;
-  alerts: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -43,7 +42,6 @@ interface Row {
   name: string;
   query: string;
   path: string;
-  alerts: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -64,13 +62,12 @@ function mapRow(row: Row): SavedSearch {
     name: String(row.name),
     query: String(row.query),
     path: row.path as SavedSearchPath,
-    alerts: Boolean(row.alerts),
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
   };
 }
 
-const COLUMNS = 'id, user_id, name, query, path, alerts, created_at, updated_at';
+const COLUMNS = 'id, user_id, name, query, path, created_at, updated_at';
 
 /** One account's saved searches, newest first. */
 export async function listSavedSearches(userId: string | null | undefined): Promise<SavedSearch[]> {
@@ -94,45 +91,21 @@ export async function listSavedSearches(userId: string | null | undefined): Prom
   }
 }
 
-/**
- * Every alert-enabled saved search across accounts, for the publish fan-out.
- * Best-effort: an unavailable store returns no rows instead of breaking publish.
- */
-export async function listAlertSavedSearches(): Promise<SavedSearch[]> {
-  const sb = admin();
-  if (!sb) {
-    return read().filter((row) => row.alerts);
-  }
-  try {
-    const { data, error } = await sb
-      .from('saved_searches')
-      .select(COLUMNS)
-      .eq('alerts', true);
-    if (error) throw error;
-    return ((data ?? []) as Row[]).map(mapRow);
-  } catch (error) {
-    console.warn('[alisales] saved search alert list unavailable:', error);
-    return [];
-  }
-}
-
 export interface CreateSavedSearchInput {
   name: string;
   query: string;
   path: SavedSearchPath;
-  alerts?: boolean;
 }
 
 /**
  * Save a filter set. Saving the same path + query again updates the existing
- * row's name and alert switch instead of creating a duplicate.
+ * row's name instead of creating a duplicate.
  */
 export async function createSavedSearch(
   userId: string,
   input: CreateSavedSearchInput,
 ): Promise<{ search: SavedSearch; created: boolean }> {
   const name = input.name.trim().slice(0, SAVED_SEARCH_NAME_MAX);
-  const alerts = input.alerts !== false;
   const now = new Date().toISOString();
   const sb = admin();
 
@@ -143,7 +116,6 @@ export async function createSavedSearch(
     );
     if (existing) {
       existing.name = name;
-      existing.alerts = alerts;
       existing.updatedAt = now;
       write(rows);
       return { search: { ...existing }, created: false };
@@ -157,7 +129,6 @@ export async function createSavedSearch(
       name,
       query: input.query,
       path: input.path,
-      alerts,
       createdAt: now,
       updatedAt: now,
     };
@@ -190,7 +161,6 @@ export async function createSavedSearch(
         name,
         query: input.query,
         path: input.path,
-        alerts,
         updated_at: now,
       },
       { onConflict: 'user_id,path,query' },
@@ -203,11 +173,11 @@ export async function createSavedSearch(
   return { search: mapRow(data as Row), created: !existing.data };
 }
 
-/** Update the alert switch or name of one own saved search. */
+/** Rename one own saved search. */
 export async function updateSavedSearch(
   userId: string,
   id: string,
-  patch: { name?: string; alerts?: boolean },
+  patch: { name?: string },
 ): Promise<SavedSearch | null> {
   const now = new Date().toISOString();
   const name = patch.name === undefined ? undefined : patch.name.trim().slice(0, SAVED_SEARCH_NAME_MAX);
@@ -219,7 +189,6 @@ export async function updateSavedSearch(
     const row = rows.find((item) => item.id === id && item.userId === userId);
     if (!row) return null;
     if (name !== undefined) row.name = name;
-    if (patch.alerts !== undefined) row.alerts = patch.alerts;
     row.updatedAt = now;
     write(rows);
     return { ...row };
@@ -227,7 +196,6 @@ export async function updateSavedSearch(
 
   const values: Record<string, unknown> = { updated_at: now };
   if (name !== undefined) values.name = name;
-  if (patch.alerts !== undefined) values.alerts = patch.alerts;
   const { data, error } = await sb
     .from('saved_searches')
     .update(values)

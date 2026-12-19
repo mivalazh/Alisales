@@ -12,10 +12,11 @@ export const generateMetadata = localizedMetadata(
   { title: 'Saved searches' },
 );
 
-/**
- * Saved searches: the buyer's named filter sets. Alerts bring a bell item (and
- * a push when enabled) for every new listing that matches a search.
+ /**
+ * Saved searches: the buyer's named filter sets. Opening one reopens the
+ * browser on the same filters.
  */
+
 export default async function SavedSearchesPage() {
   const [session, lang] = await Promise.all([getSession(), getLanguage()]);
   if (!session) redirect('/login?next=/saved-searches');

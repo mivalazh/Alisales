@@ -5,8 +5,6 @@ import { getLanguage, serverT } from '@/lib/i18n/server';
 import { listFavoriteRows, listingById } from '@/lib/data/s2-store';
 import { searchListings } from '@/lib/data/listings';
 import { followedSellerIds } from '@/lib/data/social-store';
-import { listSavedSearches } from '@/lib/data/saved-search-store';
-import { listingTitle, newMatchesForSavedSearch } from '@/lib/data/saved-search-alerts';
 import { listInspections } from '@/lib/data/platform-store';
 import { listSupportReplyEvents, supportEventItemId } from '@/lib/data/support-events';
 import { sellerText } from '@/lib/listing-text';
@@ -18,7 +16,7 @@ import {
 } from '@/lib/data/notification-store';
 import { dataUnavailableResponse } from '@/lib/http/data-unavailable';
 
-type NotificationKind = 'saved_sold' | 'price_drop' | 'followed' | 'inspection' | 'ticket_reply' | 'saved_search';
+type NotificationKind = 'saved_sold' | 'price_drop' | 'followed' | 'inspection' | 'ticket_reply';
 
 interface NotificationItem {
   id: string;
@@ -47,7 +45,8 @@ function timeValue(iso: string): number {
  * dot instead of trusting this browser's last local sync.
  *
  * Followed-showroom and inspection items stay derived from their own durable
- * rows. Bookmarking itself never creates an event.
+ * rows. Bookmarking itself never creates an event. Saved searches no longer
+ * generate notification rows.
  */
 export async function GET(): Promise<NextResponse> {
   try {
@@ -136,47 +135,6 @@ async function handleGet(): Promise<NextResponse> {
       href: `/listing/${listing.slug}`,
       createdAt: listing.publishedAt ?? new Date().toISOString(),
     });
-  }
-
-  // Saved-search alerts: active listings published after the search was saved.
-  // A missing store degrades to no saved-search items instead of breaking the bell.
-  let savedSearches: Awaited<ReturnType<typeof listSavedSearches>> = [];
-  try {
-    savedSearches = await listSavedSearches(session.sub);
-  } catch (error) {
-    console.warn('[alisales] saved searches unavailable for notifications:', error);
-  }
-  for (const search of savedSearches) {
-    if (!search.alerts) continue;
-    let matches: Awaited<ReturnType<typeof newMatchesForSavedSearch>> = [];
-    try {
-      matches = await newMatchesForSavedSearch(search);
-    } catch (error) {
-      console.warn('[alisales] saved search match failed:', error);
-    }
-    for (const listing of matches) {
-      // Drop alerts for listings that are no longer active, and hide any
-      // whose listing has since been removed from the catalogue.
-      if (listing.state !== 'active') continue;
-      try {
-        const current = await listingById(listing.id);
-        if (!current || current.state !== 'active') continue;
-      } catch {
-        // A failed lookup degrades to keeping the state check above.
-      }
-      const title = listingTitle(listing);
-      items.push({
-        id: `saved-search-${search.id}-${listing.id}`,
-        kind: 'saved_search',
-        title: t('آگهی تازه مطابق جستجوی ذخیره‌شده', 'New listing matching a saved search'),
-        body: t(
-          `${search.name} — ${title} · ${toman(listing.priceIRR)} تومان`,
-          `${search.name} — ${title} · ${toman(listing.priceIRR)} Toman`,
-        ),
-        href: `/listing/${listing.slug}`,
-        createdAt: listing.publishedAt ?? new Date().toISOString(),
-      });
-    }
   }
 
   const bookings = await listInspections();

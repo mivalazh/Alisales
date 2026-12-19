@@ -153,6 +153,9 @@ export const ICONS = {
 
   // Lifecycle states
   pencil: { paths: ['M17 3a2.83 2.83 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z'] },
+  spinner: {
+    paths: ['M12 2v4', 'M12 18v4', 'M2 12h4', 'M18 12h4', 'M4.9 4.9L7 7', 'M17 17l2.1 2.1', 'M19.1 4.9L17 7', 'M7 17l-2.1 2.1'],
+  },
   hourglass: {
     paths: [
       'M6 2h12',
