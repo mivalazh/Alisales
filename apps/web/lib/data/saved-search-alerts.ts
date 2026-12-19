@@ -1,6 +1,5 @@
 import { catalogueState, narrowExtras, visibleListings } from '../catalogue';
 import { savedSearchCategory } from '../saved-search';
-import { notifySavedSearchMatch } from '../push/send';
 import { searchPublicListings, type ListingCardData } from './listings';
 import { listAlertSavedSearches, type SavedSearch } from './saved-search-store';
 
@@ -8,8 +7,8 @@ import { listAlertSavedSearches, type SavedSearch } from './saved-search-store';
  * Alert matching for saved searches.
  *
  * The in-app bell derives matches from `publishedAt > savedSearch.createdAt`,
- * so a new listing appears without a second event table. On publish, the same
- * match runs for every alert-enabled search and sends a best-effort push.
+ * so a new listing appears without a second event table. Saved searches no
+ * longer send push on publish; the match still drives the notification bell.
  */
 
 const MAX_MATCHES_PER_SEARCH = 5;
@@ -52,32 +51,4 @@ export async function newMatchesForSavedSearch(
     })
     .sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''))
     .slice(0, limit);
-}
-
-/** Push a new listing to buyers whose saved search matches it. Never throws. */
-export async function notifySavedSearchAlerts(listing: ListingCardData): Promise<void> {
-  try {
-    const searches = await listAlertSavedSearches();
-    const title = listingTitle(listing);
-    const matching = searches.filter(
-      (search) => search.userId !== listing.sellerId && listingMatchesSavedSearch(listing, search),
-    );
-    await Promise.all(
-      matching.map(async (search) => {
-        try {
-          await notifySavedSearchMatch({
-            recipientId: search.userId,
-            searchId: search.id,
-            searchName: search.name,
-            listingTitle: title,
-            slug: listing.slug,
-          });
-        } catch {
-          // A push failure must never fail the publish.
-        }
-      }),
-    );
-  } catch (error) {
-    console.warn('[alisales] saved search alert fan-out failed:', error);
-  }
 }

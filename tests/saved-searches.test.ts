@@ -5,12 +5,8 @@ import { join } from 'node:path';
 
 /**
  * Saved searches: query canonicalisation and the fixture store's account
- * scoping. Alert derivation and push fan-out build on these two contracts.
+ * scoping. Alert derivation builds on these two contracts.
  */
-const { notifySavedSearchMatch } = vi.hoisted(() => ({
-  notifySavedSearchMatch: vi.fn().mockResolvedValue(undefined),
-}));
-vi.mock('../apps/web/lib/push/send', () => ({ notifySavedSearchMatch }));
 
 let dir: string;
 const previous = process.env.DEMO_DATA_DIR;
@@ -105,39 +101,8 @@ describe('saved search fixture store', () => {
   });
 });
 
-describe('saved search alerts in fixture mode', () => {
-  it('sends an alert when a published listing matches a saved search', async () => {
-    const store = await import('../apps/web/lib/data/saved-search-store');
-    const { notifySavedSearchAlerts } = await import('../apps/web/lib/data/saved-search-alerts');
-    const { fixtureListings } = await import('../apps/web/lib/data/fixtures');
-
-    await store.createSavedSearch('user-a', {
-      name: 'Toyota',
-      query: 'brand=toyota',
-      path: '/cars',
-      alerts: true,
-    });
-    const seed = fixtureListings.find((listing) => listing.brand === 'toyota' && listing.state === 'active');
-    expect(seed).toBeDefined();
-
-    notifySavedSearchMatch.mockClear();
-    await notifySavedSearchAlerts({
-      ...seed!,
-      id: 'published-toyota',
-      slug: 'published-toyota',
-      sellerId: 'seller-1',
-    });
-
-    expect(notifySavedSearchMatch).toHaveBeenCalledWith(
-      expect.objectContaining({
-        recipientId: 'user-a',
-        searchName: 'Toyota',
-        slug: 'published-toyota',
-      }),
-    );
-  });
-
-  it('drops sold and removed listings from the bell matches', async () => {
+describe('saved search bell matches in fixture mode', () => {
+  it('derives bell matches from active listings published after the search', async () => {
     const store = await import('../apps/web/lib/data/saved-search-store');
     const { newMatchesForSavedSearch } = await import('../apps/web/lib/data/saved-search-alerts');
     const { addDevListing, updateDevListing, removeDevListing } = await import(
