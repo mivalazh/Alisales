@@ -148,6 +148,7 @@ function YearGrid({
   const closeTimer = useRef<number | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
   const active = from !== undefined || to !== undefined;
 
   useEffect(
@@ -171,17 +172,16 @@ function YearGrid({
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
-  // Move focus into the open grid and restore it to the trigger on close so
-  // nested Escape handling (and focus restore) behaves like other dialogs.
+  // Move focus into the open grid and restore it to the trigger on close.
+  // Skip the initial mount so a closed grid never steals focus from its dialog.
   useEffect(() => {
-    if (!open) {
+    if (open) {
+      wasOpen.current = true;
+      dialogRef.current?.querySelector<HTMLElement>('button:not([disabled])')?.focus({ preventScroll: true });
+    } else if (wasOpen.current) {
+      wasOpen.current = false;
       triggerRef.current?.focus({ preventScroll: true });
-      return;
     }
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    const first = dialog.querySelector<HTMLElement>('button:not([disabled])');
-    (first ?? dialog).focus({ preventScroll: true });
   }, [open]);
 
   const pick = (year: number) => {
@@ -237,7 +237,6 @@ function YearGrid({
           ref={dialogRef}
           role="dialog"
           aria-label={t('انتخاب سال ساخت', 'Choose model year')}
-          tabIndex={-1}
           className="absolute inset-x-0 top-full z-30 mt-2 rounded-card border border-line bg-card p-3 shadow-xl"
         >
           <div className="mb-2 flex items-center gap-1.5">

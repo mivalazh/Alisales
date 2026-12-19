@@ -1,6 +1,18 @@
 import { expect, test } from '@playwright/test';
 
-let authState: { cookies: any[]; origins: any[] } | undefined;
+type AuthState = Awaited<ReturnType<import('@playwright/test').APIRequestContext['storageState']>>;
+let authState: AuthState | undefined;
+
+/** Fail clearly if a test runs before the signed-in state was prepared. */
+function requireAuthState(): AuthState {
+  if (!authState) throw new Error('authenticated storage state was not created in beforeAll');
+  return authState;
+}
+
+/** New browser context with the in-memory signed-in state (never a file). */
+async function newAuthenticatedContext(browser: import('@playwright/test').Browser) {
+  return browser.newContext({ storageState: requireAuthState() });
+}
 
 /**
  * Layout and accessibility guard for the key pages.
@@ -13,11 +25,12 @@ let authState: { cookies: any[]; origins: any[] } | undefined;
  *
  * Controls that are intentionally compact (photo-carousel arrows and the
  * avatar/cover camera pins) carry `data-compact-target` so they are exempt.
- * Hidden skip links and controls over images/gradients are skipped by the
- * audit, since their contrast cannot be read from a solid colour.
+ * The brand lockup is a logo, so it carries `data-contrast-exempt`. Hidden skip
+ * links and controls over images/gradients are skipped by the audit, since
+ * their contrast cannot be read from a solid colour.
  */
 
-const PAGES = ['/', '/cars', '/listing/land-cruiser-kish', '/profile', '/chats', '/support'];
+const PAGES = ['/', '/cars', '/listing/land-cruiser-kish', '/profile', '/chats', '/support', '/saved-searches'];
 
 const PHONE = '09120000099';
 const BASE_URL = 'http://127.0.0.1:3100';
@@ -38,7 +51,6 @@ async function requestDevCode(api: import('@playwright/test').APIRequestContext)
   throw new Error('the dev OTP path never returned a code');
 }
 
-
 const VIEWPORTS = [
   { name: '375px mobile', width: 375, height: 812 },
   { name: '1280px desktop', width: 1280, height: 900 },
@@ -56,7 +68,6 @@ async function auditPage(page: import('@playwright/test').Page): Promise<AuditRe
   return page.evaluate((): AuditResult => {
     const doc = document;
     const win = window;
-    const viewportWidth = win.innerWidth;
 
     // 1. Horizontal overflow.
     const overflowX = doc.documentElement.scrollWidth - doc.documentElement.clientWidth;
@@ -119,6 +130,7 @@ async function auditPage(page: import('@playwright/test').Page): Promise<AuditRe
       const rect = el.getBoundingClientRect();
       if (rect.width <= 1 || rect.height <= 1) continue;
       if (el.closest('[aria-hidden="true"]')) continue;
+      if (el.closest('[data-contrast-exempt]')) continue;
       const style = win.getComputedStyle(el);
       if (style.visibility === 'hidden' || style.display === 'none') continue;
       if (parseFloat(style.opacity) < 0.95) continue;
@@ -140,6 +152,12 @@ async function auditPage(page: import('@playwright/test').Page): Promise<AuditRe
             background = { r: bg.r, g: bg.g, b: bg.b };
             break;
           }
+          complex = true;
+          break;
+        }
+        // Unparseable modern colour syntax (oklab/color-mix) or translucency:
+        // skip instead of falling through to an unrelated solid ancestor.
+        if (!bg && s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'transparent') {
           complex = true;
           break;
         }
@@ -176,13 +194,17 @@ async function auditPage(page: import('@playwright/test').Page): Promise<AuditRe
 
 test.beforeAll(async ({ playwright }) => {
   const api = await playwright.request.newContext({ baseURL: BASE_URL, storageState: { cookies: [], origins: [] } });
-  const devCode = await requestDevCode(api);
-  const verify = await api.post('/api/auth/verify', {
-    data: { phone: PHONE, code: devCode, displayName: 'Layout Audit User', accountType: 'individual' },
-  });
-  expect(verify.status(), await verify.text()).toBe(200);
-  authState = await api.storageState();
-  await api.dispose();
+  try {
+    const devCode = await requestDevCode(api);
+    const verify = await api.post('/api/auth/verify', {
+      data: { phone: PHONE, code: devCode, displayName: 'Layout Audit User', accountType: 'individual' },
+    });
+    expect(verify.status(), await verify.text()).toBe(200);
+    authState = await api.storageState();
+    expect(authState.cookies.length, 'sign-in did not set a session cookie').toBeGreaterThan(0);
+  } finally {
+    await api.dispose();
+  }
 });
 
 test.describe('layout and accessibility at 375px and 1280px', () => {
@@ -190,40 +212,25 @@ test.describe('layout and accessibility at 375px and 1280px', () => {
     for (const viewport of VIEWPORTS) {
       for (const theme of THEMES) {
         test(`${path} is clean at ${viewport.name} in ${theme} mode`, async ({ browser }) => {
-          const context = await browser.newContext({ storageState: authState });
+          const context = await newAuthenticatedContext(browser);
           const page = await context.newPage();
-          if (theme === 'dark') {
-            await page.addInitScript(() => localStorage.setItem('alisales-theme', 'dark'));
-          }
-          await page.setViewportSize({ width: viewport.width, height: viewport.height });
-          await page.goto(path, { waitUntil: 'load' });
-          // Let client-only chrome settle once hydrated.
-          await page.waitForTimeout(500);
-          if (theme === 'dark') {
-            await page.evaluate(() => {
-              document.documentElement.setAttribute('data-theme', 'dark');
-              document.documentElement.classList.add('dark');
-              document.documentElement.style.colorScheme = 'dark';
-            });
-            await page.waitForTimeout(200);
-          }
-
+          await setupPage(page, viewport, theme, path);
           const result = await auditPage(page);
-        expect(
-          result.overflowX,
-          `horizontal overflow on ${path} at ${viewport.name} in ${theme} mode`,
-        ).toBeLessThanOrEqual(1);
-        expect(
-          result.tapTargets,
-          `tap targets under 44px on ${path} at ${viewport.name} in ${theme} mode`,
-        ).toEqual([]);
-        expect(
-          result.contrast,
-          `low-contrast text on ${path} at ${viewport.name} in ${theme} mode`,
-        ).toEqual([]);
-        await context.close();
-      });
-    }
+          expect(
+            result.overflowX,
+            `horizontal overflow on ${path} at ${viewport.name} in ${theme} mode`,
+          ).toBeLessThanOrEqual(1);
+          expect(
+            result.tapTargets,
+            `tap targets under 44px on ${path} at ${viewport.name} in ${theme} mode`,
+          ).toEqual([]);
+          expect(
+            result.contrast,
+            `low-contrast text on ${path} at ${viewport.name} in ${theme} mode`,
+          ).toEqual([]);
+          await context.close();
+        });
+      }
     }
   }
 });
@@ -270,117 +277,82 @@ async function assertFocusTrap(page: import('@playwright/test').Page, dialog: im
   expect(await page.evaluate((el) => document.activeElement === el, lastHandle)).toBeTruthy();
 }
 
+async function verifyDialog(
+  page: import('@playwright/test').Page,
+  trigger: import('@playwright/test').Locator,
+  dialog: import('@playwright/test').Locator,
+  label: string,
+) {
+  const triggerHandle = await trigger.elementHandle();
+  await trigger.click();
+  await expect(dialog).toBeVisible();
+  await assertFocusTrap(page, dialog);
+  const result = await auditPage(page);
+  expect(result.tapTargets, `tap targets under 44px in ${label}`).toEqual([]);
+  expect(result.contrast, `low contrast in ${label}`).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  expect(
+    await page.evaluate((el) => document.activeElement === el, triggerHandle),
+    `focus not restored to ${label} trigger`,
+  ).toBeTruthy();
+}
+
 test.describe('main dialogs: focus trap, 44px targets, dark contrast', () => {
   for (const viewport of VIEWPORTS) {
     for (const theme of THEMES) {
-      test(`header menu dialog at ${viewport.name} in ${theme} mode`, async ({ browser }) => {
-        const context = await browser.newContext({ storageState: authState });
-        const page = await context.newPage();
-        await setupPage(page, viewport, theme, '/');
-        const trigger = page.getByRole('button', { name: /باز کردن منو|Open menu/i });
-        await trigger.click();
-        const dialog = page.getByRole('dialog', { name: /منوی اصلی|Main menu/i }).first();
-        await expect(dialog).toBeVisible();
-        await assertFocusTrap(page, dialog);
-        const result = await auditPage(page);
-        expect(result.tapTargets, 'tap targets under 44px in header menu').toEqual([]);
-        expect(result.contrast, 'low contrast in header menu').toEqual([]);
-        const triggerHandle = await trigger.elementHandle();
-        await page.keyboard.press('Escape');
-        await expect(dialog).toBeHidden();
-        expect(
-          await page.evaluate((el) => document.activeElement === el, triggerHandle),
-          'focus not restored to header menu trigger',
-        ).toBeTruthy();
-        await context.close();
-      });
+      const cases = [
+        {
+          name: 'header menu',
+          path: '/',
+          trigger: (page: import('@playwright/test').Page) =>
+            page.getByRole('button', { name: /باز کردن منو|Open menu/i }),
+          dialog: (page: import('@playwright/test').Page) =>
+            page.getByRole('dialog', { name: /منوی اصلی|Main menu/i }).first(),
+        },
+        {
+          name: 'save-search',
+          path: '/cars',
+          trigger: (page: import('@playwright/test').Page) =>
+            page.locator('button').filter({ hasText: /ذخیره جستجو|Save search|^ذخیره$|^Save$/ }).first(),
+          dialog: (page: import('@playwright/test').Page) =>
+            page.getByRole('dialog', { name: /ذخیره‌ی جستجو|Save search/i }).first(),
+        },
+        {
+          name: 'listing photo viewer',
+          path: '/listing/land-cruiser-kish',
+          trigger: (page: import('@playwright/test').Page) =>
+            page.getByRole('button', { name: /نمایش تمام‌صفحه و بزرگ‌نمایی عکس|Open fullscreen photo viewer/i }),
+          dialog: (page: import('@playwright/test').Page) =>
+            page.getByRole('dialog', { name: /نمایش عکس|Photo viewer/i }).first(),
+        },
+      ];
 
-      test(`save-search dialog at ${viewport.name} in ${theme} mode`, async ({ browser }) => {
-        const context = await browser.newContext({ storageState: authState });
-        const page = await context.newPage();
-        await setupPage(page, viewport, theme, '/cars');
-        const trigger = page
-          .locator('button')
-          .filter({ hasText: /ذخیره جستجو|Save search|^ذخیره$|^Save$/ })
-          .first();
-        await trigger.click();
-        const dialog = page.getByRole('dialog', { name: /ذخیره‌ی جستجو|Save search/i }).first();
-        await expect(dialog).toBeVisible();
-        await assertFocusTrap(page, dialog);
-        const result = await auditPage(page);
-        expect(result.tapTargets, 'tap targets under 44px in save-search dialog').toEqual([]);
-        expect(result.contrast, 'low contrast in save-search dialog').toEqual([]);
-        const triggerHandle = await trigger.elementHandle();
-        await page.keyboard.press('Escape');
-        await expect(dialog).toBeHidden();
-        expect(
-          await page.evaluate((el) => document.activeElement === el, triggerHandle),
-          'focus not restored to save-search trigger',
-        ).toBeTruthy();
-        await context.close();
-      });
-
-      test(`listing photo viewer at ${viewport.name} in ${theme} mode`, async ({ browser }) => {
-        const context = await browser.newContext({ storageState: authState });
-        const page = await context.newPage();
-        await setupPage(page, viewport, theme, '/listing/land-cruiser-kish');
-        const trigger = page.getByRole('button', { name: /نمایش تمام‌صفحه و بزرگ‌نمایی عکس|Open fullscreen photo viewer/i });
-        await trigger.click();
-        const dialog = page.getByRole('dialog', { name: /نمایش عکس|Photo viewer/i }).first();
-        await expect(dialog).toBeVisible();
-        await assertFocusTrap(page, dialog);
-        const result = await auditPage(page);
-        expect(result.tapTargets, 'tap targets under 44px in photo viewer').toEqual([]);
-        expect(result.contrast, 'low contrast in photo viewer').toEqual([]);
-        const triggerHandle = await trigger.elementHandle();
-        await page.keyboard.press('Escape');
-        await expect(dialog).toBeHidden();
-        expect(
-          await page.evaluate((el) => document.activeElement === el, triggerHandle),
-          'focus not restored to photo viewer trigger',
-        ).toBeTruthy();
-        await context.close();
-      });
+      for (const item of cases) {
+        test(`${item.name} dialog at ${viewport.name} in ${theme} mode`, async ({ browser }) => {
+          const context = await newAuthenticatedContext(browser);
+          const page = await context.newPage();
+          await setupPage(page, viewport, theme, item.path);
+          await verifyDialog(page, item.trigger(page), item.dialog(page), item.name);
+          await context.close();
+        });
+      }
     }
   }
 
-  // Filter drawer is modal only on phone widths; on desktop it is an inline
-  // sidebar with no focus trap, so only the mobile width is checked here.
+  // The filter drawer is modal only on phone widths; desktop uses an inline
+  // sidebar with no focus trap.
   for (const theme of THEMES) {
     test(`filter drawer dialog at 375px mobile in ${theme} mode`, async ({ browser }) => {
-      const context = await browser.newContext({ storageState: authState });
+      const context = await newAuthenticatedContext(browser);
       const page = await context.newPage();
       await setupPage(page, { width: 375, height: 812 }, theme, '/cars');
-      const trigger = page.getByRole('button', { name: /فیلترها|Filters/i }).first();
-      await trigger.click();
-      const dialog = page.getByRole('dialog', { name: /فیلترها|Filters/i }).first();
-      await expect(dialog).toBeVisible();
-      await assertFocusTrap(page, dialog);
-      const result = await auditPage(page);
-      expect(result.tapTargets, 'tap targets under 44px in filter drawer').toEqual([]);
-      expect(result.contrast, 'low contrast in filter drawer').toEqual([]);
-      const triggerHandle = await trigger.elementHandle();
-      await page.keyboard.press('Escape');
-      await expect(dialog).toBeHidden();
-      expect(
-        await page.evaluate((el) => document.activeElement === el, triggerHandle),
-        'focus not restored to filter drawer trigger',
-      ).toBeTruthy();
-      await context.close();
-    });
-
-    test(`filter drawer sidebar audit at 1280px desktop in ${theme} mode`, async ({ browser }) => {
-      const context = await browser.newContext({ storageState: authState });
-      const page = await context.newPage();
-      await setupPage(page, { width: 1280, height: 900 }, theme, '/cars');
-      const trigger = page.getByRole('button', { name: /فیلترها|Filters/i }).first();
-      await trigger.click();
-      const dialog = page.getByRole('dialog', { name: /فیلترها|Filters/i }).first();
-      await expect(dialog).toBeVisible();
-      const result = await auditPage(page);
-      expect(result.tapTargets, 'tap targets under 44px in filter sidebar').toEqual([]);
-      expect(result.contrast, 'low contrast in filter sidebar').toEqual([]);
-      await page.keyboard.press('Escape');
+      await verifyDialog(
+        page,
+        page.getByRole('button', { name: /فیلترها|Filters/i }).first(),
+        page.getByRole('dialog', { name: /فیلترها|Filters/i }).first(),
+        'filter drawer',
+      );
       await context.close();
     });
   }
@@ -389,7 +361,7 @@ test.describe('main dialogs: focus trap, 44px targets, dark contrast', () => {
 test.describe('profile dialogs: focus trap, 44px targets, dark contrast', () => {
   for (const theme of THEMES) {
     test(`delete-listing dialog at 375px mobile in ${theme} mode`, async ({ browser }) => {
-      const context = await browser.newContext({ storageState: authState });
+      const context = await newAuthenticatedContext(browser);
       const page = await context.newPage();
       await setupPage(page, { width: 375, height: 812 }, theme, '/profile/listings');
       const trigger = page.getByRole('button', { name: /حذف آگهی|Delete listing/i }).first();
@@ -398,20 +370,7 @@ test.describe('profile dialogs: focus trap, 44px targets, dark contrast', () => 
         await context.close();
         return;
       }
-      await trigger.click();
-      const dialog = page.getByRole('dialog').first();
-      await expect(dialog).toBeVisible();
-      await assertFocusTrap(page, dialog);
-      const result = await auditPage(page);
-      expect(result.tapTargets, 'tap targets under 44px in delete-listing dialog').toEqual([]);
-      expect(result.contrast, 'low contrast in delete-listing dialog').toEqual([]);
-      const triggerHandle = await trigger.elementHandle();
-      await page.keyboard.press('Escape');
-      await expect(dialog).toBeHidden();
-      expect(
-        await page.evaluate((el) => document.activeElement === el, triggerHandle),
-        'focus not restored to delete-listing trigger',
-      ).toBeTruthy();
+      await verifyDialog(page, trigger, page.getByRole('dialog').first(), 'delete-listing');
       await context.close();
     });
   }
