@@ -114,6 +114,41 @@ jobs:
             test-results/
           retention-days: 7
 
+  # Dedicated layout and accessibility guard: dialog focus traps, 44px tap
+  # targets, dark-mode contrast and horizontal overflow.
+  layout-a11y:
+    name: e2e · layout and accessibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Layout and accessibility guard
+        run: npx playwright test e2e/layout-a11y.spec.ts
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: layout-a11y-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
   # A short signed-in smoke flow: log in with the dev on-screen code, open
   # /support, create a ticket and confirm it lands in the inbox.
   smoke:
