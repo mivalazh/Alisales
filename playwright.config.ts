@@ -43,6 +43,7 @@ export default defineConfig({
       // serve. Empty values win over any `.env.local` in the checkout.
       NEXT_PUBLIC_SUPABASE_URL: '',
       NEXT_PUBLIC_SUPABASE_ANON_KEY: '',
+      DEMO_DATA_DIR: process.env.DEMO_DATA_DIR ?? '',
     },
   },
 });
