@@ -385,3 +385,34 @@ test.describe('main dialogs: focus trap, 44px targets, dark contrast', () => {
     });
   }
 });
+
+test.describe('profile dialogs: focus trap, 44px targets, dark contrast', () => {
+  for (const theme of THEMES) {
+    test(`delete-listing dialog at 375px mobile in ${theme} mode`, async ({ browser }) => {
+      const context = await browser.newContext({ storageState: authState });
+      const page = await context.newPage();
+      await setupPage(page, { width: 375, height: 812 }, theme, '/profile/listings');
+      const trigger = page.getByRole('button', { name: /حذف آگهی|Delete listing/i }).first();
+      if ((await trigger.count()) === 0) {
+        test.skip();
+        await context.close();
+        return;
+      }
+      await trigger.click();
+      const dialog = page.getByRole('dialog').first();
+      await expect(dialog).toBeVisible();
+      await assertFocusTrap(page, dialog);
+      const result = await auditPage(page);
+      expect(result.tapTargets, 'tap targets under 44px in delete-listing dialog').toEqual([]);
+      expect(result.contrast, 'low contrast in delete-listing dialog').toEqual([]);
+      const triggerHandle = await trigger.elementHandle();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      expect(
+        await page.evaluate((el) => document.activeElement === el, triggerHandle),
+        'focus not restored to delete-listing trigger',
+      ).toBeTruthy();
+      await context.close();
+    });
+  }
+});
