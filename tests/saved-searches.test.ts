@@ -6,6 +6,10 @@ import { join } from 'node:path';
 /**
  * Saved searches: query canonicalisation and the fixture store's account
  * scoping.
+ *
+ * Saved searches are save/reopen only for now. This file does not test any
+ * saved-search alert matching or delivery, because that delivery path does not
+ * exist yet.
  */
 
 let dir: string;

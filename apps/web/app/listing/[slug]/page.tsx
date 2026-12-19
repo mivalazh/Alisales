@@ -14,6 +14,7 @@ import {
   PART_ORIGIN_LABELS,
   colorLabel,
   compatibilityLabel,
+  maskPhone,
 } from '@alisales/schemas';
 import { ContactButtons } from '@/components/ContactButtons';
 import { InspectionOffer } from '@/components/InspectionOffer';
@@ -220,10 +221,17 @@ export default async function ListingDetailPage({
   }
   const isOwner = session?.sub === listing.sellerId;
   // The seller card names the seller: a badge alone loses the showroom's brand.
+  // A seller always has a name: the profile's display name, else the business
+  // name, and for a legacy record with no name the masked phone — never the
+  // anonymous «فروشنده» placeholder.
+  const maskedSellerPhone = sellerAccount?.phone ? maskPhone(sellerAccount.phone) : null;
   const sellerName = sellerIsBusiness
     ? sellerDisplayName(displaySeller) ??
+      (sellerAccount?.displayName?.trim() || maskedSellerPhone) ??
       t(part ? 'تعمیرگاه' : 'فروشنده', part ? 'Workshop' : 'Seller')
-    : sellerAccount?.displayName?.trim() || t('فروشنده حقیقی', 'Private seller');
+    : sellerAccount?.displayName?.trim() ||
+      maskedSellerPhone ||
+      t('فروشنده حقیقی', 'Private seller');
 
   const badges: BadgeKey[] = [];
   if (listing.state !== 'active' && listing.state !== 'sold') {
@@ -662,7 +670,9 @@ export default async function ListingDetailPage({
                       style={mediaFrameStyle(sellerCustom.avatarUrl)}
                     />
                   ) : (
-                    <span aria-hidden="true">{sellerName.trim().charAt(0)}</span>
+                    <span aria-hidden="true">
+                      {sellerName.trim().charAt(0) || '?'}
+                    </span>
                   )}
                 </Link>
                 <div className="min-w-0">

@@ -5,7 +5,6 @@ import { useI18n } from '@/lib/i18n';
 import { Icon } from './Icon';
 import { ThreadLoading, TicketThread } from './support/TicketThread';
 import { NewTicketDialog, type NewTicketTopic } from './support/NewTicketDialog';
-import { AttachTicketDialog } from './support/AttachTicketDialog';
 import { toTicketStatus } from './support/status';
 import { rememberTicketCode } from '@/lib/ticket-codes';
 import { TicketRow } from './support/TicketRow';
@@ -37,7 +36,6 @@ export function SupportTicketCenter() {
   const [threadLoading, setThreadLoading] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
-  const [attachOpen, setAttachOpen] = useState(false);
   const requestId = useRef(0);
   const selected = tickets.find((ticket) => ticket.id === selectedId) ?? null;
 
@@ -133,16 +131,6 @@ export function SupportTicketCenter() {
     }
   }
 
-  /** A code just attached to this account: reload the inbox and open it. */
-  async function handleAttached(attached: { id: string; code: string }) {
-    setAttachOpen(false);
-    const list = await load();
-    const fresh =
-      list.find((ticket) => ticket.id === attached.id) ??
-      list.find((ticket) => ticket.code === attached.code);
-    if (fresh) void openThread(fresh, false);
-  }
-
   async function handleCreated(created: CreatedTicket) {
     setCreateOpen(false);
     // Only an ownerless ticket keeps a working code. A ticket the server wrote
@@ -183,25 +171,26 @@ export function SupportTicketCenter() {
       <p className="mt-3 text-sm font-extrabold text-ink">
         {failed
           ? t('تیکت‌ها فعلاً در دسترس نیستند', 'Tickets are temporarily unavailable')
-          : t('هنوز تیکتی ثبت نکرده‌اید', 'No tickets yet')}
+          : t('هنوز تیکتی ثبت نشده است', 'No tickets have been submitted yet')}
       </p>
-      <p className="mt-1 max-w-xs text-xs leading-6 text-muted">
-        {failed
-          ? t('اتصال را بررسی کنید و دوباره تلاش کنید.', 'Check your connection and try again.')
-          : t(
-              'سؤال یا مشکل خود را در یک تیکت بنویسید؛ گفتگو با تیم پشتیبانی همین‌جا ادامه پیدا می‌کند.',
-              'Open a ticket with your question; the conversation continues right here.',
-            )}
-      </p>
-      {/* One creation action lives in the header; the empty state stays calm,
-          and only a failed load offers its own retry. */}
-      {failed && (
+      {/* A failed load offers a retry; a genuinely empty inbox offers the one
+          action that fills it. */}
+      {failed ? (
         <button
           type="button"
           onClick={() => void load()}
           className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-3.5 text-xs font-extrabold text-ink transition hover:border-line-strong hover:bg-page"
         >
           {t('تلاش دوباره', 'Try again')}
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setCreateOpen(true)}
+          className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#BFDBFE] bg-[#EBF4FF] px-3.5 text-xs font-extrabold text-[#1D4ED8] transition hover:bg-[#DBEAFE] dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300"
+        >
+          <Icon name="plus" size={16} />
+          {t('افزودن تیکت')}
         </button>
       )}
     </div>
@@ -256,8 +245,8 @@ export function SupportTicketCenter() {
       {!authed && (
         <p className="border-t border-line px-3 py-2 text-[11px] leading-6 text-muted">
           {t(
-            'این تیکت‌ها فقط در این مرورگر ذخیره شده‌اند. برای نگه داشتن آن‌ها، از «افزودن کد پیگیری» کد را به حساب خود اضافه کنید یا از پیوند ایمیل استفاده کنید.',
-            'These tickets are saved only in this browser. To keep them, attach the tracking code to your account or use the emailed link.',
+            'این تیکت‌ها فقط در این مرورگر ذخیره شده‌اند. با ورود به حساب، تیکت با پیوند ایمیل به حساب شما منتقل می‌شود.',
+            'These tickets are saved only in this browser. Signing in moves a ticket to your account through its emailed link.',
           )}
         </p>
       )}
@@ -346,25 +335,13 @@ export function SupportTicketCenter() {
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {/* A guest ticket lives only in the browser's saved codes; signing in
-              and redeeming a code moves it here for good. */}
-          {authed === true && (
-            <button
-              type="button"
-              onClick={() => setAttachOpen(true)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#BFDBFE] bg-[#EBF4FF] px-3 text-xs font-extrabold text-[#1D4ED8] transition hover:bg-[#DBEAFE] dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/20"
-            >
-              <Icon name="tag" size={16} />
-              {t('افزودن کد پیگیری', 'Attach a code')}
-            </button>
-          )}
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
             className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[#BFDBFE] bg-[#EBF4FF] px-3.5 text-xs font-extrabold text-[#1D4ED8] transition hover:bg-[#DBEAFE] dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/20 sm:text-sm"
           >
             <Icon name="plus" size={17} />
-            {t('افزودن تیکت جدید', 'Add a new ticket')}
+            {t('افزودن تیکت')}
           </button>
         </div>
       </div>
@@ -403,11 +380,6 @@ export function SupportTicketCenter() {
         onCreated={(created) => void handleCreated(created)}
       />
 
-      <AttachTicketDialog
-        open={attachOpen}
-        onClose={() => setAttachOpen(false)}
-        onAttached={(ticket) => void handleAttached(ticket)}
-      />
     </section>
   );
 }

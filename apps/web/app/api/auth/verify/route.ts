@@ -27,6 +27,13 @@ import { smsReadinessGate } from '@/lib/auth/sms';
 import { createUser, findUserByPhone } from '@/lib/data/s2-store';
 import { profileCustomization, saveProfileCustomization } from '@/lib/data/social-store';
 import { dataUnavailableResponse } from '@/lib/http/data-unavailable';
+import { CURATED_AVATARS } from '@/lib/avatars';
+
+/** One illustrated preset, picked at random for a brand-new account. */
+function randomCuratedAvatar(): string {
+  const index = Math.floor(Math.random() * CURATED_AVATARS.length);
+  return CURATED_AVATARS[index]?.url ?? CURATED_AVATARS[0]!.url;
+}
 
 /**
  * POST /api/auth/verify — { phone, code, displayName?, accountType? }
@@ -126,6 +133,8 @@ async function handlePost(request: Request): Promise<NextResponse> {
 
   const existing = await findUserByPhone(phone);
   let account = existing;
+  // A brand-new member gets one illustrated preset avatar, chosen at random.
+  let freshAccount = false;
 
   if (!account) {
     const parsed = profileSchema.safeParse({
@@ -143,6 +152,7 @@ async function handlePost(request: Request): Promise<NextResponse> {
       displayName: parsed.data.displayName,
       accountType: parsed.data.accountType,
     });
+    freshAccount = true;
   }
 
   // The OTP is consumed only here, after the user row exists; a failed profile
@@ -163,6 +173,7 @@ async function handlePost(request: Request): Promise<NextResponse> {
     await saveProfileCustomization(account.id, {
       profileMode: profileModeFor(account.accountType),
       businessType: requestedBusiness,
+      ...(freshAccount ? { avatarUrl: randomCuratedAvatar() } : {}),
     });
   } else if (customization.profileMode === 'business' && account.accountType !== 'showroom') {
     // Hosted `users` rows carry no account type, so a returning business account

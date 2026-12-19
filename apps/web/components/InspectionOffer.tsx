@@ -231,20 +231,26 @@ function BookingModal({
               onChange={(event) => set('phone', event.target.value)}
             />
             <div className="grid grid-cols-2 gap-2">
-              <input
-                className="field"
-                type="date"
-                aria-label={t('تاریخ نوبت', 'Appointment date')}
-                value={form.date}
-                onChange={(event) => set('date', event.target.value)}
-              />
-              <input
-                className="field"
-                type="time"
-                aria-label={t('ساعت نوبت', 'Appointment time')}
-                value={form.time}
-                onChange={(event) => set('time', event.target.value)}
-              />
+              <label className="flex min-w-0 flex-col gap-1 text-[11px] font-extrabold text-muted">
+                {t('تاریخ نوبت', 'Appointment date')}
+                <input
+                  className="field h-11"
+                  type="date"
+                  aria-label={t('تاریخ نوبت', 'Appointment date')}
+                  value={form.date}
+                  onChange={(event) => set('date', event.target.value)}
+                />
+              </label>
+              <label className="flex min-w-0 flex-col gap-1 text-[11px] font-extrabold text-muted">
+                {t('ساعت نوبت', 'Appointment time')}
+                <input
+                  className="field h-11"
+                  type="time"
+                  aria-label={t('ساعت نوبت', 'Appointment time')}
+                  value={form.time}
+                  onChange={(event) => set('time', event.target.value)}
+                />
+              </label>
             </div>
             <input
               className="field"

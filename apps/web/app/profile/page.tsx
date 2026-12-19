@@ -24,6 +24,8 @@ import { isDataUnavailable } from '@/lib/data/unavailable';
 import { ProfileMediaButton } from '@/components/ProfileMediaButton';
 import { ProfileCoverPosition } from '@/components/ProfileCoverPosition';
 import { ProfileAvatarAdjuster } from '@/components/ProfileAvatarAdjuster';
+import { SubscriptionPlans } from '@/components/SubscriptionPlans';
+import { PlanLimitDialog } from '@/components/PlanLimitDialog';
 import { getLanguage } from '@/lib/i18n/server';
 import { serverT } from '@/lib/i18n/server';
 
@@ -338,6 +340,22 @@ export default async function ProfilePage() {
             </Link>
           ))}
         </div>
+      </section>
+
+      <section aria-labelledby="profile-plans" className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <h2 id="profile-plans" className="text-sm font-extrabold">
+            {t('پلن اشتراک من')}
+          </h2>
+          <PlanLimitDialog
+            triggerLabel={t('سقف پلن و ارتقا')}
+            reason={t(
+              'به سقف آگهی‌های فعال پلن فعلی رسیده‌اید. با ارتقای پلن، آگهی بیشتری ثبت کنید.',
+              'You have reached the active-listing limit of your current plan. Upgrade to post more ads.',
+            )}
+          />
+        </div>
+        <SubscriptionPlans />
       </section>
 
       <ProfileStories

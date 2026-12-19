@@ -138,9 +138,9 @@ function DoodleCar() {
 export function SiteFooter() {
   const { t } = useI18n();
   return (
-    <footer className="site-footer relative mt-10 overflow-hidden bg-[#111144] text-[#F4F1EC]">
-      {/* Soft organic wave from the page canvas into navy. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-9 w-full">
+    <footer className="site-footer relative mt-6 overflow-hidden bg-[#111144] text-[#F4F1EC]">
+      {/* Pronounced organic wave from the page canvas into navy. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-14 w-full">
         <svg
           viewBox="0 0 1440 80"
           preserveAspectRatio="none"
@@ -149,13 +149,13 @@ export function SiteFooter() {
           xmlns="http://www.w3.org/2000/svg"
         >
           <path
-            d="M0 0 H1440 V18 C1230 66 1010 10 760 38 C520 64 250 14 0 44 Z"
+            d="M0 0 H1440 V26 C1258 92 1064 16 812 58 C566 98 268 20 0 78 Z"
             fill="var(--color-page, #F4F1EC)"
           />
         </svg>
       </div>
 
-      <div className="relative mx-auto w-full max-w-[var(--content-max)] px-4 pb-6 pt-14 sm:px-6 sm:pt-16">
+      <div className="relative mx-auto w-full max-w-[var(--content-max)] px-4 pb-4 pt-10 sm:px-6 sm:pt-12">
         <div className="flex flex-col items-start gap-2">
           <BrandLockup size="md" inverse />
           <p className="text-xs font-semibold leading-6 text-[#F4F1EC]/60">
@@ -163,7 +163,7 @@ export function SiteFooter() {
           </p>
         </div>
 
-        <div className="mt-7 grid grid-cols-1 gap-6 sm:grid-cols-3 sm:gap-8">
+        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3 sm:gap-7">
           {SECTIONS.map((section) => (
             <FooterColumn
               key={section.title}
@@ -174,7 +174,7 @@ export function SiteFooter() {
         </div>
 
         {/* Trust + legal row: seal stays legible on navy inside a light pill. */}
-        <div className="mt-8 flex flex-col items-center gap-4 border-t border-[#F4F1EC]/15 pt-5 pb-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-6 flex flex-col items-center gap-3 border-t border-[#F4F1EC]/15 pt-4 pb-1 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-center sm:gap-4">
             <EnamadSeal />
             <p className="max-w-md text-center text-xs leading-6 text-[#F4F1EC]/55 sm:text-start">

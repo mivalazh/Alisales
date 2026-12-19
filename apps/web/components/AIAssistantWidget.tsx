@@ -193,7 +193,13 @@ export function AIAssistantWidget() {
                 <span className="ai-orb-eye" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-extrabold">{t('دستیار هوشمند Ali Sales')}</p>
+                <p className="truncate text-xs font-extrabold">
+                  {t('دستیار هوشمند Ali Sales')}
+                </p>
+                <p className="mt-0.5 flex items-center gap-1 text-[10px] font-bold text-white/70">
+                  <span aria-hidden className="inline-block h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
+                  {t('آنلاین — پاسخ فوری', 'Online — instant replies')}
+                </p>
               </div>
               <button
                 type="button"

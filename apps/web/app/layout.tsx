@@ -160,15 +160,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             early enough that the first frame is already the right one. */}
         <script dangerouslySetInnerHTML={{ __html: catalogViewBootstrapScript }} />
         {/* The launch splash is pure HTML+CSS with its own inline style block,
-            so it must not depend on the stylesheet arriving. This pre-paint
-            script only decides whether this is the first page of the session;
-            repeat pages hide the layer before anything is painted. */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              "try{if(sessionStorage.getItem('alisales-splash-seen'))document.documentElement.dataset.splashSeen='1';else sessionStorage.setItem('alisales-splash-seen','1')}catch(e){}",
-          }}
-        />
+            so it must not depend on the stylesheet arriving. It plays on every
+            session launch: there is no stored "already seen" flag to skip it. */}
         <style dangerouslySetInnerHTML={{ __html: INITIAL_SPLASH_CSS }} />
       </head>
       <body className="flex min-h-dvh flex-col bg-page font-sans text-ink antialiased">

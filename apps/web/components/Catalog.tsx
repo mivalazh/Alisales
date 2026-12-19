@@ -236,7 +236,7 @@ export function Catalog({
 
       {/* One compact row under the stories: filters, sort and the grid/list
           switch. The result count lives in the results themselves. */}
-      <div className="flex items-center justify-between gap-2 rounded-2xl border border-line/50 bg-transparent p-2">
+      <div className="flex items-center justify-between gap-2 bg-transparent py-2">
         {category && (
           <FilterBar
             category={category}
@@ -260,7 +260,7 @@ export function Catalog({
           Keeping them out of the sort box means a long chip list can never
           squeeze «حذف همه» / the count into clipped vertical text. */}
       {filterCount > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-card border border-line/50 bg-transparent px-2.5 py-2">
+        <div className="flex flex-wrap items-center gap-2 bg-transparent py-2">
           <FilterChips filters={filters} onChange={(f) => commit(f)} />
         </div>
       )}

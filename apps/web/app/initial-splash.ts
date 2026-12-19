@@ -21,10 +21,9 @@
  *   1110ms  the whole layer fades out while scaling up a hair, so the exit
  *           reads as a reveal of the page underneath
  *
- * `html[data-splash-seen]` (set by the pre-paint script) hides it for every
- * later page in the session. It never intercepts touches, so the page beneath
- * is usable from the first frame. `prefers-reduced-motion` keeps the brand
- * paint but drops every movement and shortens the fade.
+ * It never intercepts touches, so the page beneath is usable from the first
+ * frame. `prefers-reduced-motion: reduce` dismisses it instantly: no brand
+ * paint, no movement, nothing between the visitor and the page.
  *
  * The dark block repeats the header lockup's ink swap (cream emblem, Habañero
  * SALES) and uses the brand navy as its canvas.
@@ -48,7 +47,6 @@ html[data-theme='dark'],html[data-theme='dark'] body{background:#111144}
 html[data-theme='dark'] #ali-initial-splash .ali-splash-letter{color:#FFFFFF}
 html[data-theme='dark'] #ali-initial-splash .ali-splash-letter--sales{color:#F98513}
 html[data-theme='dark'] #ali-initial-splash svg path:first-of-type{fill:#FFFFFF}
-html[data-splash-seen] #ali-initial-splash{display:none!important}
 /* Emblem on top, wordmark directly below it. */
 #ali-initial-splash .ali-splash-mark{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;direction:ltr;overflow:hidden;padding:10px 16px;animation:ali-splash-mark 620ms cubic-bezier(.34,1.55,.64,1) both}
 #ali-initial-splash svg{display:block;height:56px;width:auto;overflow:visible}
@@ -76,10 +74,7 @@ html[data-splash-seen] #ali-initial-splash{display:none!important}
 /* Hold the finished lockup for a beat, then reveal the page under it. */
 @keyframes ali-splash-out{0%,74%{opacity:1;transform:scale(1);visibility:visible}100%{opacity:0;transform:scale(1.04);visibility:hidden}}
 @media (prefers-reduced-motion:reduce){
-  #ali-initial-splash .ali-splash-mark,
-  #ali-initial-splash .ali-splash-letter,
-  #ali-initial-splash svg path{animation:none;opacity:1;transform:none}
-  #ali-initial-splash .ali-splash-sweep{display:none}
-  #ali-initial-splash{animation:ali-splash-out 700ms linear forwards}
+  /* Instant dismiss, not a shortened fade. */
+  #ali-initial-splash{display:none!important;animation:none!important}
 }
 `;

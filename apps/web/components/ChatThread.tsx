@@ -43,6 +43,8 @@ export interface ChatListingContext {
   priceIRR: number;
   coverUrl: string | null;
   sold: boolean;
+  /** «پلاک کیش» / «گذر موقت» on the desktop listing panel. */
+  plateLabel?: string | null;
 }
 
 const POLL_MS = 6_000;
