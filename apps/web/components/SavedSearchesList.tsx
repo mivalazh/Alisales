@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { formatAmountLatin } from '@alisales/schemas';
 import { useI18n } from '@/lib/i18n';
 import { savedSearchHref } from '@/lib/saved-search';
 import type { SavedSearch } from '@/lib/data/saved-search-store';
@@ -54,9 +55,30 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
     }
   };
 
+  const header = (
+    <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+      <div>
+        <h1 className="text-xl font-extrabold">
+          {t('جستجوهای ذخیره‌شده', 'Saved searches')}
+        </h1>
+        <p className="mt-1 text-xs leading-6 text-muted">
+          {t(
+            'وقتی آگهی تازه‌ای مطابق هر جستجو منتشر شود، در اعلان‌ها خبر می‌دهیم.',
+            'When a new listing matches a saved search, it appears in your notifications.',
+          )}
+        </p>
+      </div>
+      <span className="rounded-full bg-cta-soft px-3 py-1 text-xs font-extrabold text-ink">
+        {formatAmountLatin(searches.length)}
+      </span>
+    </div>
+  );
+
   if (searches.length === 0) {
     return (
-      <div className="rounded-card border border-line bg-card p-6 text-center">
+      <>
+        {header}
+        <div className="rounded-card border border-line bg-card p-6 text-center">
         <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-cta-soft text-cta">
           <Icon name="bookmark" size={20} />
         </span>
@@ -72,12 +94,15 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
         <Link href="/cars" className="btn-cta mt-4 inline-flex min-h-11 items-center text-xs">
           {t('رفتن به آگهی‌ها', 'Browse listings')}
         </Link>
-      </div>
+        </div>
+      </>
     );
   }
 
   return (
-    <div className="space-y-3">
+    <>
+      {header}
+      <div className="space-y-3">
       {error && (
         <p role="alert" className="rounded-field border border-line bg-page px-3 py-2 text-xs font-bold text-[#B42318] dark:text-[#FCA5A5]">
           {error}
@@ -141,6 +166,7 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
           );
         })}
       </ul>
-    </div>
+      </div>
+    </>
   );
 }
