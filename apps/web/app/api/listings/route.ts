@@ -13,6 +13,7 @@ import { fixtureMode } from '@/lib/config/mode';
 import { rememberMyListing } from '@/lib/data/my-listings-cookie';
 import type { ListingCardData } from '@/lib/data/listings';
 import { isStaleSessionUser, staleSessionResponse } from '@/lib/http/stale-session';
+import { notifySavedSearchAlerts } from '@/lib/data/saved-search-alerts';
 
 /**
  * POST /api/listings — publish a listing (S2).
@@ -210,6 +211,8 @@ export async function POST(request: Request): Promise<NextResponse> {
         data: payload,
         sellerId: session.sub,
       });
+      // Best-effort: tell buyers whose saved search matches the new listing.
+      await notifySavedSearchAlerts({ ...fixtureCard, id: slug, slug });
       return NextResponse.json({ ok: true, slug }, { status: 201 });
     } catch (error) {
       // A still-valid cookie can name a user row a database reset removed; the
@@ -244,6 +247,8 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   const slug = publishFixture(fixtureCard);
+  // Best-effort: tell buyers whose saved search matches the new listing.
+  await notifySavedSearchAlerts(fixtureCard);
   // Carry the new card in the seller's signed cookie as well: on the hosted
   // preview the demo store is per isolate, and the next request may hit a
   // fresh one — the redirect must never land on a 404.
