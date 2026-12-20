@@ -34,6 +34,7 @@ const PAGES = ['/', '/cars', '/listing/land-cruiser-kish', '/profile', '/chats',
 
 const PHONE = '09120000099';
 const BASE_URL = 'http://127.0.0.1:3100';
+const AUDIT_SAVED_SEARCH = 'Layout audit search';
 
 async function requestDevCode(api: import('@playwright/test').APIRequestContext): Promise<string> {
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -238,9 +239,9 @@ test.describe('layout and accessibility at 375px and 1280px', () => {
 /**
  * Populated-row audit for `/saved-searches`.
  *
- * The page loop above audits the page as loaded. This describe creates one
- * saved search for the audit user, then runs the same overflow / 44px / contrast
- * audit on the populated list.
+ * The page loop above audits the page as loaded. This describe replaces any
+ * earlier audit row with one saved search for the audit user, then runs the
+ * same overflow / 44px / contrast audit on the populated list.
  */
 test.describe('saved-searches with a populated row', () => {
   test.beforeAll(async ({ playwright }) => {
@@ -249,10 +250,21 @@ test.describe('saved-searches with a populated row', () => {
       storageState: requireAuthState(),
     });
     try {
+      const listed = await api.get('/api/saved-searches');
+      expect(listed.ok(), await listed.text()).toBe(true);
+      const { searches } = (await listed.json()) as {
+        searches: Array<{ id: string; name: string }>;
+      };
+      for (const search of searches.filter((row) => row.name === AUDIT_SAVED_SEARCH)) {
+        const removed = await api.delete(
+          `/api/saved-searches?id=${encodeURIComponent(search.id)}`,
+        );
+        expect(removed.ok(), await removed.text()).toBe(true);
+      }
       const saved = await api.post('/api/saved-searches', {
-        data: { name: 'Layout audit search', query: 'brand=toyota', path: '/cars' },
+        data: { name: AUDIT_SAVED_SEARCH, query: 'brand=toyota', path: '/cars' },
       });
-      expect(saved.ok(), await saved.text()).toBe(true);
+      expect(saved.status(), await saved.text()).toBe(201);
     } finally {
       await api.dispose();
     }
