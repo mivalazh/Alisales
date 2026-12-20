@@ -235,6 +235,60 @@ test.describe('layout and accessibility at 375px and 1280px', () => {
   }
 });
 
+/**
+ * Populated-row audit for `/saved-searches`.
+ *
+ * The page loop above audits the page as loaded. This describe creates one
+ * saved search for the audit user, then runs the same overflow / 44px / contrast
+ * audit on the populated list.
+ */
+test.describe('saved-searches with a populated row', () => {
+  test.beforeAll(async ({ playwright }) => {
+    const api = await playwright.request.newContext({
+      baseURL: BASE_URL,
+      storageState: requireAuthState(),
+    });
+    try {
+      const saved = await api.post('/api/saved-searches', {
+        data: { name: 'Layout audit search', query: 'brand=toyota', path: '/cars' },
+      });
+      expect(saved.ok(), await saved.text()).toBe(true);
+    } finally {
+      await api.dispose();
+    }
+  });
+
+  for (const viewport of VIEWPORTS) {
+    for (const theme of THEMES) {
+      test(`populated /saved-searches is clean at ${viewport.name} in ${theme} mode`, async ({ browser }) => {
+        const context = await newAuthenticatedContext(browser);
+        const page = await context.newPage();
+        await setupPage(page, viewport, theme, '/saved-searches');
+        const result = await auditPage(page);
+        expect(
+          result.overflowX,
+          `horizontal overflow on populated /saved-searches at ${viewport.name} in ${theme} mode`,
+        ).toBeLessThanOrEqual(1);
+        expect(
+          result.tapTargets,
+          `tap targets under 44px on populated /saved-searches at ${viewport.name} in ${theme} mode`,
+        ).toEqual([]);
+        expect(
+          result.contrast,
+          `low-contrast text on populated /saved-searches at ${viewport.name} in ${theme} mode`,
+        ).toEqual([]);
+        await context.close();
+      });
+    }
+  }
+});
+
+/** 1x1 transparent PNG, served in place of the remote eNamad seal. */
+const SEAL_PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
+
 async function setupPage(
   page: import('@playwright/test').Page,
   viewport: { width: number; height: number },
@@ -242,6 +296,13 @@ async function setupPage(
   path: string,
 ) {
   await page.setViewportSize({ width: viewport.width, height: viewport.height });
+  // The footer's eNamad seal is a third-party image. A sandbox or CI runner with
+  // no route to trustseal.enamad.ir leaves that request pending forever, and the
+  // `load` event never fires. Answer it locally with a pixel so the audit still
+  // measures the seal's own 64px box instead of hanging on the network.
+  await page.route(/^https:\/\/trustseal\.enamad\.ir\//, (route) =>
+    route.fulfill({ status: 200, contentType: 'image/png', body: SEAL_PIXEL }),
+  );
   if (theme === 'dark') {
     await page.addInitScript(() => localStorage.setItem('alisales-theme', 'dark'));
   }
