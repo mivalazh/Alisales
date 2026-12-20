@@ -366,7 +366,10 @@ async function verifyDialog(
   label: string,
 ) {
   const triggerHandle = await trigger.elementHandle();
-  await trigger.click();
+  await trigger.scrollIntoViewIfNeeded();
+  await triggerHandle!.click();
+  // Give React a tick to render the dialog after the state change.
+  await page.waitForTimeout(200);
   await expect(dialog).toBeVisible();
   await assertFocusTrap(page, dialog);
   const result = await auditPage(page, dialog);
