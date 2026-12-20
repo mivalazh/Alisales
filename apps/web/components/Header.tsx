@@ -277,7 +277,7 @@ export function Header() {
                 {displayName ?? t('پروفایل', 'Profile')}
               </Link>
             ) : (
-              <Link href="/login" className="btn-ghost whitespace-nowrap px-3 py-1.5 text-sm">
+              <Link href="/login" className="btn-ghost whitespace-nowrap px-3 py-1.5 text-sm min-h-11 min-w-11">
                 {t('ورود', 'Sign in')}
               </Link>
             )}
@@ -319,7 +319,7 @@ export function Header() {
             <li className="ms-auto flex items-center gap-2">
               <CitySelect />
               {POST_ITEM && (
-                <Link href={POST_ITEM.href} prefetch className="btn-cta text-sm">
+                <Link href={POST_ITEM.href} prefetch className="btn-cta text-sm min-h-11 min-w-11">
                   <Icon name="plus" size={18} />
                   {t(POST_ITEM.label, 'Post ad')}
                 </Link>

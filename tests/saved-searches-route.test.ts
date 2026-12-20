@@ -89,6 +89,14 @@ describe('saved-searches route — invalid input', () => {
     expect(data.error).toContain('فیلتر');
   });
 
+  it('POST with query over 600 chars returns 400', async () => {
+    const longQuery = 'q=' + 'a'.repeat(600);
+    const res = await POST(makeRequest('POST', BASE, { name: 'X', query: longQuery, path: '/' }));
+    expect(res.status).toBe(400);
+    const data = await res.json();
+    expect(data.error).toContain('طولانی');
+  });
+
   it('POST with invalid JSON returns 400', async () => {
     const req = new Request(BASE, { method: 'POST', body: '{bad' });
     const res = await POST(req);

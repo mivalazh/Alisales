@@ -76,7 +76,7 @@ export function BottomNav() {
                 href={item.href}
                 prefetch
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-11 w-full touch-manipulation flex-col items-center justify-center gap-1 px-0.5 text-xs leading-none transition active:scale-[0.96] ${
+                className={`flex min-h-11 min-w-11 w-full touch-manipulation flex-col items-center justify-center gap-1 px-0.5 text-xs leading-none transition active:scale-[0.96] ${
                   active
                     ? 'font-extrabold text-[#B45309] dark:text-[#F98513]'
                     : 'font-bold text-muted'

@@ -51,10 +51,23 @@ export async function POST(request: Request): Promise<NextResponse> {
   if (!name) {
     return NextResponse.json({ error: 'یک نام برای جستجو بنویسید.' }, { status: 400 });
   }
-  const query = normalizeSavedSearchQuery(typeof body.query === 'string' ? body.query : '');
+  const rawQuery = typeof body.query === 'string' ? body.query : '';
+  if (rawQuery.length > 600) {
+    return NextResponse.json(
+      { error: 'پرس‌وجوی ذخیره‌شده بیش از حد طولانی است.' },
+      { status: 400 },
+    );
+  }
+  const query = normalizeSavedSearchQuery(rawQuery);
   if (!query) {
     return NextResponse.json(
       { error: 'این جستجو فیلتر یا واژه‌ای ندارد؛ اول یک فیلتر انتخاب کنید.' },
+      { status: 400 },
+    );
+  }
+  if (query.length > 600) {
+    return NextResponse.json(
+      { error: 'پرس‌وجوی ذخیره‌شده بیش از حد طولانی است.' },
       { status: 400 },
     );
   }

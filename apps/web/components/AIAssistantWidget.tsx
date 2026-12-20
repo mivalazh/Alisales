@@ -205,7 +205,7 @@ export function AIAssistantWidget() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={t('بستن دستیار')}
-                className="media-badge flex h-8 w-8 items-center justify-center rounded-full text-white/80 hover:bg-white/10"
+                className="media-badge flex h-11 w-11 items-center justify-center rounded-full text-white/80 hover:bg-white/10"
               >
                 <Icon name="close" size={15} />
               </button>

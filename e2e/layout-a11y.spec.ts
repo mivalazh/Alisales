@@ -282,6 +282,9 @@ test.describe('saved-searches with a populated row', () => {
         const context = await newAuthenticatedContext(browser);
         const page = await context.newPage();
         await setupPage(page, viewport, theme, '/saved-searches');
+        const rows = page.locator('ul.space-y-2\.5 > li');
+        await expect(rows).toHaveCount(1);
+        await expect(rows.first().locator('a')).toHaveAttribute('href', '/cars?brand=toyota');
         const result = await auditPage(page);
         expect(
           result.overflowX,

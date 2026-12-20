@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type TouchEvent, type WheelEvent } from 'react';
 import {
   MAX_MEDIA_ZOOM,
   mediaFrame,
@@ -69,6 +69,7 @@ export function useMediaFrameSurface({
 }) {
   const surface = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; frameX: number; frameY: number } | null>(null);
+  const pinch = useRef<{ distance: number; zoom: number } | null>(null);
 
   function pan(event: PointerEvent<HTMLDivElement>): void {
     const node = surface.current;
@@ -98,6 +99,39 @@ export function useMediaFrameSurface({
     onCommit();
   };
 
+  function pinchDistance(event: TouchEvent<HTMLDivElement>): number {
+    const t0 = event.touches[0];
+    const t1 = event.touches[1];
+    if (!t0 || !t1) return 0;
+    return Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+  }
+
+  function onPinchStart(event: TouchEvent<HTMLDivElement>): void {
+    if (event.touches.length < 2) return;
+    pinch.current = { distance: pinchDistance(event), zoom: frame.zoom };
+  }
+
+  function onPinchMove(event: TouchEvent<HTMLDivElement>): void {
+    const state = pinch.current;
+    if (!state || event.touches.length < 2) return;
+    event.preventDefault();
+    const nextDistance = pinchDistance(event);
+    if (state.distance <= 0) return;
+    const scale = nextDistance / state.distance;
+    onChange({
+      ...frame,
+      zoom: Math.min(MAX_MEDIA_ZOOM, Math.max(1, state.zoom * scale)),
+    });
+    onCommit();
+  }
+
+  function onPinchEnd(): void {
+    if (pinch.current) {
+      pinch.current = null;
+      onCommit();
+    }
+  }
+
   return {
     ref: surface,
     handlers: {
@@ -109,6 +143,10 @@ export function useMediaFrameSurface({
       onPointerUp: end,
       onPointerCancel: end,
       onWheel: zoom,
+      onTouchStart: onPinchStart,
+      onTouchMove: onPinchMove,
+      onTouchEnd: onPinchEnd,
+      onTouchCancel: onPinchEnd,
     },
   };
 }
