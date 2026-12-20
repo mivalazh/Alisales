@@ -24,6 +24,7 @@ export function ProfileCoverPosition({ coverUrl }: { coverUrl: string | null }) 
         ref={surface.ref}
         {...surface.handlers}
         role="img"
+        tabIndex={-1}
         aria-label={t('برش کاور پروفایل — برای جابه‌جایی بکشید', 'Profile cover crop — drag to pan')}
         className="relative h-28 w-full cursor-grab touch-none overflow-hidden rounded-xl bg-sunken active:cursor-grabbing sm:h-36"
       >

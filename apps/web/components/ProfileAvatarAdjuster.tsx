@@ -30,6 +30,7 @@ export function ProfileAvatarAdjuster({ avatarUrl }: { avatarUrl: string | null 
           ref={surface.ref}
           {...surface.handlers}
           role="img"
+          tabIndex={-1}
           aria-label={t('برش آواتار — برای جابه‌جایی بکشید', 'Avatar crop — drag to pan')}
           className="relative h-16 w-16 shrink-0 cursor-grab touch-none overflow-hidden rounded-full border border-line bg-cta-soft active:cursor-grabbing"
         >
