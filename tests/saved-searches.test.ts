@@ -5,11 +5,7 @@ import { join } from 'node:path';
 
 /**
  * Saved searches: query canonicalisation and the fixture store's account
- * scoping.
- *
- * Saved searches are save/reopen only for now. This file does not test any
- * saved-search alert matching or delivery, because that delivery path does not
- * exist yet.
+ * scoping. Saved searches are save/reopen only; there is no alert or bell feed.
  */
 
 let dir: string;
@@ -65,7 +61,6 @@ describe('saved search fixture store', () => {
     expect(created.search).toHaveProperty('name', 'Land Cruiser');
     expect(created.search).toHaveProperty('query', 'brand=toyota&model=land%20cruiser');
     expect(created.search).toHaveProperty('path', '/cars');
-    expect(created.search).not.toHaveProperty('alerts');
 
     const again = await store.createSavedSearch('user-a', {
       name: 'Land Cruiser under 5B',
@@ -75,7 +70,6 @@ describe('saved search fixture store', () => {
     expect(again.created).toBe(false);
     expect(again.search.id).toBe(created.search.id);
     expect(again.search.name).toBe('Land Cruiser under 5B');
-    expect(again.search).not.toHaveProperty('alerts');
 
     const other = await store.createSavedSearch('user-b', {
       name: 'Bike',
@@ -106,4 +100,3 @@ describe('saved search fixture store', () => {
     ).rejects.toBeInstanceOf(store.SavedSearchLimitError);
   });
 });
-

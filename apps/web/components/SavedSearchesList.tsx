@@ -92,7 +92,7 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
             'Pick filters on a listings page and press “Save search” to reopen the same filters later.',
           )}
         </p>
-        <Link href="/cars" className="btn-cta mt-4 inline-flex min-h-11 items-center text-xs">
+        <Link href="/cars" className="btn-cta mt-4 inline-flex min-h-11 min-w-11 items-center text-xs">
           {t('رفتن به آگهی‌ها', 'Browse listings')}
         </Link>
         </div>
@@ -121,7 +121,7 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
                 <div className="min-w-0 flex-1">
                   <Link
                     href={savedSearchHref(search.path, search.query)}
-                    className="inline-flex min-h-11 items-center gap-1.5 text-sm font-extrabold text-ink hover:text-cta"
+                    className="inline-flex min-h-11 min-w-[44px] shrink-0 items-center gap-1.5 text-sm font-extrabold text-ink hover:text-cta"
                   >
                     <Icon name="search" size={15} />
                     <span className={`break-words ${busy ? 'opacity-60' : ''}`}>{search.name}</span>
@@ -142,7 +142,7 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
                       const next = window.prompt(t('نام جدید را بنویسید.', 'Write a new name.'));
                       if (next !== null) rename(search, next);
                     }}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-page px-3 py-1 text-[11px] font-extrabold text-muted transition hover:border-line-strong hover:text-ink disabled:opacity-60"
+                    className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border border-line bg-page px-3 py-1 text-[11px] font-extrabold text-muted transition hover:border-line-strong hover:text-ink disabled:opacity-60"
                   >
                     <Icon name={busy ? 'spinner' : 'pencil'} size={14} />
                     {busy ? t('در حال ذخیره…', 'Saving…') : t('تغییر نام', 'Rename')}
