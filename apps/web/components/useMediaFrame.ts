@@ -108,6 +108,7 @@ export function useMediaFrameSurface({
 
   function onPinchStart(event: TouchEvent<HTMLDivElement>): void {
     if (event.touches.length < 2) return;
+    event.preventDefault();
     pinch.current = { distance: pinchDistance(event), zoom: frame.zoom };
   }
 
@@ -122,7 +123,6 @@ export function useMediaFrameSurface({
       ...frame,
       zoom: Math.min(MAX_MEDIA_ZOOM, Math.max(1, state.zoom * scale)),
     });
-    onCommit();
   }
 
   function onPinchEnd(): void {
