@@ -14,6 +14,7 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
   const [searches, setSearches] = useState(initial);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [retryAction, setRetryAction] = useState<(() => void) | null>(null);
 
   const rename = async (search: SavedSearch, nextName: string) => {
     const trimmed = nextName.trim();
@@ -35,6 +36,7 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
         current.map((item) => (item.id === search.id ? { ...item, name: search.name } : item)),
       );
       setError(t('تغییر نام جستجو انجام نشد؛ دوباره تلاش کنید.', 'Could not rename the search; try again.'));
+      setRetryAction(() => () => rename(search, trimmed));
     } finally {
       setBusyId(null);
     }
@@ -51,6 +53,7 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
       setSearches((current) => current.filter((item) => item.id !== search.id));
     } catch {
       setError(t('حذف جستجو انجام نشد؛ دوباره تلاش کنید.', 'Could not delete the search; try again.'));
+      setRetryAction(() => () => remove(search));
     } finally {
       setBusyId(null);
     }
@@ -105,9 +108,23 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
       {header}
       <div className="space-y-3">
       {error && (
-        <p role="alert" className="rounded-field border border-line bg-page px-3 py-2 text-xs font-bold text-[#B42318] dark:text-[#FCA5A5]">
-          {error}
-        </p>
+        <div role="alert" className="flex items-center gap-3 rounded-field border border-line bg-page px-3 py-2 text-xs font-bold text-[#B42318] dark:text-[#FCA5A5]">
+          <p className="flex-1">{error}</p>
+          {retryAction && (
+            <button
+              type="button"
+              onClick={() => {
+                const retry = retryAction;
+                setRetryAction(null);
+                setError(null);
+                retry();
+              }}
+              className="shrink-0 rounded-full border border-line bg-card px-3 py-1 text-[11px] font-extrabold text-muted transition hover:border-line-strong hover:text-ink disabled:opacity-60"
+            >
+              {t('دوباره', 'Retry')}
+            </button>
+          )}
+        </div>
       )}
       <ul className="space-y-2.5">
         {searches.map((search) => {
