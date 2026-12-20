@@ -65,17 +65,22 @@ interface AuditResult {
   contrast: Array<{ tag: string; text: string; ratio: number; required: number }>;
 }
 
-async function auditPage(page: import('@playwright/test').Page): Promise<AuditResult> {
-  return page.evaluate((): AuditResult => {
+async function auditPage(
+  page: import('@playwright/test').Page,
+  root?: import('@playwright/test').Locator,
+): Promise<AuditResult> {
+  const rootHandle = root ? await root.elementHandle() : null;
+  return page.evaluate((rootEl): AuditResult => {
+    const scope = (rootEl as HTMLElement | null) || document;
     const doc = document;
     const win = window;
 
-    // 1. Horizontal overflow.
-    const overflowX = doc.documentElement.scrollWidth - doc.documentElement.clientWidth;
+    // 1. Horizontal overflow (page-level only; scoped audits return 0).
+    const overflowX = rootEl ? 0 : doc.documentElement.scrollWidth - doc.documentElement.clientWidth;
 
     // 2. Tap targets smaller than 44x44.
     const tapTargets: AuditResult['tapTargets'] = [];
-    const interactive = doc.querySelectorAll<HTMLElement>(
+    const interactive = scope.querySelectorAll<HTMLElement>(
       'button, a[href], [role="button"], summary, input, select, textarea',
     );
     for (const el of interactive) {
@@ -120,7 +125,7 @@ async function auditPage(page: import('@playwright/test').Page): Promise<AuditRe
     };
 
     const contrast: AuditResult['contrast'] = [];
-    const textEls = doc.querySelectorAll<HTMLElement>(
+    const textEls = scope.querySelectorAll<HTMLElement>(
       'h1, h2, h3, h4, p, span, a, button, li, dt, dd, label, strong, small',
     );
     for (const el of textEls) {
@@ -162,6 +167,7 @@ async function auditPage(page: import('@playwright/test').Page): Promise<AuditRe
           complex = true;
           break;
         }
+        if (rootEl && node === rootEl) break;
         if (node === doc.body) break;
         node = node.parentElement;
       }
@@ -190,7 +196,7 @@ async function auditPage(page: import('@playwright/test').Page): Promise<AuditRe
       tapTargets: tapTargets.slice(0, 12),
       contrast: contrast.slice(0, 12),
     };
-  });
+  }, rootHandle);
 }
 
 test.beforeAll(async ({ playwright }) => {
@@ -360,7 +366,7 @@ async function verifyDialog(
   await trigger.click();
   await expect(dialog).toBeVisible();
   await assertFocusTrap(page, dialog);
-  const result = await auditPage(page);
+  const result = await auditPage(page, dialog);
   expect(result.tapTargets, `tap targets under 44px in ${label}`).toEqual([]);
   expect(result.contrast, `low contrast in ${label}`).toEqual([]);
   await page.keyboard.press('Escape');

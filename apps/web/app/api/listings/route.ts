@@ -13,7 +13,6 @@ import { fixtureMode } from '@/lib/config/mode';
 import { rememberMyListing } from '@/lib/data/my-listings-cookie';
 import type { ListingCardData } from '@/lib/data/listings';
 import { isStaleSessionUser, staleSessionResponse } from '@/lib/http/stale-session';
-import { notifySavedSearchAlerts } from '@/lib/data/saved-search-alerts';
 
 /**
  * POST /api/listings — publish a listing (S2).
@@ -211,11 +210,6 @@ export async function POST(request: Request): Promise<NextResponse> {
         data: payload,
         sellerId: session.sub,
       });
-      // Saved searches are save/reopen only for now. This call exists only so
-      // the route exposes the hook for a later durable saved-search alert
-      // feature. The current helper is empty, so no alert is sent and no
-      // user-visible saved-search notification exists yet.
-      await notifySavedSearchAlerts(fixtureCard);
       return NextResponse.json({ ok: true, slug }, { status: 201 });
     } catch (error) {
       // A still-valid cookie can name a user row a database reset removed; the

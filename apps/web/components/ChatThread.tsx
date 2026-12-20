@@ -43,8 +43,6 @@ export interface ChatListingContext {
   priceIRR: number;
   coverUrl: string | null;
   sold: boolean;
-  /** «پلاک کیش» / «گذر موقت» on the desktop listing panel. */
-  plateLabel?: string | null;
 }
 
 const POLL_MS = 6_000;
@@ -384,12 +382,12 @@ export function ChatThread({
         </div>
       </header>
 
-      {/* Pinned listing: a full-width strip aligned with the chat header. */}
+      {/* Phone/tablet listing strip; desktop shows it in the side column instead. */}
       {listing && (
         <Link
           href={`/listing/${listing.slug}`}
           aria-label={t('مشاهده آگهی', 'View listing')}
-          className="mx-3 mt-2 flex min-w-0 shrink-0 items-center gap-3 rounded-2xl border border-line bg-card p-2 shadow-sm transition hover:border-line-strong active:scale-[0.99]"
+          className="mx-3 mt-2 flex min-w-0 shrink-0 items-center gap-3 rounded-2xl border border-line bg-card p-2 shadow-sm transition hover:border-line-strong active:scale-[0.99] lg:hidden"
         >
           <div className="relative h-14 w-16 shrink-0 overflow-hidden rounded-xl bg-sunken">
             {listing.coverUrl && (

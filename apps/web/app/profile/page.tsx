@@ -123,8 +123,8 @@ export default async function ProfilePage() {
       label: t('جستجوهای ذخیره‌شده'),
       hint:
         savedSearchCount > 0
-          ? t(`${savedSearchCount} جستجو با اعلان آگهی‌های تازه`)
-          : t('ذخیره‌ی فیلترها و اعلان آگهی‌های تازه'),
+          ? t(`${savedSearchCount} جستجوی ذخیره‌شده`)
+          : t('ذخیره‌ی فیلترها برای باز کردن دوباره'),
       icon: 'search',
     },
   ];
