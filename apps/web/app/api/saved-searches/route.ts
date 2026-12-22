@@ -65,12 +65,6 @@ export async function POST(request: Request): Promise<NextResponse> {
       { status: 400 },
     );
   }
-  if (query.length > 600) {
-    return NextResponse.json(
-      { error: 'پرس‌وجوی ذخیره‌شده بیش از حد طولانی است.' },
-      { status: 400 },
-    );
-  }
   const path = normalizeSavedSearchPath(body.path);
 
   try {

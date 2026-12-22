@@ -124,12 +124,8 @@ export function useModalFocus({
     }
 
     if (!container.hasAttribute('tabindex')) container.setAttribute('tabindex', '-1');
-    // Defer focus movement to the next animation frame so the dialog is
-    // fully painted before focus moves into it.
-    requestAnimationFrame(() => {
-      const initial = initialFocus ? container.querySelector<HTMLElement>(initialFocus) : null;
-      (initial ?? container).focus({ preventScroll: true });
-    });
+    const initial = initialFocus ? container.querySelector<HTMLElement>(initialFocus) : null;
+    (initial ?? container).focus({ preventScroll: true });
 
     const onKeyDown = (event: KeyboardEvent) => {
       // A nested overlay (city menu, year grid, …) inside this modal owns its

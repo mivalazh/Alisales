@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type PointerEvent, type TouchEvent, type WheelEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent, type TouchEvent, type WheelEvent } from 'react';
 import {
   MAX_MEDIA_ZOOM,
   mediaFrame,
@@ -70,12 +70,6 @@ export function useMediaFrameSurface({
   const surface = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; frameX: number; frameY: number } | null>(null);
   const pinch = useRef<{ distance: number; zoom: number } | null>(null);
-  const frameRef = useRef(frame);
-  const onChangeRef = useRef(onChange);
-  const onCommitRef = useRef(onCommit);
-  frameRef.current = frame;
-  onChangeRef.current = onChange;
-  onCommitRef.current = onCommit;
 
   function pan(event: PointerEvent<HTMLDivElement>): void {
     const node = surface.current;
@@ -107,33 +101,23 @@ export function useMediaFrameSurface({
 
   const ZOOM_STEP = 0.1;
 
-  function handleKeyDown(event: KeyboardEvent): void {
-    // Only handle keyboard zoom when the surface (or a child) has focus,
-    // so typing in other inputs is not affected.
-    const node = surface.current;
-    if (!node || !node.contains(event.target as Node | null)) return;
-    const currentFrame = frameRef.current;
+  function handleKeyDown(event: ReactKeyboardEvent<HTMLDivElement>): void {
     if (event.key === '+' || event.key === '=') {
       event.preventDefault();
-      onChangeRef.current({
-        ...currentFrame,
-        zoom: Math.min(MAX_MEDIA_ZOOM, currentFrame.zoom + ZOOM_STEP),
+      onChange({
+        ...frame,
+        zoom: Math.min(MAX_MEDIA_ZOOM, frame.zoom + ZOOM_STEP),
       });
-      onCommitRef.current();
+      onCommit();
     } else if (event.key === '-') {
       event.preventDefault();
-      onChangeRef.current({
-        ...currentFrame,
-        zoom: Math.max(1, currentFrame.zoom - ZOOM_STEP),
+      onChange({
+        ...frame,
+        zoom: Math.max(1, frame.zoom - ZOOM_STEP),
       });
-      onCommitRef.current();
+      onCommit();
     }
   }
-
-  useEffect(() => {
-    document.addEventListener('keydown', handleKeyDown, true);
-    return () => document.removeEventListener('keydown', handleKeyDown, true);
-  }, []);
 
   function pinchDistance(event: TouchEvent<HTMLDivElement>): number {
     const t0 = event.touches[0];
@@ -179,6 +163,7 @@ export function useMediaFrameSurface({
       onPointerUp: end,
       onPointerCancel: end,
       onWheel: zoom,
+      onKeyDown: handleKeyDown,
       onTouchStart: onPinchStart,
       onTouchMove: onPinchMove,
       onTouchEnd: onPinchEnd,
