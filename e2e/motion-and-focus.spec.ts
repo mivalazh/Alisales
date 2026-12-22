@@ -34,6 +34,23 @@ async function signInContext(browser: import('@playwright/test').Browser, reques
   throw new Error('OTP path did not eventually yield a dev code');
 }
 
+/** 1x1 transparent PNG, served in place of the remote eNamad seal. */
+const SEAL_PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+/**
+ * The footer's eNamad seal is a third-party image. A runner with no route to
+ * trustseal.enamad.ir leaves that request pending and the `load` event never
+ * fires, so answer it locally.
+ */
+async function stubEnamad(page: import('@playwright/test').Page): Promise<void> {
+  await page.route(/^https:\/\/trustseal\.enamad\.ir\//, (route) =>
+    route.fulfill({ status: 200, contentType: 'image/png', body: SEAL_PIXEL }),
+  );
+}
+
 /** True when the page is running with `prefers-reduced-motion: reduce`. */
 async function prefersReducedMotion(page: import('@playwright/test').Page): Promise<boolean> {
   return page.evaluate(() => (window.matchMedia as any)?.('(prefers-reduced-motion: reduce)')?.matches ?? false);
@@ -43,6 +60,7 @@ test.describe('motion and focus regression', () => {
   test('BackToTop uses instant scroll when the visitor requests reduced motion', async ({ browser, playwright }) => {
     const ctx = await signInContext(browser, playwright.request);
     const page = await ctx.newPage();
+    await stubEnamad(page);
 
     await page.addInitScript(() =>
       (window.matchMedia as any).mockImplementation((query) => ({
@@ -73,6 +91,7 @@ test.describe('motion and focus regression', () => {
   test('BackToTop uses animated scroll when transition is enabled', async ({ browser, playwright }) => {
     const ctx = await signInContext(browser, playwright.request);
     const page = await ctx.newPage();
+    await stubEnamad(page);
 
     await page.addInitScript(() =>
       (window.matchMedia as any).mockImplementation((query) => ({
@@ -108,6 +127,7 @@ test.describe('motion and focus regression', () => {
   test('filter drawer restores focus to the Filters trigger on close at 375px', async ({ browser, playwright }) => {
     const ctx = await signInContext(browser, playwright.request);
     const page = await ctx.newPage();
+    await stubEnamad(page);
     await page.setViewportSize({ width: 375, height: 812 });
 
     await page.goto('/cars', { waitUntil: 'load' });
