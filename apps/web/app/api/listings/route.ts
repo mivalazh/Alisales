@@ -216,17 +216,13 @@ export async function POST(request: Request): Promise<NextResponse> {
       // created_by foreign key then fails. That is a stale session, not a
       // server fault, so clear the cookie and let the UI ask for a re-login.
       if (isStaleSessionUser(error)) return staleSessionResponse();
-      // Keep the provider reason in the server log. Production clients get
-      // only the stable code; non-production responses keep `detail` for local
-      // diagnosis.
+      // Keep the provider reason in the server log and return only the stable
+      // error code to the client.
       console.error('[alisales/listings] insert failed:', error);
       return NextResponse.json(
         {
           error: 'ثبت آگهی در پایگاه‌داده انجام نشد؛ دوباره تلاش کنید.',
           code: 'listing_insert_failed',
-          ...(process.env.NODE_ENV === 'production'
-            ? {}
-            : { detail: error instanceof Error ? error.message : String(error) }),
         },
         { status: 500 },
       );
