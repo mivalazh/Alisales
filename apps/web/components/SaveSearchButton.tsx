@@ -171,7 +171,6 @@ export function SaveSearchButton({ defaultName }: { defaultName?: string }) {
                     onChange={(e) => setName(e.target.value)}
                     placeholder={t('مثلاً لندکروزر زیر 5 میلیارد', 'e.g. Land Cruiser under 5B')}
                     aria-label={t('نام جستجو', 'Search name')}
-                    autoFocus
                   />
                 </label>
                 {error && (
