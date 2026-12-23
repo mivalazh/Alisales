@@ -269,7 +269,7 @@ test.describe('listing, seller and chat on a phone', () => {
     const { context, page } = await openPhone(browser, `/chats/${fixture.conversationId}`);
 
     try {
-      const thread = page.locator('[data-chat-thread] > div');
+      const thread = page.locator('[data-chat-thread-panel]');
       await expect(thread).toBeVisible();
       const log = page.getByRole('log');
       await expect(log).toBeVisible();
@@ -321,7 +321,7 @@ test.describe('listing, seller and chat on a phone', () => {
     );
 
     try {
-      const thread = page.locator('[data-chat-thread] > div');
+      const thread = page.locator('[data-chat-thread-panel]');
       await expect(thread).toBeVisible();
       const composer = page.locator('form:has(textarea#message)');
       await expect(composer).toBeVisible();

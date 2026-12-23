@@ -156,9 +156,9 @@ export function ChatThread({
 
   useEffect(() => {
     scrollToBottom();
-    // First paint only: open on the newest message.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    // The date separators mount a beat after hydration; scroll again once
+    // they are in the DOM so the newest bubble stays above the composer.
+  }, [mounted, scrollToBottom]);
 
   const onScroll = () => {
     const node = listRef.current;
@@ -327,6 +327,7 @@ export function ChatThread({
 
   return (
     <div
+      data-chat-thread-panel
       data-chat-keyboard={keyboardInset || undefined}
       // `100dvh` already tracks Chrome's keyboard and mobile browser chrome;
       // the inset is what iOS adds on top of it (see useKeyboardInset).
