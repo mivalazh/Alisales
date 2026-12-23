@@ -171,7 +171,7 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
                   type="button"
                   aria-pressed={kindFilter === option.key}
                   onClick={() => setKindFilter(option.key)}
-                  className={`rounded-[var(--radius-pill)] border px-3 py-1.5 text-[11px] font-extrabold ${
+                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border px-3 py-1.5 text-[11px] font-extrabold ${
                     kindFilter === option.key
                       ? 'border-cta bg-cta-soft text-ink'
                       : 'border-line text-muted'
@@ -228,7 +228,7 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
                       })
                     }
                     disabled={busy !== null}
-                    className="rounded-[var(--radius-pill)] border border-line px-2.5 py-1 text-[11px] font-bold text-muted hover:text-ink disabled:opacity-50"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-line px-2.5 py-1 text-[11px] font-bold text-muted hover:text-ink disabled:opacity-50"
                   >
                     {listing.featured ? 'حذف ویژه' : 'ویژه'}
                   </button>
@@ -236,7 +236,7 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
                     type="button"
                     onClick={() => void run('listing-bump', listing.id, `b-${listing.id}`)}
                     disabled={busy !== null}
-                    className="rounded-[var(--radius-pill)] border border-line px-2.5 py-1 text-[11px] font-bold text-muted hover:text-ink disabled:opacity-50"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-line px-2.5 py-1 text-[11px] font-bold text-muted hover:text-ink disabled:opacity-50"
                   >
                     نوکردن
                   </button>
@@ -244,7 +244,7 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
                     type="button"
                     onClick={() => void run('listing-pause', listing.id, `p-${listing.id}`)}
                     disabled={busy !== null || listing.state === 'paused'}
-                    className="rounded-[var(--radius-pill)] border border-line px-2.5 py-1 text-[11px] font-bold text-muted hover:text-ink disabled:opacity-50"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-line px-2.5 py-1 text-[11px] font-bold text-muted hover:text-ink disabled:opacity-50"
                   >
                     توقف
                   </button>
@@ -252,13 +252,13 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
                     type="button"
                     onClick={() => void run('listing-remove', listing.id, `x-${listing.id}`)}
                     disabled={busy !== null}
-                    className="rounded-[var(--radius-pill)] border border-bad/40 px-2.5 py-1 text-[11px] font-bold text-bad hover:bg-bad/10 disabled:opacity-50"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-bad/40 px-2.5 py-1 text-[11px] font-bold text-bad hover:bg-bad/10 disabled:opacity-50"
                   >
                     حذف
                   </button>
                   <Link
                     href={`/listing/${listing.slug}`}
-                    className="rounded-[var(--radius-pill)] border border-line px-2.5 py-1 text-[11px] font-bold text-muted hover:text-ink"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-line px-2.5 py-1 text-[11px] font-bold text-muted hover:text-ink"
                   >
                     نمایش
                   </Link>
@@ -345,7 +345,7 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
                       type="button"
                       onClick={() => void run('story-submission-approve', story.id, `sta-${story.id}`)}
                       disabled={busy !== null || story.status === 'approved'}
-                      className="flex-1 rounded-[var(--radius-pill)] border border-line px-2 py-1 text-[11px] font-bold disabled:opacity-40"
+                      className="flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-[var(--radius-pill)] border border-line px-2 py-1 text-[11px] font-bold disabled:opacity-40"
                     >
                       تأیید
                     </button>
@@ -353,7 +353,7 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
                       type="button"
                       onClick={() => void run('story-submission-reject', story.id, `str-${story.id}`)}
                       disabled={busy !== null || story.status === 'rejected'}
-                      className="flex-1 rounded-[var(--radius-pill)] border border-line px-2 py-1 text-[11px] font-bold disabled:opacity-40"
+                      className="flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-[var(--radius-pill)] border border-line px-2 py-1 text-[11px] font-bold disabled:opacity-40"
                     >
                       رد
                     </button>
@@ -361,7 +361,7 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
                       type="button"
                       onClick={() => void run('story-submission-delete', story.id, `std-${story.id}`)}
                       disabled={busy !== null}
-                      className="rounded-[var(--radius-pill)] border border-bad/40 px-2 py-1 text-[11px] font-bold text-bad disabled:opacity-40"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-bad/40 px-2 py-1 text-[11px] font-bold text-bad disabled:opacity-40"
                     >
                       حذف
                     </button>
@@ -381,7 +381,7 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
                     type="button"
                     onClick={() => void run('story-approve', story.slug, `sa-${story.slug}`)}
                     disabled={busy !== null}
-                    className="rounded-[var(--radius-pill)] border border-line px-2 py-1 text-[10px] font-bold"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-line px-2 py-1 text-[10px] font-bold"
                   >
                     تأیید
                   </button>
@@ -389,7 +389,7 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
                     type="button"
                     onClick={() => void run('story-reject', story.slug, `sr-${story.slug}`)}
                     disabled={busy !== null}
-                    className="rounded-[var(--radius-pill)] border border-line px-2 py-1 text-[10px] font-bold"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-line px-2 py-1 text-[10px] font-bold"
                   >
                     رد
                   </button>
@@ -443,7 +443,7 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
                       })
                     }
                     disabled={busy !== null || booking.status === 'confirmed'}
-                    className="rounded-[var(--radius-pill)] border border-line px-2.5 py-1 text-[11px] font-bold disabled:opacity-40"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-line px-2.5 py-1 text-[11px] font-bold disabled:opacity-40"
                   >
                     تأیید نوبت
                   </button>
@@ -453,7 +453,7 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
                       void run('inspection-update', booking.id, `id-${booking.id}`, { status: 'done' })
                     }
                     disabled={busy !== null || booking.status === 'done'}
-                    className="rounded-[var(--radius-pill)] border border-line px-2.5 py-1 text-[11px] font-bold disabled:opacity-40"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-line px-2.5 py-1 text-[11px] font-bold disabled:opacity-40"
                   >
                     انجام شد
                   </button>
@@ -465,7 +465,7 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
                       })
                     }
                     disabled={busy !== null}
-                    className="rounded-[var(--radius-pill)] border border-bad/40 px-2.5 py-1 text-[11px] font-bold text-bad disabled:opacity-40"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-bad/40 px-2.5 py-1 text-[11px] font-bold text-bad disabled:opacity-40"
                   >
                     لغو
                   </button>
@@ -515,7 +515,7 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
                       type="button"
                       onClick={() => void run('report-dismiss', report.id, `d-${report.id}`)}
                       disabled={busy !== null}
-                      className="rounded-[var(--radius-pill)] border border-line px-2.5 py-1 text-[11px] font-bold disabled:opacity-40"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-line px-2.5 py-1 text-[11px] font-bold disabled:opacity-40"
                     >
                       رد گزارش
                     </button>
@@ -527,7 +527,7 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
                         })
                       }
                       disabled={busy !== null}
-                      className="rounded-[var(--radius-pill)] border border-bad/40 px-2.5 py-1 text-[11px] font-bold text-bad disabled:opacity-40"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-bad/40 px-2.5 py-1 text-[11px] font-bold text-bad disabled:opacity-40"
                     >
                       توقف آگهی
                     </button>
@@ -554,7 +554,7 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
                     type="button"
                     onClick={() => void run('verification-approve', item.id, `va-${item.id}`)}
                     disabled={busy !== null}
-                    className="rounded-[var(--radius-pill)] border border-line px-2 py-1 text-[11px] font-bold"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-line px-2 py-1 text-[11px] font-bold"
                   >
                     تأیید
                   </button>
@@ -562,7 +562,7 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
                     type="button"
                     onClick={() => void run('verification-reject', item.id, `vr-${item.id}`)}
                     disabled={busy !== null}
-                    className="rounded-[var(--radius-pill)] border border-line px-2 py-1 text-[11px] font-bold"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-line px-2 py-1 text-[11px] font-bold"
                   >
                     رد
                   </button>

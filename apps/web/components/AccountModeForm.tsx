@@ -114,7 +114,7 @@ export function AccountModeForm({
               type="button"
               onClick={() => setBusinessType(item)}
               aria-pressed={businessType === item}
-              className={`rounded-[var(--radius-pill)] border px-3 py-1.5 text-xs font-extrabold transition ${
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border px-3 py-1.5 text-xs font-extrabold transition ${
                 businessType === item
                   ? 'border-cta bg-cta text-ink'
                   : 'border-line bg-card text-muted hover:border-line-strong'

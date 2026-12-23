@@ -70,7 +70,7 @@ export function PushToggle() {
           onClick={() => void toggle()}
           disabled={busy}
           aria-pressed={state === 'subscribed'}
-          className="shrink-0 rounded-full border border-line px-2.5 py-1 text-[10px] font-extrabold text-ink transition hover:border-line-strong disabled:opacity-60"
+          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-line px-2.5 py-1 text-[10px] font-extrabold text-ink transition hover:border-line-strong disabled:opacity-60"
         >
           {busy
             ? t('در حال ذخیره…', 'Saving…')

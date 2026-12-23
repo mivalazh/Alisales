@@ -260,7 +260,7 @@ export function PhotoUploader({
               <button
                 type="button"
                 onClick={() => makeCover(index)}
-                className="absolute top-1 start-1 rounded-[var(--radius-pill)] border border-line bg-card/90 px-2 py-0.5 text-[11px] font-bold text-ink backdrop-blur hover:bg-card"
+                className="absolute top-1 start-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-line bg-card/90 px-2 py-0.5 text-[11px] font-bold text-ink backdrop-blur hover:bg-card"
               >
                 {t('کاور شود', 'Make cover')}
               </button>
@@ -269,7 +269,7 @@ export function PhotoUploader({
               <button
                 type="button"
                 onClick={() => setEditing({ photo, index })}
-                className="absolute bottom-1 start-1 rounded-[var(--radius-pill)] border border-white/40 bg-[#111144]/80 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur hover:bg-[#111144]"
+                className="absolute bottom-1 start-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-white/40 bg-[#111144]/80 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur hover:bg-[#111144]"
               >
                 {t('تنظیم کادر', 'Frame')}
               </button>
