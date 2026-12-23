@@ -46,7 +46,11 @@ export function FilterDrawerShell({
 }) {
   const { t } = useI18n();
   const panelRef = useRef<HTMLDivElement>(null);
-  const [narrow, setNarrow] = useState(false);
+  // Resolve the media query on the first client render so useModalFocus never
+  // starts the drawer as non-modal and then flips it while focus is settling.
+  const [narrow, setNarrow] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches,
+  );
   const sidebar = variant === 'sidebar';
 
   // Only the drawer layout is modal: the sidebar sits beside the grid, so it
