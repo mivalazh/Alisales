@@ -282,7 +282,7 @@ test.describe('saved-searches with a populated row', () => {
         const context = await newAuthenticatedContext(browser);
         const page = await context.newPage();
         await setupPage(page, viewport, theme, '/saved-searches');
-        const rows = page.locator('ul.space-y-2\.5 > li');
+        const rows = page.getByRole('main').getByRole('listitem');
         await expect(rows).toHaveCount(1);
         await expect(rows.first().locator('a')).toHaveAttribute('href', '/cars?brand=toyota');
         const result = await auditPage(page);
@@ -441,17 +441,110 @@ test.describe('main dialogs: focus trap, 44px targets, dark contrast', () => {
 });
 
 test.describe('profile dialogs: focus trap, 44px targets, dark contrast', () => {
+  let auditListingId: string | undefined;
+
+  test.beforeAll(async ({ playwright }) => {
+    const api = await playwright.request.newContext({
+      baseURL: BASE_URL,
+      storageState: requireAuthState(),
+    });
+    try {
+      const me = await api.get('/api/auth/me');
+      expect(me.ok(), await me.text()).toBe(true);
+      const { user } = (await me.json()) as { user: { id: string } };
+
+      // Remove an active listing left by an interrupted earlier run so the
+      // audit account owns only the row seeded below.
+      const listed = await api.get('/api/listings/search');
+      expect(listed.ok(), await listed.text()).toBe(true);
+      const { rows } = (await listed.json()) as {
+        rows: Array<{ id: string; sellerId: string }>;
+      };
+      for (const row of rows.filter((item) => item.sellerId === user.id)) {
+        const removed = await api.delete(`/api/listings/${encodeURIComponent(row.id)}`);
+        expect(removed.ok(), await removed.text()).toBe(true);
+      }
+
+      const upload = await api.post('/api/photos', {
+        multipart: {
+          file: { name: 'layout-audit.png', mimeType: 'image/png', buffer: SEAL_PIXEL },
+          width: '1',
+          height: '1',
+        },
+      });
+      expect(upload.status(), await upload.text()).toBe(201);
+      const { path: photoPath } = (await upload.json()) as { path: string };
+
+      const seeded = await api.post('/api/listings', {
+        data: {
+          kind: 'vehicle',
+          category: 'car',
+          priceIRR: 1200000000,
+          city: 'kish',
+          description: 'Layout audit listing for the delete dialog.',
+          allowPhoneReveal: true,
+          photos: [
+            {
+              path: photoPath,
+              mime: 'image/png',
+              bytes: SEAL_PIXEL.length,
+              width: 1,
+              height: 1,
+              position: 0,
+            },
+          ],
+          vehicle: {
+            brand: 'toyota',
+            model: 'Layout Audit',
+            trim: null,
+            year: 2022,
+            mileageKm: 1000,
+            gearbox: 'automatic',
+            fuel: 'petrol',
+            color: 'white',
+            condition: 'used',
+            plateType: 'kish',
+            thirdPartyInsurance: null,
+            thirdPartyMonths: null,
+            bodyInsurance: null,
+            bodyMonths: null,
+            paintCondition: null,
+            chassisCondition: null,
+            technicalInspection: null,
+            isJournalPhoto: false,
+            inspectionSheetUrl: null,
+            inspectionNote: null,
+          },
+        },
+      });
+      expect(seeded.status(), await seeded.text()).toBe(201);
+      auditListingId = ((await seeded.json()) as { id: string }).id;
+    } finally {
+      await api.dispose();
+    }
+  });
+
+  test.afterAll(async ({ playwright }) => {
+    if (!auditListingId) return;
+    const api = await playwright.request.newContext({
+      baseURL: BASE_URL,
+      storageState: requireAuthState(),
+    });
+    try {
+      const removed = await api.delete(`/api/listings/${encodeURIComponent(auditListingId)}`);
+      expect(removed.ok(), await removed.text()).toBe(true);
+    } finally {
+      await api.dispose();
+    }
+  });
+
   for (const theme of THEMES) {
     test(`delete-listing dialog at 375px mobile in ${theme} mode`, async ({ browser }) => {
       const context = await newAuthenticatedContext(browser);
       const page = await context.newPage();
       await setupPage(page, { width: 375, height: 812 }, theme, '/profile/listings');
       const trigger = page.getByRole('button', { name: /حذف آگهی|Delete listing/i }).first();
-      if ((await trigger.count()) === 0) {
-        test.skip();
-        await context.close();
-        return;
-      }
+      await expect(trigger, 'seeded listing must offer the delete action').toBeVisible();
       await verifyDialog(page, trigger, page.getByRole('dialog').first(), 'delete-listing');
       await context.close();
     });
