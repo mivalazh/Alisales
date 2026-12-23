@@ -84,6 +84,34 @@ async function insertPhotoRows(
 }
 
 /**
+ * Remove rows from a failed publish. Listings must go before their vehicle
+ * because `listings.vehicle_id` uses ON DELETE RESTRICT. Cleanup errors are
+ * logged and the original write error is still thrown.
+ */
+async function rollbackPublishedRows(
+  sb: NonNullable<ReturnType<typeof admin>>,
+  rows: { listingId?: string | null; vehicleId?: string | null },
+): Promise<void> {
+  const failures: string[] = [];
+  const remove = async (
+    table: 'listings' | 'vehicles',
+    id: string,
+  ): Promise<void> => {
+    try {
+      const removed = await sb.from(table).delete().eq('id', id);
+      if (removed.error) failures.push(`${table} ${id}: ${removed.error.message}`);
+    } catch (error) {
+      failures.push(`${table} ${id}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+  if (rows.listingId) await remove('listings', rows.listingId);
+  if (rows.vehicleId) await remove('vehicles', rows.vehicleId);
+  if (failures.length > 0) {
+    console.error('[alisales/publish] rollback failed:', failures.join('; '));
+  }
+}
+
+/**
  * Publish one listing into Supabase. Returns the public slug.
  * Throws on any database error — the route turns that into a 500 and never
  * reports a listing that was not written.
@@ -174,6 +202,7 @@ export async function publishHosted(input: HostedPublishInput): Promise<string> 
     .select('id')
     .single();
   if (listing.error || !listing.data) {
+    await rollbackPublishedRows(sb, { vehicleId });
     const failure = new Error(
       `insert listing failed: ${listing.error?.message ?? 'unknown'}`,
     ) as Error & { code?: string };
@@ -197,7 +226,7 @@ export async function publishHosted(input: HostedPublishInput): Promise<string> 
     if (details.error) {
       // Never leave a half-written part behind: the listing row is useless
       // without its details, so roll it back and surface the failure.
-      await sb.from('listings').delete().eq('id', listingId);
+      await rollbackPublishedRows(sb, { listingId });
       throw new Error(`insert part details failed: ${details.error.message}`);
     }
   }
@@ -206,7 +235,7 @@ export async function publishHosted(input: HostedPublishInput): Promise<string> 
   if (photoError) {
     // The listing exists but would render without its photos; drop it so the
     // publish either fully succeeds or fully fails.
-    await sb.from('listings').delete().eq('id', listingId);
+    await rollbackPublishedRows(sb, { listingId, vehicleId });
     throw new Error(`insert listing photos failed: ${photoError}`);
   }
 

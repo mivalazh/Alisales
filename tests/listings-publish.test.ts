@@ -11,6 +11,9 @@ const state = vi.hoisted(() => ({
     accountType: 'individual',
   } as { sub: string; phone: string; displayName: string; accountType: string } | null,
   insertedTables: [] as string[],
+  insertedRows: [] as Array<{ table: string; row: Record<string, unknown> }>,
+  deletedRows: [] as Array<{ table: string; id: string }>,
+  failInsertTable: null as string | null,
   hostedMode: true,
 }));
 
@@ -33,23 +36,37 @@ vi.mock('@/lib/config/mode', async (importOriginal) => {
 vi.mock('@/lib/data/s2-store', () => ({
   admin: () => state.hostedMode
     ? {
-        from: (table: string) => {
-          state.insertedTables.push(table);
-          return {
-            insert: (row: any) => ({
+        from: (table: string) => ({
+          insert: (row: Record<string, unknown>) => {
+            state.insertedTables.push(table);
+            state.insertedRows.push({ table, row });
+            const id = `${table}-${state.insertedRows.length}`;
+            const error =
+              state.failInsertTable === table
+                ? { message: `${table} insert failed`, code: 'XX000' }
+                : null;
+            const result = {
+              data: error ? null : { id },
+              error,
               select: () => ({
-                single: async () => ({ data: { id: `mock-${state.insertedTables.length}` }, error: null }),
+                single: async () => ({ data: error ? null : { id }, error }),
               }),
+            };
+            return result;
+          },
+          update: () => ({ error: null }),
+          delete: () => ({
+            eq: (column: string, value: unknown) => {
+              if (column === 'id') state.deletedRows.push({ table, id: String(value) });
+              return { error: null };
+            },
+          }),
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: null, error: null }),
             }),
-            update: () => ({ error: null }),
-            delete: () => ({ eq: () => ({ error: null }) }),
-            select: () => ({
-              eq: () => ({
-                maybeSingle: async () => ({ data: null, error: null }),
-              }),
-            }),
-          };
-        },
+          }),
+        }),
       }
     : null,
 }));
@@ -61,6 +78,9 @@ beforeEach(() => {
   process.env.SUPABASE_URL = 'https://project.supabase.co';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-key';
   state.insertedTables = [];
+  state.insertedRows = [];
+  state.deletedRows = [];
+  state.failInsertTable = null;
   state.hostedMode = true;
   state.session = {
     sub: 'user-a',
@@ -165,6 +185,37 @@ describe('POST /api/listings — hosted mode', () => {
     expect(response.status).toBe(400);
     const data = await response.json();
     expect(data.error).toBe('عکس‌ها معتبر نیستند؛ لطفاً دوباره بارگذاری کنید.');
+  });
+
+  it('rolls back the vehicle row when the listing insert fails', async () => {
+    state.failInsertTable = 'listings';
+    const response = await POST(makePost(vehicleBody));
+    expect(response.status).toBe(500);
+    expect(state.deletedRows).toEqual([{ table: 'vehicles', id: 'vehicles-1' }]);
+  });
+
+  it('rolls back the listing when part details fail', async () => {
+    state.failInsertTable = 'part_details';
+    const response = await POST(makePost(partBody));
+    expect(response.status).toBe(500);
+    expect(state.deletedRows).toEqual([{ table: 'listings', id: 'listings-1' }]);
+  });
+
+  it('rolls back the listing and vehicle when photo rows fail', async () => {
+    state.failInsertTable = 'listing_photos';
+    const response = await POST(makePost(vehicleBody));
+    expect(response.status).toBe(500);
+    expect(state.deletedRows).toEqual([
+      { table: 'listings', id: 'listings-2' },
+      { table: 'vehicles', id: 'vehicles-1' },
+    ]);
+  });
+
+  it('rolls back a part listing when photo rows fail', async () => {
+    state.failInsertTable = 'listing_photos';
+    const response = await POST(makePost(partBody));
+    expect(response.status).toBe(500);
+    expect(state.deletedRows).toEqual([{ table: 'listings', id: 'listings-1' }]);
   });
 });
 
