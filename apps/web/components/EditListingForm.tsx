@@ -270,7 +270,7 @@ export function EditListingForm({
                     type="button"
                     onClick={() => setPrice('')}
                     aria-label={t('پاک کردن قیمت', 'Clear price')}
-                    className="absolute end-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-muted transition hover:bg-page hover:text-ink"
+                    className="absolute end-1 top-1/2 flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full text-muted transition hover:bg-page hover:text-ink"
                   >
                     <Icon name="close" size={15} />
                   </button>

@@ -278,7 +278,7 @@ export function PhotoUploader({
               type="button"
               onClick={() => removeAt(index)}
               aria-label={t(`حذف عکس ${index + 1}`, `Remove photo ${index + 1}`)}
-              className="absolute bottom-1 end-1 flex h-7 w-7 items-center justify-center rounded-full bg-inverse/80 text-sm font-bold text-white backdrop-blur hover:bg-inverse"
+              className="absolute bottom-1 end-1 flex min-h-11 min-w-11 items-center justify-center rounded-full bg-inverse/80 text-sm font-bold text-white backdrop-blur hover:bg-inverse"
             >
               ✕
             </button>

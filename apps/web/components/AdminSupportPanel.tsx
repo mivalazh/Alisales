@@ -196,7 +196,7 @@ export function AdminSupportPanel({ tickets }: { tickets: AdminSupportItem[] }) 
                       type="button"
                       onClick={() => void closeTicket()}
                       disabled={busy}
-                      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-line px-2.5 text-[10px] font-extrabold text-muted transition hover:border-line-strong hover:text-ink disabled:opacity-50"
+                      className="inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1 rounded-full border border-line px-2.5 text-[10px] font-extrabold text-muted transition hover:border-line-strong hover:text-ink disabled:opacity-50"
                     >
                       <Icon name="close" size={12} />
                       {t('بستن تیکت', 'Close')}

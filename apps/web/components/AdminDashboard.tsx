@@ -295,7 +295,7 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
                 })
               }
               disabled={busy !== null}
-              className={`flex h-8 w-14 items-center rounded-full border p-0.5 transition ${
+              className={`flex min-h-11 min-w-11 w-14 items-center rounded-full border p-0.5 transition ${
                 settings.storyPaidGuard
                   ? 'justify-end border-cta bg-cta'
                   : 'justify-start border-line bg-sunken'

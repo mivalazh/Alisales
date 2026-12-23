@@ -188,7 +188,7 @@ export function PhotoCropModal({
             type="button"
             onClick={onSkip}
             aria-label={t('بستن', 'Close')}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-cta-soft hover:text-ink"
+            className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-cta-soft hover:text-ink"
           >
             <Icon name="close" size={16} />
           </button>
@@ -261,7 +261,7 @@ export function PhotoCropModal({
               value={zoom}
               onChange={(event) => setZoom(Number(event.target.value))}
               aria-label={t('بزرگ‌نمایی کادر', 'Crop zoom')}
-              className="h-9 min-w-0 flex-1 accent-[#111144] dark:accent-[#F98513]"
+              className="min-h-11 min-w-11 flex-1 accent-[#111144] dark:accent-[#F98513]"
             />
             <span className="w-12 shrink-0 text-end text-xs font-extrabold tabular-nums text-ink">
               {zoom.toFixed(1)}x
