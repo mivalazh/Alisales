@@ -216,15 +216,17 @@ export async function POST(request: Request): Promise<NextResponse> {
       // created_by foreign key then fails. That is a stale session, not a
       // server fault, so clear the cookie and let the UI ask for a re-login.
       if (isStaleSessionUser(error)) return staleSessionResponse();
-      // The exact Supabase reason (a missing column, an RLS refusal, a storage
-      // quota) belongs in the server log; `detail` carries it to the network
-      // panel so a failed publish can be diagnosed without guessing.
+      // Keep the provider reason in the server log. Production clients get
+      // only the stable code; non-production responses keep `detail` for local
+      // diagnosis.
       console.error('[alisales/listings] insert failed:', error);
       return NextResponse.json(
         {
           error: 'ثبت آگهی در پایگاه‌داده انجام نشد؛ دوباره تلاش کنید.',
           code: 'listing_insert_failed',
-          detail: error instanceof Error ? error.message : String(error),
+          ...(process.env.NODE_ENV === 'production'
+            ? {}
+            : { detail: error instanceof Error ? error.message : String(error) }),
         },
         { status: 500 },
       );

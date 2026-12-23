@@ -213,6 +213,22 @@ describe('POST /api/listings with a stale session', () => {
     expect(response.status).toBe(500);
     expect(jarSet).not.toHaveBeenCalled();
   });
+
+  it('omits the raw database detail in production', async () => {
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    publishHosted.mockRejectedValueOnce(OTHER_DB_FAILURE);
+    try {
+      const response = await publishListing(listingRequest());
+      expect(response.status).toBe(500);
+      const body = await response.json();
+      expect(body).toMatchObject({ code: 'listing_insert_failed' });
+      expect(body.detail).toBeUndefined();
+    } finally {
+      if (previous === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previous;
+    }
+  });
 });
 
 describe('POST /api/stories with a stale session', () => {
