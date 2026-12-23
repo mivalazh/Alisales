@@ -1,7 +1,6 @@
 import { localizedMetadata } from '@/lib/i18n/metadata';
 import { redirect } from 'next/navigation';
-import { postingAgeLabel, PLATE_TYPE_LABELS } from '@alisales/schemas';
-import { Icon } from '@/components/Icon';
+import { postingAgeLabel } from '@alisales/schemas';
 import { PriceText } from '@/components/PriceText';
 import { getSession } from '@/lib/auth/session';
 import Link from 'next/link';
@@ -18,6 +17,7 @@ import { DataUnavailableNotice } from '@/components/DataUnavailableNotice';
 import { isDataUnavailable } from '@/lib/data/unavailable';
 import { vehicleTitle } from '@/lib/listing-text';
 import { translateListingContentToEn } from '@/lib/i18n/content';
+import { postingAgeEnglish } from '@/lib/i18n/dictionary';
 import { getLanguage, serverT } from '@/lib/i18n/server';
 
 export const generateMetadata = localizedMetadata(
@@ -105,15 +105,10 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
         priceIRR: listing.priceIRR,
         coverUrl: listing.coverUrl,
         sold: listing.state === 'sold',
-        plateLabel: listing.part
-          ? null
-          : lang === 'en'
-            ? null
-            : PLATE_TYPE_LABELS[listing.plateType],
       }
     : null;
 
-  // The desktop start column: every conversation this account takes part in.
+  // The desktop start column: recent conversations for switching threads.
   // A failure here only costs the sidebar; the open thread still renders.
   const inboxRows = await Promise.all(
     (await conversationsForUser(session.sub).catch(() => [])).slice(0, 20).map(async (item) => {
@@ -124,17 +119,19 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
         listingById(item.listingId),
         messagesForConversation(item.id),
       ]);
-      const name =
+      const rawName =
         peer?.displayName?.trim() ||
         itemListing?.showroomName ||
         serverT(lang, 'کاربر آلی‌سیلز', 'Ali Sales user');
+      const name = lang === 'en' ? translateListingContentToEn(rawName) : rawName;
+      const last = itemMessages.at(-1)?.createdAt ?? item.createdAt;
       return {
         id: item.id,
         name,
         preview:
           itemMessages.at(-1)?.body ??
           serverT(lang, 'بدون پیام', 'No messages yet'),
-        last: itemMessages.at(-1)?.createdAt ?? item.createdAt,
+        last,
       };
     }),
   ).catch(() => []);
@@ -167,7 +164,7 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
                 <span className="flex items-center justify-between gap-2">
                   <span className="truncate text-xs font-extrabold text-ink">{row.name}</span>
                   <span className="shrink-0 text-[10px] font-bold text-faint">
-                    {postingAgeLabel(row.last)}
+                    {lang === 'en' ? postingAgeEnglish(row.last) : postingAgeLabel(row.last)}
                   </span>
                 </span>
                 <span className="truncate text-[11px] text-muted">{row.preview}</span>
@@ -178,29 +175,28 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
       </aside>
 
       <div className="min-w-0">
-      <ChatThread
-        conversationId={conversation.id}
-        currentUserId={session.sub}
-        peer={{
-          name: peerName,
-          initials,
-          lastActiveAt: latest([peerMessages.at(-1)?.createdAt, otherReadAt]),
-        }}
-        listing={context}
-        initialOtherReadAt={otherReadAt}
-        initialMessages={messages.map((m) => ({
-          id: m.id,
-          senderId: m.senderId,
-          body: m.body,
-          createdAt: m.createdAt,
-          kind: m.kind,
-          visit: m.visit,
-        }))}
-      />
+        <ChatThread
+          conversationId={conversation.id}
+          currentUserId={session.sub}
+          peer={{
+            name: peerName,
+            initials,
+            lastActiveAt: latest([peerMessages.at(-1)?.createdAt, otherReadAt]),
+          }}
+          listing={context}
+          initialOtherReadAt={otherReadAt}
+          initialMessages={messages.map((m) => ({
+            id: m.id,
+            senderId: m.senderId,
+            body: m.body,
+            createdAt: m.createdAt,
+            kind: m.kind,
+            visit: m.visit,
+          }))}
+        />
       </div>
 
-      {/* RTL end column: the active listing this chat is about — photo, title,
-          Latin price, plate/status and the way back to the ad. Desktop only. */}
+      {/* RTL end column: the active listing this chat is about. Desktop only. */}
       {context && (
         <aside
           aria-label={serverT(lang, 'آگهی این گفتگو', 'Listing in this chat')}
@@ -209,43 +205,31 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
           <p className="text-xs font-extrabold text-muted">
             {serverT(lang, 'آگهی این گفتگو', 'Listing in this chat')}
           </p>
-          <Link
-            href={`/listing/${context.slug}`}
-            className="relative block aspect-[4/3] w-full overflow-hidden rounded-xl bg-sunken"
-            aria-label={context.title}
-          >
-            {context.coverUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={context.coverUrl}
-                alt={context.title}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <span className="flex h-full items-center justify-center text-xs font-bold text-faint">
-                {serverT(lang, 'بدون عکس', 'No photo')}
-              </span>
-            )}
-          </Link>
-          <p className="text-sm font-extrabold leading-6 text-ink">{context.title}</p>
-          <PriceText irr={context.priceIRR} sold={context.sold} />
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-muted">
-            {context.plateLabel && (
-              <span className="rounded-full bg-page px-2 py-0.5">{context.plateLabel}</span>
-            )}
-            <span className="rounded-full bg-page px-2 py-0.5">
-              {context.sold
-                ? serverT(lang, 'فروخته شده', 'Sold')
-                : serverT(lang, 'فعال', 'Active')}
+          <Link href={`/listing/${context.slug}`} className="group block" aria-label={context.title}>
+            <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-xl bg-sunken">
+              {context.coverUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={context.coverUrl}
+                  alt={context.title}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span className="flex h-full items-center justify-center text-xs font-bold text-faint">
+                  {serverT(lang, 'بدون عکس', 'No photo')}
+                </span>
+              )}
             </span>
-          </div>
-          <Link
-            href={`/listing/${context.slug}`}
-            className="mt-auto inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--radius-pill)] border border-line bg-card px-3 text-xs font-extrabold text-ink transition hover:border-line-strong"
-          >
-            <Icon name="phone" size={15} />
-            {serverT(lang, 'تماس با فروشنده', 'Contact seller')}
+            <span className="mt-2 block text-sm font-extrabold leading-6 text-ink group-hover:text-cta">
+              {context.title}
+            </span>
           </Link>
+          <PriceText irr={context.priceIRR} sold={context.sold} />
+          <span className="w-fit rounded-full bg-page px-2 py-0.5 text-[11px] font-bold text-muted">
+            {context.sold
+              ? serverT(lang, 'فروخته شده', 'Sold')
+              : serverT(lang, 'فعال', 'Active')}
+          </span>
         </aside>
       )}
       </div>

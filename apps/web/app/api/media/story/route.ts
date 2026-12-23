@@ -55,15 +55,17 @@ export async function POST(request: Request): Promise<NextResponse> {
     });
     return NextResponse.json({ ok: true, path: stored.path, url: stored.url }, { status: 201 });
   } catch (error) {
-    // The seller sees one Persian sentence; the server log keeps the provider's
-    // reason (missing bucket, size limit, RLS) and `detail` surfaces it in the
-    // browser's network panel instead of an opaque 500.
+    // The seller sees one Persian sentence and the server log keeps the
+    // provider's reason. Production clients get only the stable code;
+    // non-production responses keep `detail` for local diagnosis.
     console.error('[alisales/stories] media upload failed:', error);
     return NextResponse.json(
       {
         error: 'بارگذاری رسانه استوری انجام نشد؛ دوباره تلاش کنید.',
         code: 'story_upload_failed',
-        detail: error instanceof Error ? error.message : String(error),
+        ...(process.env.NODE_ENV === 'production'
+          ? {}
+          : { detail: error instanceof Error ? error.message : String(error) }),
       },
       { status: 500 },
     );

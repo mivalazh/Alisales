@@ -99,7 +99,21 @@ NEXT_DEV_ALLOWED_ORIGINS=preview.example.com npm run dev -w @alisales/web  # rem
 npm run start -w @alisales/mobile   # Expo dev server
 npm run generate:icons   # rebuild PNG app icons from the SVG mark
 node scripts/gen-covers.mjs   # rebuild the demo listing cover SVGs
+npm run e2e:install      # Chromium + libraries/fonts/fontconfig for local e2e
+npm run e2e              # Playwright browser checks (dev server on :3100)
 ```
+
+**Playwright locally needs fontconfig and fonts.** Without fontconfig,
+Chromium stops at launch with `SkFontMgr_FontConfigInterface ... Not
+implemented`; without fonts, text measures with wrong sizes and the dialog
+audits report false small targets. Run `npm run e2e:install` once before the
+first `npm run e2e`. On Linux with root it runs Playwright's normal dependency
+installer. Without root it downloads and unpacks the missing Debian packages,
+fonts and a `fonts.conf` into `node_modules/.cache/alisales-playwright-deps`,
+and `playwright.config.ts` loads that environment automatically. Run
+`npm run e2e:install -- --force` after a Playwright upgrade if needed. On other Linux setups,
+`sudo npx playwright install --with-deps chromium` also provides the needed
+fontconfig and fonts.
 
 **Remote dev previews must be allow-listed.** Next blocks cross-origin
 `/_next/hmr` and other dev resources from any host it does not trust, and its

@@ -34,6 +34,7 @@ const PAGES = ['/', '/cars', '/listing/land-cruiser-kish', '/profile', '/chats',
 
 const PHONE = '09120000099';
 const BASE_URL = 'http://127.0.0.1:3100';
+const AUDIT_SAVED_SEARCH = 'Layout audit search';
 
 async function requestDevCode(api: import('@playwright/test').APIRequestContext): Promise<string> {
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -64,17 +65,22 @@ interface AuditResult {
   contrast: Array<{ tag: string; text: string; ratio: number; required: number }>;
 }
 
-async function auditPage(page: import('@playwright/test').Page): Promise<AuditResult> {
-  return page.evaluate((): AuditResult => {
+async function auditPage(
+  page: import('@playwright/test').Page,
+  root?: import('@playwright/test').Locator,
+): Promise<AuditResult> {
+  const rootHandle = root ? await root.elementHandle() : null;
+  return page.evaluate((rootEl): AuditResult => {
+    const scope = (rootEl as HTMLElement | null) || document;
     const doc = document;
     const win = window;
 
-    // 1. Horizontal overflow.
-    const overflowX = doc.documentElement.scrollWidth - doc.documentElement.clientWidth;
+    // 1. Horizontal overflow (page-level only; scoped audits return 0).
+    const overflowX = rootEl ? 0 : doc.documentElement.scrollWidth - doc.documentElement.clientWidth;
 
     // 2. Tap targets smaller than 44x44.
     const tapTargets: AuditResult['tapTargets'] = [];
-    const interactive = doc.querySelectorAll<HTMLElement>(
+    const interactive = scope.querySelectorAll<HTMLElement>(
       'button, a[href], [role="button"], summary, input, select, textarea',
     );
     for (const el of interactive) {
@@ -119,7 +125,7 @@ async function auditPage(page: import('@playwright/test').Page): Promise<AuditRe
     };
 
     const contrast: AuditResult['contrast'] = [];
-    const textEls = doc.querySelectorAll<HTMLElement>(
+    const textEls = scope.querySelectorAll<HTMLElement>(
       'h1, h2, h3, h4, p, span, a, button, li, dt, dd, label, strong, small',
     );
     for (const el of textEls) {
@@ -161,6 +167,7 @@ async function auditPage(page: import('@playwright/test').Page): Promise<AuditRe
           complex = true;
           break;
         }
+        if (rootEl && node === rootEl) break;
         if (node === doc.body) break;
         node = node.parentElement;
       }
@@ -189,7 +196,7 @@ async function auditPage(page: import('@playwright/test').Page): Promise<AuditRe
       tapTargets: tapTargets.slice(0, 12),
       contrast: contrast.slice(0, 12),
     };
-  });
+  }, rootHandle);
 }
 
 test.beforeAll(async ({ playwright }) => {
@@ -235,6 +242,74 @@ test.describe('layout and accessibility at 375px and 1280px', () => {
   }
 });
 
+/**
+ * Populated-row audit for `/saved-searches`.
+ *
+ * The page loop above audits the page as loaded. This describe replaces any
+ * earlier audit row with one saved search for the audit user, then runs the
+ * same overflow / 44px / contrast audit on the populated list.
+ */
+test.describe('saved-searches with a populated row', () => {
+  test.beforeAll(async ({ playwright }) => {
+    const api = await playwright.request.newContext({
+      baseURL: BASE_URL,
+      storageState: requireAuthState(),
+    });
+    try {
+      const listed = await api.get('/api/saved-searches');
+      expect(listed.ok(), await listed.text()).toBe(true);
+      const { searches } = (await listed.json()) as {
+        searches: Array<{ id: string; name: string }>;
+      };
+      for (const search of searches.filter((row) => row.name === AUDIT_SAVED_SEARCH)) {
+        const removed = await api.delete(
+          `/api/saved-searches?id=${encodeURIComponent(search.id)}`,
+        );
+        expect(removed.ok(), await removed.text()).toBe(true);
+      }
+      const saved = await api.post('/api/saved-searches', {
+        data: { name: AUDIT_SAVED_SEARCH, query: 'brand=toyota', path: '/cars' },
+      });
+      expect(saved.status(), await saved.text()).toBe(201);
+    } finally {
+      await api.dispose();
+    }
+  });
+
+  for (const viewport of VIEWPORTS) {
+    for (const theme of THEMES) {
+      test(`populated /saved-searches is clean at ${viewport.name} in ${theme} mode`, async ({ browser }) => {
+        const context = await newAuthenticatedContext(browser);
+        const page = await context.newPage();
+        await setupPage(page, viewport, theme, '/saved-searches');
+        const rows = page.getByRole('main').getByRole('listitem');
+        await expect(rows).toHaveCount(1);
+        await expect(rows.first().locator('a')).toHaveAttribute('href', '/cars?brand=toyota');
+        const result = await auditPage(page);
+        expect(
+          result.overflowX,
+          `horizontal overflow on populated /saved-searches at ${viewport.name} in ${theme} mode`,
+        ).toBeLessThanOrEqual(1);
+        expect(
+          result.tapTargets,
+          `tap targets under 44px on populated /saved-searches at ${viewport.name} in ${theme} mode`,
+        ).toEqual([]);
+        expect(
+          result.contrast,
+          `low-contrast text on populated /saved-searches at ${viewport.name} in ${theme} mode`,
+        ).toEqual([]);
+        await context.close();
+      });
+    }
+  }
+});
+
+/** 1x1 transparent PNG, served in place of the remote eNamad seal. */
+const SEAL_PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
+
 async function setupPage(
   page: import('@playwright/test').Page,
   viewport: { width: number; height: number },
@@ -242,6 +317,13 @@ async function setupPage(
   path: string,
 ) {
   await page.setViewportSize({ width: viewport.width, height: viewport.height });
+  // The footer's eNamad seal is a third-party image. A sandbox or CI runner with
+  // no route to trustseal.enamad.ir leaves that request pending forever, and the
+  // `load` event never fires. Answer it locally with a pixel so the audit still
+  // measures the seal's own 64px box instead of hanging on the network.
+  await page.route(/^https:\/\/trustseal\.enamad\.ir\//, (route) =>
+    route.fulfill({ status: 200, contentType: 'image/png', body: SEAL_PIXEL }),
+  );
   if (theme === 'dark') {
     await page.addInitScript(() => localStorage.setItem('alisales-theme', 'dark'));
   }
@@ -287,7 +369,7 @@ async function verifyDialog(
   await trigger.click();
   await expect(dialog).toBeVisible();
   await assertFocusTrap(page, dialog);
-  const result = await auditPage(page);
+  const result = await auditPage(page, dialog);
   expect(result.tapTargets, `tap targets under 44px in ${label}`).toEqual([]);
   expect(result.contrast, `low contrast in ${label}`).toEqual([]);
   await page.keyboard.press('Escape');
@@ -359,17 +441,110 @@ test.describe('main dialogs: focus trap, 44px targets, dark contrast', () => {
 });
 
 test.describe('profile dialogs: focus trap, 44px targets, dark contrast', () => {
+  let auditListingId: string | undefined;
+
+  test.beforeAll(async ({ playwright }) => {
+    const api = await playwright.request.newContext({
+      baseURL: BASE_URL,
+      storageState: requireAuthState(),
+    });
+    try {
+      const me = await api.get('/api/auth/me');
+      expect(me.ok(), await me.text()).toBe(true);
+      const { user } = (await me.json()) as { user: { id: string } };
+
+      // Remove an active listing left by an interrupted earlier run so the
+      // audit account owns only the row seeded below.
+      const listed = await api.get('/api/listings/search');
+      expect(listed.ok(), await listed.text()).toBe(true);
+      const { rows } = (await listed.json()) as {
+        rows: Array<{ id: string; sellerId: string }>;
+      };
+      for (const row of rows.filter((item) => item.sellerId === user.id)) {
+        const removed = await api.delete(`/api/listings/${encodeURIComponent(row.id)}`);
+        expect(removed.ok(), await removed.text()).toBe(true);
+      }
+
+      const upload = await api.post('/api/photos', {
+        multipart: {
+          file: { name: 'layout-audit.png', mimeType: 'image/png', buffer: SEAL_PIXEL },
+          width: '1',
+          height: '1',
+        },
+      });
+      expect(upload.status(), await upload.text()).toBe(201);
+      const { path: photoPath } = (await upload.json()) as { path: string };
+
+      const seeded = await api.post('/api/listings', {
+        data: {
+          kind: 'vehicle',
+          category: 'car',
+          priceIRR: 1200000000,
+          city: 'kish',
+          description: 'Layout audit listing for the delete dialog.',
+          allowPhoneReveal: true,
+          photos: [
+            {
+              path: photoPath,
+              mime: 'image/png',
+              bytes: SEAL_PIXEL.length,
+              width: 1,
+              height: 1,
+              position: 0,
+            },
+          ],
+          vehicle: {
+            brand: 'toyota',
+            model: 'Layout Audit',
+            trim: null,
+            year: 2022,
+            mileageKm: 1000,
+            gearbox: 'automatic',
+            fuel: 'petrol',
+            color: 'white',
+            condition: 'used',
+            plateType: 'kish',
+            thirdPartyInsurance: null,
+            thirdPartyMonths: null,
+            bodyInsurance: null,
+            bodyMonths: null,
+            paintCondition: null,
+            chassisCondition: null,
+            technicalInspection: null,
+            isJournalPhoto: false,
+            inspectionSheetUrl: null,
+            inspectionNote: null,
+          },
+        },
+      });
+      expect(seeded.status(), await seeded.text()).toBe(201);
+      auditListingId = ((await seeded.json()) as { id: string }).id;
+    } finally {
+      await api.dispose();
+    }
+  });
+
+  test.afterAll(async ({ playwright }) => {
+    if (!auditListingId) return;
+    const api = await playwright.request.newContext({
+      baseURL: BASE_URL,
+      storageState: requireAuthState(),
+    });
+    try {
+      const removed = await api.delete(`/api/listings/${encodeURIComponent(auditListingId)}`);
+      expect(removed.ok(), await removed.text()).toBe(true);
+    } finally {
+      await api.dispose();
+    }
+  });
+
   for (const theme of THEMES) {
     test(`delete-listing dialog at 375px mobile in ${theme} mode`, async ({ browser }) => {
       const context = await newAuthenticatedContext(browser);
       const page = await context.newPage();
       await setupPage(page, { width: 375, height: 812 }, theme, '/profile/listings');
       const trigger = page.getByRole('button', { name: /حذف آگهی|Delete listing/i }).first();
-      if ((await trigger.count()) === 0) {
-        test.skip();
-        await context.close();
-        return;
-      }
+      await expect(trigger, 'seeded listing must offer the delete action').toBeVisible();
       await verifyDialog(page, trigger, page.getByRole('dialog').first(), 'delete-listing');
       await context.close();
     });

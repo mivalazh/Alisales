@@ -305,7 +305,7 @@ export function NewTicketDialog({
             <button
               type="submit"
               disabled={sending || uploading}
-              className="inline-flex h-10 items-center justify-center rounded-xl border border-[#BFDBFE] bg-[#EBF4FF] px-4 text-sm font-extrabold text-[#1D4ED8] transition hover:bg-[#DBEAFE] disabled:opacity-60 dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/20"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[#BFDBFE] bg-[#EBF4FF] px-4 text-sm font-extrabold text-[#1D4ED8] transition hover:bg-[#DBEAFE] disabled:opacity-60 dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300 dark:hover:bg-sky-500/20"
             >
               {sending ? t('در حال ارسال…', 'Sending…') : t('ثبت تیکت', 'Create ticket')}
             </button>

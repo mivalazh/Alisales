@@ -123,8 +123,8 @@ export default async function ProfilePage() {
       label: t('جستجوهای ذخیره‌شده'),
       hint:
         savedSearchCount > 0
-          ? t(`${savedSearchCount} جستجو با اعلان آگهی‌های تازه`)
-          : t('ذخیره‌ی فیلترها و اعلان آگهی‌های تازه'),
+          ? t(`${savedSearchCount} جستجوی ذخیره‌شده`)
+          : t('ذخیره‌ی فیلترها برای باز کردن دوباره'),
       icon: 'search',
     },
   ];
@@ -303,7 +303,7 @@ export default async function ProfilePage() {
               <li key={item.id}>
                 <Link
                   href={`/seller/${item.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-cta bg-cta-soft px-3 py-1.5 text-xs font-extrabold text-ink"
+                  className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-[var(--radius-pill)] border border-cta bg-cta-soft px-3 py-1.5 text-xs font-extrabold text-ink"
                 >
                   <Icon name="shieldCheck" size={13} />
                   {item.name}

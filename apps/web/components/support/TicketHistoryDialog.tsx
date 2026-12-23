@@ -129,7 +129,7 @@ export function TicketHistoryDialog() {
                 type="button"
                 onClick={() => setSelected(null)}
                 aria-label={t('بازگشت به فهرست تیکت‌ها', 'Back to the ticket list')}
-                className="flex h-9 shrink-0 items-center gap-1 rounded-full border border-line px-2.5 text-[10px] font-extrabold text-muted transition hover:border-line-strong hover:text-ink"
+                className="flex min-h-11 min-w-11 shrink-0 items-center gap-1 rounded-full border border-line px-2.5 text-[10px] font-extrabold text-muted transition hover:border-line-strong hover:text-ink"
               >
                 <Icon name="chevronRight" size={14} />
                 {t('فهرست', 'List')}
@@ -154,7 +154,7 @@ export function TicketHistoryDialog() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={t('بستن تیکت‌ها', 'Close tickets')}
-                className="flex h-10 w-10 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10"
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-white/80 transition hover:bg-white/10"
               >
                 <Icon name="close" size={16} />
               </button>

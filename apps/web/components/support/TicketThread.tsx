@@ -139,7 +139,7 @@ export function TicketThread({
             type="button"
             onClick={onBack}
             aria-label={t('بازگشت به تیکت‌ها', 'Back to tickets')}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-card text-ink transition hover:border-line-strong lg:hidden"
+            className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-line bg-card text-ink transition hover:border-line-strong lg:hidden"
           >
             <Icon name="chevronRight" size={18} />
           </button>

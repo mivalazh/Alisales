@@ -138,7 +138,7 @@ export function ProfileStories({ initial }: { initial: ProfileStory[] }) {
                       type="button"
                       onClick={() => setConfirmId(story.id)}
                       aria-label={t('حذف استوری', 'Delete story')}
-                      className="media-badge absolute end-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition hover:bg-red-600"
+                      className="absolute end-1 top-1 flex min-h-11 min-w-11 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition hover:bg-red-600"
                     >
                       <svg
                         viewBox="0 0 24 24"

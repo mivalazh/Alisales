@@ -50,13 +50,16 @@ test('signed-in user creates a ticket and sees it in the inbox', async ({ browse
   const signedInPage = await context.newPage();
   await signedInPage.goto('/support', { waitUntil: 'domcontentloaded' });
 
-  await signedInPage.getByRole('button', { name: /افزودن تیکت جدید|Add a new ticket/ }).click();
+  await signedInPage
+    .getByRole('button', { name: /افزودن تیکت|Add a (?:new )?ticket/i })
+    .first()
+    .click();
 
   await signedInPage.locator('#ticket-subject').fill(SUBJECT);
   await signedInPage.locator('#ticket-message').fill(MESSAGE);
   await signedInPage.getByRole('button', { name: /ثبت تیکت|Create ticket/ }).click();
 
-  await expect(signedInPage.getByText(SUBJECT)).toBeVisible({ timeout: 20_000 });
+  await expect(signedInPage.getByText(SUBJECT).first()).toBeVisible({ timeout: 20_000 });
 
   await context.close();
 });

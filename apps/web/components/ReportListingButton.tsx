@@ -67,7 +67,7 @@ export function ReportListingButton({ listingId }: { listingId: string }) {
           setError(null);
         }}
         aria-expanded={open}
-        className="min-h-11 rounded-md px-2 text-xs font-bold text-faint underline-offset-4 transition hover:text-ink hover:underline"
+        className="min-h-11 min-w-11 rounded-md px-2 text-xs font-bold text-faint underline-offset-4 transition hover:text-ink hover:underline"
       >
         {t('گزارش آگهی', 'Report listing')}
       </button>

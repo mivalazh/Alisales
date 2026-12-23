@@ -118,7 +118,7 @@ export default async function FavoritesPage({
                 aria-pressed={active}
                 aria-label={option.label}
                 title={option.label}
-                className={`flex h-10 w-10 items-center justify-center rounded-full transition ${
+                className={`flex min-h-11 min-w-11 items-center justify-center rounded-full transition ${
                   active ? 'bg-cta-soft text-ink' : 'text-faint hover:text-ink'
                 }`}
               >

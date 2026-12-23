@@ -198,10 +198,11 @@ describe('POST /api/listings with a stale session', () => {
     const response = await publishListing(listingRequest());
 
     expect(response.status).toBe(500);
-    await expect(response.json()).resolves.toMatchObject({
-      code: 'listing_insert_failed',
-      detail: OTHER_DB_FAILURE.message,
-    });
+    const body = await response.json();
+    expect(body).toMatchObject({ code: 'listing_insert_failed' });
+    expect(body).not.toHaveProperty('detail');
+    expect(JSON.stringify(body)).not.toContain(OTHER_DB_FAILURE.message);
+    expect(console.error).toHaveBeenCalledWith('[alisales/listings] insert failed:', OTHER_DB_FAILURE);
     expect(jarSet).not.toHaveBeenCalled();
   });
 
@@ -213,6 +214,7 @@ describe('POST /api/listings with a stale session', () => {
     expect(response.status).toBe(500);
     expect(jarSet).not.toHaveBeenCalled();
   });
+
 });
 
 describe('POST /api/stories with a stale session', () => {

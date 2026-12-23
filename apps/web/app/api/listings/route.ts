@@ -13,7 +13,6 @@ import { fixtureMode } from '@/lib/config/mode';
 import { rememberMyListing } from '@/lib/data/my-listings-cookie';
 import type { ListingCardData } from '@/lib/data/listings';
 import { isStaleSessionUser, staleSessionResponse } from '@/lib/http/stale-session';
-import { notifySavedSearchAlerts } from '@/lib/data/saved-search-alerts';
 
 /**
  * POST /api/listings — publish a listing (S2).
@@ -211,26 +210,19 @@ export async function POST(request: Request): Promise<NextResponse> {
         data: payload,
         sellerId: session.sub,
       });
-      // Saved searches are save/reopen only for now. This call exists only so
-      // the route exposes the hook for a later durable saved-search alert
-      // feature. The current helper is empty, so no alert is sent and no
-      // user-visible saved-search notification exists yet.
-      await notifySavedSearchAlerts(fixtureCard);
       return NextResponse.json({ ok: true, slug }, { status: 201 });
     } catch (error) {
       // A still-valid cookie can name a user row a database reset removed; the
       // created_by foreign key then fails. That is a stale session, not a
       // server fault, so clear the cookie and let the UI ask for a re-login.
       if (isStaleSessionUser(error)) return staleSessionResponse();
-      // The exact Supabase reason (a missing column, an RLS refusal, a storage
-      // quota) belongs in the server log; `detail` carries it to the network
-      // panel so a failed publish can be diagnosed without guessing.
+      // Keep the provider reason in the server log and return only the stable
+      // error code to the client.
       console.error('[alisales/listings] insert failed:', error);
       return NextResponse.json(
         {
           error: 'ثبت آگهی در پایگاه‌داده انجام نشد؛ دوباره تلاش کنید.',
           code: 'listing_insert_failed',
-          detail: error instanceof Error ? error.message : String(error),
         },
         { status: 500 },
       );

@@ -61,7 +61,7 @@ export function ListingOwnerActions({ id, state }: { id: string; state: ListingS
     <div className="flex flex-wrap items-center gap-2">
       <Link
         href={`/edit/${id}`}
-        className="rounded-[var(--radius-pill)] border border-line bg-card px-3 py-1.5 text-xs font-bold text-ink transition hover:border-line-strong"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-line bg-card px-3 py-1.5 text-xs font-bold text-ink transition hover:border-line-strong"
       >
         {t('ویرایش', 'Edit')}
       </Link>
@@ -71,7 +71,7 @@ export function ListingOwnerActions({ id, state }: { id: string; state: ListingS
           type="button"
           onClick={() => void change(target)}
           disabled={busy !== null}
-          className="rounded-[var(--radius-pill)] border border-line bg-card px-3 py-1.5 text-xs font-bold text-muted transition hover:border-line-strong hover:text-ink disabled:opacity-60"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-line bg-card px-3 py-1.5 text-xs font-bold text-muted transition hover:border-line-strong hover:text-ink disabled:opacity-60"
         >
           {busy === target
             ? t('در حال اعمال…', 'Applying…')

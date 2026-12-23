@@ -62,7 +62,7 @@ function FooterColumn({
           <li key={link.href}>
             <Link
               href={link.href}
-              className="flex min-h-11 items-center rounded-sm text-sm font-semibold text-[#F4F1EC]/65 transition hover:text-[#F98513] focus-visible:text-[#F98513] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F98513]"
+              className="flex min-h-11 min-w-11 items-center rounded-sm text-sm font-semibold text-[#F4F1EC]/65 transition hover:text-[#F98513] focus-visible:text-[#F98513] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F98513]"
             >
               {t(link.label, link.en)}
             </Link>
@@ -191,7 +191,7 @@ export function SiteFooter() {
             rel="noopener noreferrer"
             aria-label="Created by Miva Tech — opens in a new tab"
             dir="ltr"
-            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[var(--radius-pill)] border border-[#F4F1EC]/20 px-3 py-1 text-xs font-semibold tracking-wide text-[#F4F1EC]/70 transition hover:border-[#F98513]/70 hover:text-[#F98513] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F98513]"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1 rounded-[var(--radius-pill)] border border-[#F4F1EC]/20 px-3 py-1 text-xs font-semibold tracking-wide text-[#F4F1EC]/70 transition hover:border-[#F98513]/70 hover:text-[#F98513] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F98513]"
           >
             <span>Created by</span>
             <span className="font-extrabold text-[#F4F1EC]">Miva Tech</span>

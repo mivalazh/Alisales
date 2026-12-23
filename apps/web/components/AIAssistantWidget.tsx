@@ -205,7 +205,7 @@ export function AIAssistantWidget() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={t('بستن دستیار')}
-                className="media-badge flex h-8 w-8 items-center justify-center rounded-full text-white/80 hover:bg-white/10"
+                className="media-badge flex h-11 w-11 items-center justify-center rounded-full text-white/80 hover:bg-white/10"
               >
                 <Icon name="close" size={15} />
               </button>
@@ -264,7 +264,7 @@ export function AIAssistantWidget() {
                     {message.cta && (
                       <Link
                         href={message.cta.href}
-                        className="inline-flex rounded-[var(--radius-pill)] border border-cta bg-cta-soft px-2.5 py-1 text-[10px] font-extrabold text-ink"
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-pill)] border border-cta bg-cta-soft px-2.5 py-1 text-[10px] font-extrabold text-ink"
                       >
                         {message.cta.label}
                       </Link>
@@ -306,7 +306,7 @@ export function AIAssistantWidget() {
                       key={chip}
                       type="button"
                       onClick={() => void ask(chip)}
-                      className="shrink-0 whitespace-nowrap rounded-[var(--radius-pill)] border border-line bg-page px-2.5 py-1.5 text-[10px] font-bold text-muted transition hover:border-cta hover:text-ink"
+                      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius-pill)] border border-line bg-page px-2.5 py-1.5 text-[10px] font-bold text-muted transition hover:border-cta hover:text-ink"
                     >
                       {t(chip)}
                     </button>

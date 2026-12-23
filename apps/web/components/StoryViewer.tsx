@@ -183,7 +183,7 @@ export function StoryViewer({
               type="button"
               onClick={() => setMuted((v) => !v)}
               aria-label={muted ? t('صدا را روشن کن', 'Unmute') : t('صدا را قطع کن', 'Mute')}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -218,14 +218,14 @@ export function StoryViewer({
                   type="button"
                   onClick={() => void removeStory()}
                   disabled={deleting}
-                  className="flex h-9 items-center justify-center rounded-full bg-red-600 px-3 text-[10px] font-extrabold text-white disabled:opacity-60"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-red-600 px-3 text-[10px] font-extrabold text-white disabled:opacity-60"
                 >
                   {deleting ? t('در حال حذف…', 'Deleting…') : t('حذف', 'Delete')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmingDelete(false)}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/15 text-white"
                   aria-label={t('انصراف', 'Cancel')}
                 >
                   <Icon name="close" size={14} />
@@ -236,7 +236,7 @@ export function StoryViewer({
                 type="button"
                 onClick={() => setConfirmingDelete(true)}
                 aria-label={t('حذف استوری', 'Delete story')}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-red-600"
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-red-600"
               >
                 <svg
                   viewBox="0 0 24 24"

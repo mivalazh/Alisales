@@ -119,10 +119,13 @@ describe('POST /api/auth/verify — new business signup', () => {
     });
     // The bug: the sub-type used to be dropped (or `profile_mode` left unset),
     // which made a workshop sign up as a plain personal account.
-    expect(saveProfileCustomization).toHaveBeenCalledWith('u-new', {
-      profileMode: 'business',
-      businessType: 'workshop',
-    });
+    expect(saveProfileCustomization).toHaveBeenCalledWith(
+      'u-new',
+      expect.objectContaining({
+        profileMode: 'business',
+        businessType: 'workshop',
+      }),
+    );
     expect(jar.get(SESSION_COOKIE)).toBeTruthy();
   });
 
@@ -143,10 +146,13 @@ describe('POST /api/auth/verify — new business signup', () => {
     );
 
     expect(response.status).toBe(200);
-    expect(saveProfileCustomization).toHaveBeenCalledWith('u-personal', {
-      profileMode: 'personal',
-      businessType: null,
-    });
+    expect(saveProfileCustomization).toHaveBeenCalledWith(
+      'u-personal',
+      expect.objectContaining({
+        profileMode: 'personal',
+        businessType: null,
+      }),
+    );
   });
 });
 

@@ -34,6 +34,23 @@ async function signInContext(browser: import('@playwright/test').Browser, reques
   throw new Error('OTP path did not eventually yield a dev code');
 }
 
+/** 1x1 transparent PNG, served in place of the remote eNamad seal. */
+const SEAL_PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+/**
+ * The footer's eNamad seal is a third-party image. A runner with no route to
+ * trustseal.enamad.ir leaves that request pending and the `load` event never
+ * fires, so answer it locally.
+ */
+async function stubEnamad(page: import('@playwright/test').Page): Promise<void> {
+  await page.route(/^https:\/\/trustseal\.enamad\.ir\//, (route) =>
+    route.fulfill({ status: 200, contentType: 'image/png', body: SEAL_PIXEL }),
+  );
+}
+
 /** True when the page is running with `prefers-reduced-motion: reduce`. */
 async function prefersReducedMotion(page: import('@playwright/test').Page): Promise<boolean> {
   return page.evaluate(() => (window.matchMedia as any)?.('(prefers-reduced-motion: reduce)')?.matches ?? false);
@@ -43,21 +60,11 @@ test.describe('motion and focus regression', () => {
   test('BackToTop uses instant scroll when the visitor requests reduced motion', async ({ browser, playwright }) => {
     const ctx = await signInContext(browser, playwright.request);
     const page = await ctx.newPage();
-
-    await page.addInitScript(() =>
-      (window.matchMedia as any).mockImplementation((query) => ({
-        matches: query === '(prefers-reduced-motion: reduce)',
-        media: query,
-        onchange: null,
-        addListener() {},
-        removeListener() {},
-        addEventListener() {},
-        removeEventListener() {},
-        dispatchEvent() { return false; },
-      })),
-    );
+    await stubEnamad(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
 
     await page.goto('/', { waitUntil: 'load' });
+    expect(await prefersReducedMotion(page)).toBe(true);
     await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight }));
     await page.waitForTimeout(250);
 
@@ -70,37 +77,45 @@ test.describe('motion and focus regression', () => {
     await ctx.close();
   });
 
-  test('BackToTop uses animated scroll when transition is enabled', async ({ browser, playwright }) => {
+  test('BackToTop uses smooth scroll when reduced motion is not requested', async ({ browser, playwright }) => {
     const ctx = await signInContext(browser, playwright.request);
     const page = await ctx.newPage();
-
-    await page.addInitScript(() =>
-      (window.matchMedia as any).mockImplementation((query) => ({
-        matches: query !== '(prefers-reduced-motion: reduce)',
-        media: query,
-        onchange: null,
-        addListener() {},
-        removeListener() {},
-        addEventListener() {},
-        removeEventListener() {},
-        dispatchEvent() { return false; },
-      })),
-    );
+    await stubEnamad(page);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
 
     await page.goto('/cars', { waitUntil: 'load' });
+    expect(await prefersReducedMotion(page)).toBe(false);
     await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight }));
     await page.waitForTimeout(250);
+    await page.evaluate(() => {
+      const calls: Array<{ top?: number; behavior?: ScrollBehavior }> = [];
+      const record = window as unknown as {
+        __backToTopScrollCalls: typeof calls;
+      };
+      record.__backToTopScrollCalls = calls;
+      const original = window.scrollTo.bind(window);
+      window.scrollTo = ((...args: unknown[]) => {
+        const first = args[0];
+        if (first && typeof first === 'object' && 'top' in first) {
+          const options = first as ScrollToOptions;
+          calls.push({ top: options.top, behavior: options.behavior });
+        }
+        (original as (...forwarded: unknown[]) => void)(...args);
+      }) as typeof window.scrollTo;
+    });
 
     const back = await page.getByRole('button', { name: /بازگشت به بالا|Back to top/i }).first();
     await expect(back).toBeVisible();
     await back.click();
 
-    const firstMotion = await page.evaluate(() => {
-      const sold = document.documentElement.style.transition;
-      return Boolean(sold && sold.toLowerCase().includes('transform'));
-    });
-
-    expect(firstMotion).toBe(true);
+    const calls = await page.evaluate(
+      () =>
+        (window as unknown as {
+          __backToTopScrollCalls: Array<{ top?: number; behavior?: ScrollBehavior }>;
+        }).__backToTopScrollCalls,
+    );
+    const backToTop = calls.find((call) => call.top === 0);
+    expect(backToTop?.behavior).toBe('smooth');
 
     await ctx.close();
   });
@@ -108,6 +123,7 @@ test.describe('motion and focus regression', () => {
   test('filter drawer restores focus to the Filters trigger on close at 375px', async ({ browser, playwright }) => {
     const ctx = await signInContext(browser, playwright.request);
     const page = await ctx.newPage();
+    await stubEnamad(page);
     await page.setViewportSize({ width: 375, height: 812 });
 
     await page.goto('/cars', { waitUntil: 'load' });

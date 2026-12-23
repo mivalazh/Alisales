@@ -14,6 +14,21 @@ const MESSAGE = 'این یک پیام تستی برای جریان مهمان ا
 const HISTORY_TRIGGER = /مشاهده تیکت‌ها و گفتگو|View my tickets/;
 const READ_ONLY = /خواندنی|read-only/i;
 
+/** 1x1 transparent PNG, served in place of the remote eNamad seal. */
+const SEAL_PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+// The footer's eNamad seal is a third-party image. A runner with no route to
+// trustseal.enamad.ir leaves that request pending and the `load` event never
+// fires, so answer it locally.
+test.beforeEach(async ({ page }) => {
+  await page.route(/^https:\/\/trustseal\.enamad\.ir\//, (route) =>
+    route.fulfill({ status: 200, contentType: 'image/png', body: SEAL_PIXEL }),
+  );
+});
+
 test('guest creates a ticket and reads the thread back', async ({ page }) => {
   await page.goto('/support/ticket');
 
