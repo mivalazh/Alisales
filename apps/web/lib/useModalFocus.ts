@@ -32,6 +32,7 @@ const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffec
 const FOCUSABLE = [
   'a[href]',
   'button:not([disabled])',
+  'summary',
   'input:not([disabled]):not([type="hidden"])',
   'select:not([disabled])',
   'textarea:not([disabled])',
@@ -129,8 +130,6 @@ export function useModalFocus({
     }
 
     if (!container.hasAttribute('tabindex')) container.setAttribute('tabindex', '-1');
-    const initial = initialFocus ? container.querySelector<HTMLElement>(initialFocus) : null;
-    (initial ?? container).focus({ preventScroll: true });
 
     const onKeyDown = (event: KeyboardEvent) => {
       // A nested overlay (city menu, year grid, …) inside this modal owns its
@@ -169,6 +168,10 @@ export function useModalFocus({
     };
 
     document.addEventListener('keydown', onKeyDown, true);
+
+    // Install the trap before moving focus, so no focus handler runs without it.
+    const initial = initialFocus ? container.querySelector<HTMLElement>(initialFocus) : null;
+    (initial ?? container).focus({ preventScroll: true });
 
     return () => {
       document.removeEventListener('keydown', onKeyDown, true);

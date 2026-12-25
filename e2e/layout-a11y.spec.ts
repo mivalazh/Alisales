@@ -500,40 +500,37 @@ async function setupPage(
 }
 
 async function assertFocusTrap(page: import('@playwright/test').Page, dialog: import('@playwright/test').Locator) {
-  // Match the focus trap: only controls a keyboard user can actually reach.
+  // Match the focus trap: native <summary> controls are keyboard-focusable too.
   const focusables = dialog
     .locator(
-      'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      'button:not([disabled]), a[href], summary, input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
     )
     .filter({ visible: true });
   const count = await focusables.count();
   expect(count, 'dialog has no focusable elements').toBeGreaterThan(0);
 
-  const first = focusables.nth(0);
-  const last = focusables.nth(count - 1);
-  const firstHandle = await first.elementHandle();
-  const lastHandle = await last.elementHandle();
-  expect(firstHandle, 'dialog first control is missing').not.toBeNull();
-  expect(lastHandle, 'dialog last control is missing').not.toBeNull();
-  const isFocused = (handle: import('@playwright/test').ElementHandle) =>
-    page.evaluate((el) => document.activeElement === el, handle);
+  // Use live locators, not handles, so a late re-render cannot leave stale nodes.
+  const first = focusables.first();
+  const last = focusables.last();
+  const isFocused = (target: import('@playwright/test').Locator) =>
+    target.evaluate((el) => document.activeElement === el);
 
   // Forward wrap: Tab from the last control lands on the first.
   await last.focus();
-  await expect.poll(() => isFocused(lastHandle!), { message: 'last control did not take focus' }).toBe(true);
+  await expect.poll(() => isFocused(last), { message: 'last control did not take focus' }).toBe(true);
   await page.keyboard.press('Tab');
   await expect
-    .poll(() => isFocused(firstHandle!), {
+    .poll(() => isFocused(first), {
       message: 'Tab from the last control did not wrap to the first',
     })
     .toBe(true);
 
   // Backward wrap: Shift+Tab from the first control lands on the last.
   await first.focus();
-  await expect.poll(() => isFocused(firstHandle!), { message: 'first control did not take focus' }).toBe(true);
+  await expect.poll(() => isFocused(first), { message: 'first control did not take focus' }).toBe(true);
   await page.keyboard.press('Shift+Tab');
   await expect
-    .poll(() => isFocused(lastHandle!), {
+    .poll(() => isFocused(last), {
       message: 'Shift+Tab from the first control did not wrap to the last',
     })
     .toBe(true);
@@ -559,10 +556,7 @@ async function verifyDialog(
   // Wait for the modal to take focus before driving Tab through it. This
   // confirms the focus trap is installed and removes any race with effects
   // that run just after the dialog becomes visible.
-  const dialogHandle = await dialog.elementHandle();
-  await expect
-    .poll(() => page.evaluate((el) => el?.contains(document.activeElement) ?? false, dialogHandle))
-    .toBe(true);
+  await expect.poll(() => dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
   await assertFocusTrap(page, dialog);
   const result = await auditPage(page, dialog);
   expect(result.tapTargets, `tap targets under 44px in ${label}`).toEqual([]);
