@@ -121,7 +121,7 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
               type="button"
               onClick={() => setTab(item.key)}
               aria-current={active ? 'page' : undefined}
-              className={`shrink-0 rounded-[var(--radius-pill)] border px-3 py-2 text-xs font-extrabold transition ${
+              className={`inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius-pill)] border px-3 py-2 text-xs font-extrabold transition ${
                 active
                   ? 'border-cta bg-cta-soft text-ink'
                   : 'border-line bg-card text-muted hover:text-ink'

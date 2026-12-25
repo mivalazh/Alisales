@@ -58,7 +58,10 @@ export default async function TermsPage() {
           'چه داده‌ای ذخیره می‌شود، چرا و چه مدت، در صفحه ',
           'What data is stored, why and for how long is on the ',
         )}
-        <Link href="/privacy" className="font-bold text-cta transition hover:text-ink">
+        <Link
+          href="/privacy"
+          className="inline-flex min-h-11 items-center font-bold text-cta transition hover:text-ink"
+        >
           {t('حریم خصوصی', 'privacy page')}
         </Link>
         {t(' آمده است.', '.')}

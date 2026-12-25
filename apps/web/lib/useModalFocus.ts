@@ -1,6 +1,11 @@
 'use client';
 
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+
+// Layout effects do not run during server rendering. Using the layout effect on
+// the client installs the focus trap before the overlay's first paint, so the
+// overlay is never visible while Tab can still escape it.
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 /**
  * Modal focus management for the app's overlays (filter drawer, notifications,
@@ -100,7 +105,7 @@ export function useModalFocus({
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!active) return;
     const container = containerRef.current;
     if (!container) return;
@@ -155,11 +160,11 @@ export function useModalFocus({
       if (event.shiftKey) {
         if (!inside || current === first) {
           event.preventDefault();
-          last.focus();
+          last.focus({ preventScroll: true });
         }
       } else if (!inside || current === last) {
         event.preventDefault();
-        first.focus();
+        first.focus({ preventScroll: true });
       }
     };
 

@@ -30,7 +30,33 @@ async function newAuthenticatedContext(browser: import('@playwright/test').Brows
  * their contrast cannot be read from a solid colour.
  */
 
-const PAGES = ['/', '/cars', '/listing/land-cruiser-kish', '/profile', '/chats', '/support', '/saved-searches'];
+const PAGES = [
+  '/',
+  '/cars',
+  '/listing/land-cruiser-kish',
+  '/profile',
+  '/profile/listings',
+  '/profile/settings',
+  '/profile/stats',
+  '/chats',
+  '/support',
+  '/support/ticket',
+  '/support/brand-request',
+  '/saved-searches',
+  '/favorites',
+  '/new',
+  '/parts',
+  '/motorcycles',
+  '/heavy',
+  '/inspection',
+  '/guide',
+  '/about',
+  '/privacy',
+  '/terms',
+  '/admin',
+  '/admin/settings',
+  '/admin/monitoring',
+];
 
 const PHONE = '09120000099';
 const BASE_URL = 'http://127.0.0.1:3100';
@@ -304,6 +330,140 @@ test.describe('saved-searches with a populated row', () => {
   }
 });
 
+/** Delete saved searches owned by the audit user that use one of the given names. */
+async function removeSavedSearchesByName(
+  api: import('@playwright/test').APIRequestContext,
+  names: readonly string[],
+) {
+  const listed = await api.get('/api/saved-searches');
+  expect(listed.ok(), await listed.text()).toBe(true);
+  const { searches } = (await listed.json()) as {
+    searches: Array<{ id: string; name: string }>;
+  };
+  for (const search of searches.filter((row) => names.includes(row.name))) {
+    const removed = await api.delete(`/api/saved-searches?id=${encodeURIComponent(search.id)}`);
+    expect(removed.ok(), await removed.text()).toBe(true);
+  }
+}
+
+test.describe('saved-searches retry button', () => {
+  const RENAME_SOURCE = 'Retry rename search';
+  const RENAME_TARGET = 'Retry renamed search';
+  const DELETE_SOURCE = 'Retry delete search';
+  const RETRY_NAMES = [RENAME_SOURCE, RENAME_TARGET, DELETE_SOURCE];
+
+  for (const theme of THEMES) {
+    for (const action of ['rename', 'delete'] as const) {
+      test(`failed ${action} shows an audited retry banner in ${theme} mode`, async ({
+        browser,
+        playwright,
+      }) => {
+      const sourceName = action === 'rename' ? RENAME_SOURCE : DELETE_SOURCE;
+      const api = await playwright.request.newContext({
+        baseURL: BASE_URL,
+        storageState: requireAuthState(),
+      });
+      let context: import('@playwright/test').BrowserContext | undefined;
+      try {
+        await removeSavedSearchesByName(api, RETRY_NAMES);
+        const saved = await api.post('/api/saved-searches', {
+          data: { name: sourceName, query: 'brand=toyota', path: '/cars' },
+        });
+        expect(saved.ok(), await saved.text()).toBe(true);
+
+        context = await newAuthenticatedContext(browser);
+        const page = await context.newPage();
+        let attempts = 0;
+        await page.route('**/api/saved-searches**', async (route) => {
+          const request = route.request();
+          if (request.method() !== 'PATCH' && request.method() !== 'DELETE') {
+            await route.continue();
+            return;
+          }
+          attempts += 1;
+          if (attempts === 1) {
+            await route.fulfill({
+              status: 500,
+              contentType: 'application/json',
+              body: JSON.stringify({ error: 'Saved search action failed' }),
+            });
+            return;
+          }
+          await route.continue();
+        });
+
+        await setupPage(page, { width: 375, height: 812 }, theme, '/saved-searches');
+        const row = page.getByRole('main').getByRole('listitem').filter({ hasText: sourceName });
+        await expect(row).toHaveCount(1);
+
+        if (action === 'rename') {
+          await row.getByRole('button', { name: /^(Rename|نام)/ }).click();
+          const dialog = page.getByRole('dialog', { name: /Rename search|تغییر نام جستجو/i });
+          await expect(dialog).toBeVisible();
+          await dialog.locator('input').fill(RENAME_TARGET);
+          await dialog.getByRole('button', { name: /Save name|ذخیره‌ی نام/ }).click();
+          await expect(dialog.getByRole('alert')).toBeVisible();
+          await dialog.getByRole('button', { name: /Cancel|انصراف/ }).click();
+          await expect(dialog).toBeHidden();
+        } else {
+          await row.getByRole('button', { name: /^(Delete|حذف)/ }).click();
+          const dialog = page.getByRole('dialog', {
+            name: /Delete saved search|حذف جستجوی ذخیره‌شده/i,
+          });
+          await expect(dialog).toBeVisible();
+          await dialog.getByRole('button', { name: /^(Delete|حذف)$/ }).click();
+          await expect(dialog.getByRole('alert')).toBeVisible();
+          await dialog.getByRole('button', { name: /Cancel|انصراف/ }).click();
+          await expect(dialog).toBeHidden();
+        }
+
+        const retry = page.getByRole('button', { name: /^(Retry|دوباره)$/ });
+        await expect(retry).toBeVisible();
+        const alert = page.getByRole('main').getByRole('alert');
+        await expect(alert).toContainText(
+          action === 'rename'
+            ? 'Saved search action failed'
+            : /Could not delete the search|حذف جستجو انجام نشد/,
+        );
+        const box = await retry.boundingBox();
+        expect(box).not.toBeNull();
+        expect(box!.width).toBeGreaterThanOrEqual(44);
+        expect(box!.height).toBeGreaterThanOrEqual(44);
+        const bannerAudit = await auditPage(page, alert);
+        expect(
+          bannerAudit.tapTargets,
+          `tap targets under 44px in the ${action} retry banner in ${theme} mode`,
+        ).toEqual([]);
+        expect(
+          bannerAudit.contrast,
+          `low-contrast text in the ${action} retry banner in ${theme} mode`,
+        ).toEqual([]);
+
+        await retry.click();
+        await expect(retry).toHaveCount(0);
+        expect(attempts).toBe(2);
+        if (action === 'rename') {
+          await expect(
+            page.getByRole('main').getByRole('listitem').filter({ hasText: RENAME_TARGET }),
+          ).toHaveCount(1);
+          await expect(
+            page.getByRole('main').getByRole('listitem').filter({ hasText: RENAME_SOURCE }),
+          ).toHaveCount(0);
+        } else {
+          await expect(
+            page.getByRole('main').getByRole('listitem').filter({ hasText: DELETE_SOURCE }),
+          ).toHaveCount(0);
+        }
+      } finally {
+        await context?.close();
+        await removeSavedSearchesByName(api, RETRY_NAMES);
+        await api.dispose();
+      }
+      });
+    }
+  }
+});
+
 /** 1x1 transparent PNG, served in place of the remote eNamad seal. */
 const SEAL_PIXEL = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -340,23 +500,43 @@ async function setupPage(
 }
 
 async function assertFocusTrap(page: import('@playwright/test').Page, dialog: import('@playwright/test').Locator) {
-  const focusables = dialog.locator(
-    'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-  );
+  // Match the focus trap: only controls a keyboard user can actually reach.
+  const focusables = dialog
+    .locator(
+      'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    )
+    .filter({ visible: true });
   const count = await focusables.count();
   expect(count, 'dialog has no focusable elements').toBeGreaterThan(0);
 
+  const first = focusables.nth(0);
+  const last = focusables.nth(count - 1);
+  const firstHandle = await first.elementHandle();
+  const lastHandle = await last.elementHandle();
+  expect(firstHandle, 'dialog first control is missing').not.toBeNull();
+  expect(lastHandle, 'dialog last control is missing').not.toBeNull();
+  const isFocused = (handle: import('@playwright/test').ElementHandle) =>
+    page.evaluate((el) => document.activeElement === el, handle);
+
   // Forward wrap: Tab from the last control lands on the first.
-  await focusables.nth(count - 1).focus();
+  await last.focus();
+  await expect.poll(() => isFocused(lastHandle!), { message: 'last control did not take focus' }).toBe(true);
   await page.keyboard.press('Tab');
-  const firstHandle = await focusables.nth(0).elementHandle();
-  expect(await page.evaluate((el) => document.activeElement === el, firstHandle)).toBeTruthy();
+  await expect
+    .poll(() => isFocused(firstHandle!), {
+      message: 'Tab from the last control did not wrap to the first',
+    })
+    .toBe(true);
 
   // Backward wrap: Shift+Tab from the first control lands on the last.
-  await focusables.nth(0).focus();
+  await first.focus();
+  await expect.poll(() => isFocused(firstHandle!), { message: 'first control did not take focus' }).toBe(true);
   await page.keyboard.press('Shift+Tab');
-  const lastHandle = await focusables.nth(count - 1).elementHandle();
-  expect(await page.evaluate((el) => document.activeElement === el, lastHandle)).toBeTruthy();
+  await expect
+    .poll(() => isFocused(lastHandle!), {
+      message: 'Shift+Tab from the first control did not wrap to the last',
+    })
+    .toBe(true);
 }
 
 async function verifyDialog(
@@ -365,19 +545,36 @@ async function verifyDialog(
   dialog: import('@playwright/test').Locator,
   label: string,
 ) {
-  const triggerHandle = await trigger.elementHandle();
   await trigger.click();
   await expect(dialog).toBeVisible();
+  // Let finite slide-in/fade animations finish so focus is not driven while
+  // the dialog is still transformed or painting.
+  await dialog.evaluate(async (el) => {
+    const finite = el.getAnimations({ subtree: true }).filter((animation) => {
+      const timing = animation.effect?.getComputedTiming();
+      return timing?.iterations !== Infinity && Number.isFinite(timing?.endTime);
+    });
+    await Promise.all(finite.map((animation) => animation.finished.catch(() => undefined)));
+  });
+  // Wait for the modal to take focus before driving Tab through it. This
+  // confirms the focus trap is installed and removes any race with effects
+  // that run just after the dialog becomes visible.
+  const dialogHandle = await dialog.elementHandle();
+  await expect
+    .poll(() => page.evaluate((el) => el?.contains(document.activeElement) ?? false, dialogHandle))
+    .toBe(true);
   await assertFocusTrap(page, dialog);
   const result = await auditPage(page, dialog);
   expect(result.tapTargets, `tap targets under 44px in ${label}`).toEqual([]);
   expect(result.contrast, `low contrast in ${label}`).toEqual([]);
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
-  expect(
-    await page.evaluate((el) => document.activeElement === el, triggerHandle),
-    `focus not restored to ${label} trigger`,
-  ).toBeTruthy();
+  await expect
+    .poll(
+      () => trigger.evaluate((el) => document.activeElement === el),
+      { message: `focus not restored to ${label} trigger` },
+    )
+    .toBe(true);
 }
 
 test.describe('main dialogs: focus trap, 44px targets, dark contrast', () => {
@@ -548,5 +745,233 @@ test.describe('profile dialogs: focus trap, 44px targets, dark contrast', () => 
       await verifyDialog(page, trigger, page.getByRole('dialog').first(), 'delete-listing');
       await context.close();
     });
+  }
+});
+
+/**
+ * Hidden states not covered by the page loop: failed loads with retry
+ * buttons, the deferred assistant and ticket dialogs, populated favorites,
+ * and the publish form's validation-error and part-mode states.
+ */
+test.describe('hidden states: retry banners', () => {
+  for (const viewport of VIEWPORTS) {
+    for (const theme of THEMES) {
+      test(`support failure retry banner is clean at ${viewport.name} in ${theme} mode`, async ({ browser }) => {
+        const context = await newAuthenticatedContext(browser);
+        const page = await context.newPage();
+        await page.route('**/api/support**', async (route) => {
+          const request = route.request();
+          const url = new URL(request.url());
+          if (request.method() === 'GET' && url.pathname === '/api/support') {
+            await route.fulfill({
+              status: 503,
+              contentType: 'application/json',
+              body: JSON.stringify({ error: 'Support is unavailable' }),
+            });
+            return;
+          }
+          await route.continue();
+        });
+        await setupPage(page, viewport, theme, '/support');
+        const retry = page
+          .getByRole('button', { name: /^(تلاش دوباره|Try again)$/ })
+          .filter({ visible: true })
+          .first();
+        await expect(retry).toBeVisible();
+        await expect(
+          page
+            .getByRole('main')
+            .getByText(/تیکت‌ها فعلاً در دسترس نیستند|Tickets are temporarily unavailable/i)
+            .filter({ visible: true })
+            .first(),
+        ).toBeVisible();
+        const box = await retry.boundingBox();
+        expect(box).not.toBeNull();
+        expect(box!.width).toBeGreaterThanOrEqual(44);
+        expect(box!.height).toBeGreaterThanOrEqual(44);
+        const result = await auditPage(page);
+        expect(
+          result.overflowX,
+          `horizontal overflow on failed /support at ${viewport.name} in ${theme} mode`,
+        ).toBeLessThanOrEqual(1);
+        expect(
+          result.tapTargets,
+          `tap targets under 44px on failed /support at ${viewport.name} in ${theme} mode`,
+        ).toEqual([]);
+        expect(
+          result.contrast,
+          `low-contrast text on failed /support at ${viewport.name} in ${theme} mode`,
+        ).toEqual([]);
+        await context.close();
+      });
+    }
+  }
+});
+
+test.describe('hidden states: assistant and ticket dialogs', () => {
+  for (const theme of THEMES) {
+    test(`assistant dialog at 1280px desktop in ${theme} mode`, async ({ browser }) => {
+      const context = await newAuthenticatedContext(browser);
+      const page = await context.newPage();
+      await setupPage(page, { width: 1280, height: 900 }, theme, '/');
+      const trigger = page.locator('[data-assistant-trigger]');
+      await expect(trigger).toBeVisible({ timeout: 5_000 });
+      await verifyDialog(
+        page,
+        trigger,
+        page.getByRole('dialog', { name: /دستیار هوشمند|AI assistant/i }).first(),
+        'assistant',
+      );
+      await context.close();
+    });
+
+    for (const viewport of VIEWPORTS) {
+      test(`new-ticket dialog at ${viewport.name} in ${theme} mode`, async ({ browser }) => {
+        const context = await newAuthenticatedContext(browser);
+        const page = await context.newPage();
+        await setupPage(page, viewport, theme, '/support');
+        const trigger = page
+          .getByRole('button', { name: /افزودن تیکت|Add a (?:new )?ticket/i })
+          .filter({ visible: true })
+          .first();
+        await verifyDialog(
+          page,
+          trigger,
+          page.getByRole('dialog', { name: /تیکت جدید|New ticket/i }).first(),
+          'new-ticket',
+        );
+        await context.close();
+      });
+    }
+  }
+});
+
+test.describe('hidden states: populated favorites', () => {
+  test.beforeAll(async ({ playwright }) => {
+    const api = await playwright.request.newContext({
+      baseURL: BASE_URL,
+      storageState: requireAuthState(),
+    });
+    try {
+      const listed = await api.get('/api/favorites');
+      expect(listed.ok(), await listed.text()).toBe(true);
+      const { ids } = (await listed.json()) as { ids: string[] };
+      for (const id of ids) {
+        const removed = await api.delete(`/api/favorites?listingId=${encodeURIComponent(id)}`);
+        expect(removed.ok(), await removed.text()).toBe(true);
+      }
+      const search = await api.get('/api/listings/search');
+      expect(search.ok(), await search.text()).toBe(true);
+      const { rows } = (await search.json()) as { rows: Array<{ id: string; slug: string }> };
+      const listing = rows.find((row) => row.slug === 'land-cruiser-kish') ?? rows[0];
+      expect(listing, 'the fixture catalogue has no listing to favorite').toBeTruthy();
+      const saved = await api.post('/api/favorites', { data: { listingId: listing!.id } });
+      expect(saved.ok(), await saved.text()).toBe(true);
+    } finally {
+      await api.dispose();
+    }
+  });
+
+  test.afterAll(async ({ playwright }) => {
+    const api = await playwright.request.newContext({
+      baseURL: BASE_URL,
+      storageState: requireAuthState(),
+    });
+    try {
+      const listed = await api.get('/api/favorites');
+      expect(listed.ok(), await listed.text()).toBe(true);
+      const { ids } = (await listed.json()) as { ids: string[] };
+      for (const id of ids) {
+        const removed = await api.delete(`/api/favorites?listingId=${encodeURIComponent(id)}`);
+        expect(removed.ok(), await removed.text()).toBe(true);
+      }
+    } finally {
+      await api.dispose();
+    }
+  });
+
+  for (const view of ['grid', 'row'] as const) {
+    const path = view === 'row' ? '/favorites?view=row' : '/favorites';
+    for (const viewport of VIEWPORTS) {
+      for (const theme of THEMES) {
+        test(`populated ${path} is clean at ${viewport.name} in ${theme} mode`, async ({ browser }) => {
+          const context = await newAuthenticatedContext(browser);
+          const page = await context.newPage();
+          await setupPage(page, viewport, theme, path);
+          await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1);
+          await expect(
+            page.getByRole('main').locator('a[href="/listing/land-cruiser-kish"]').first(),
+          ).toBeVisible();
+          const result = await auditPage(page);
+          expect(
+            result.overflowX,
+            `horizontal overflow on populated ${path} at ${viewport.name} in ${theme} mode`,
+          ).toBeLessThanOrEqual(1);
+          expect(
+            result.tapTargets,
+            `tap targets under 44px on populated ${path} at ${viewport.name} in ${theme} mode`,
+          ).toEqual([]);
+          expect(
+            result.contrast,
+            `low-contrast text on populated ${path} at ${viewport.name} in ${theme} mode`,
+          ).toEqual([]);
+          await context.close();
+        });
+      }
+    }
+  }
+});
+
+test.describe('hidden states: publish form validation and part mode', () => {
+  for (const viewport of VIEWPORTS) {
+    for (const theme of THEMES) {
+      test(`publish form error and part states are clean at ${viewport.name} in ${theme} mode`, async ({ browser }) => {
+        const context = await newAuthenticatedContext(browser);
+        const page = await context.newPage();
+        await setupPage(page, viewport, theme, '/new');
+        const submit = page
+          .getByRole('button', { name: /انتشار آگهی|Publish listing/i })
+          .filter({ visible: true })
+          .first();
+        await submit.click();
+        const formError = page
+          .getByRole('alert')
+          .filter({ hasText: /Please complete all highlighted|لطفاً همه‌ی فیلدهای/ })
+          .first();
+        await expect(formError).toBeVisible();
+        const errorResult = await auditPage(page);
+        expect(
+          errorResult.overflowX,
+          `horizontal overflow on /new validation errors at ${viewport.name} in ${theme} mode`,
+        ).toBeLessThanOrEqual(1);
+        expect(
+          errorResult.tapTargets,
+          `tap targets under 44px on /new validation errors at ${viewport.name} in ${theme} mode`,
+        ).toEqual([]);
+        expect(
+          errorResult.contrast,
+          `low-contrast text on /new validation errors at ${viewport.name} in ${theme} mode`,
+        ).toEqual([]);
+
+        await page.getByRole('radio', { name: /قطعات|Parts/i }).click();
+        await expect(page.locator('#partTitle')).toBeVisible();
+        await submit.click();
+        await expect(formError).toBeVisible();
+        const partResult = await auditPage(page);
+        expect(
+          partResult.overflowX,
+          `horizontal overflow on /new part state at ${viewport.name} in ${theme} mode`,
+        ).toBeLessThanOrEqual(1);
+        expect(
+          partResult.tapTargets,
+          `tap targets under 44px on /new part state at ${viewport.name} in ${theme} mode`,
+        ).toEqual([]);
+        expect(
+          partResult.contrast,
+          `low-contrast text on /new part state at ${viewport.name} in ${theme} mode`,
+        ).toEqual([]);
+        await context.close();
+      });
+    }
   }
 });

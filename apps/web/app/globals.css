@@ -75,6 +75,9 @@
        page). App-level, outside the design palette contract; the dark theme
        keeps brand orange in the block below. */
     --price-ink: #b05008;
+    /* Invalid-field label and caption ink: #b42318 clears 4.5:1 on the cream
+       page, while the dark theme uses habanero on its navy surfaces. */
+    --field-error-fg: #b42318;
   }
 
   html {
@@ -179,7 +182,7 @@
   }
 
   .field-invalid .label {
-    color: #dc2626;
+    color: var(--field-error-fg);
   }
 
   .hint {
@@ -194,7 +197,7 @@
     margin-top: 4px;
     font-size: var(--font-size-xs);
     font-weight: 700;
-    color: #dc2626;
+    color: var(--field-error-fg);
   }
 
   /* Primary CTA — accent background with navy label (WCAG AA, tested). */
@@ -350,6 +353,11 @@ html.dark {
   --color-text-on-accent: #111144;
   --color-accent-soft: #3d2c15;
   --color-focus-ring: #f98513;
+  /* Danger text and alert surface: navy is unreadable on dark cards, so the
+     dark theme uses the palette's habanero on the accent-soft surface. */
+  --color-danger-fg: #f98513;
+  --color-danger-bg: #3d2c15;
+  --field-error-fg: #f98513;
   --logo-fg: #f4f1ec;
   --logo-navy: #ffffff;
   --logo-sales: #f98513;
