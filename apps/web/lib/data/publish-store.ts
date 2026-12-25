@@ -7,16 +7,17 @@ import {
 } from '@alisales/schemas';
 import { admin } from './s2-store';
 import type { ListingCardData } from './listings';
-import { addDevListing } from './dev-store';
+import { addDevListing, devListings } from './dev-store';
 import { devPhotoUrl, isOwnedPhotoPath, orderedPhotoRows } from './photo-rules';
 
 /**
  * Listing publish/edit pipeline (S2 + hosted persistence).
  *
- * - Hosted mode (SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY): inserts the real
- *   rows — `vehicles` + `listings` for cars, `listings(kind='part')` +
- *   `part_details` for parts. `state` is written as `active` and published_at
- *   set immediately (C6); the column default stays `draft`.
+ * - Hosted mode (SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY): writes the real
+ *   rows through one `publish_listing` database transaction — `vehicles` +
+ *   `listings` for cars, `listings(kind='part')` + `part_details` for parts.
+ *   `state` is written as `active` and published_at set immediately (C6); the
+ *   column default stays `draft`.
  * - Fixture mode: the route hands over a prepared card for the local dev store.
  *
  * Photos: the browser uploads the compressed WebP bytes to `/api/photos` first
@@ -30,6 +31,8 @@ export interface HostedPublishInput {
   kind: 'vehicle' | 'part';
   data: ListingPublish | PartListingPublish;
   sellerId: string;
+  /** Deterministic slug from the publish idempotency key, when provided. */
+  slug?: string;
 }
 
 export interface ListingPatch {
@@ -84,34 +87,6 @@ async function insertPhotoRows(
 }
 
 /**
- * Remove rows from a failed publish. Listings must go before their vehicle
- * because `listings.vehicle_id` uses ON DELETE RESTRICT. Cleanup errors are
- * logged and the original write error is still thrown.
- */
-async function rollbackPublishedRows(
-  sb: NonNullable<ReturnType<typeof admin>>,
-  rows: { listingId?: string | null; vehicleId?: string | null },
-): Promise<void> {
-  const failures: string[] = [];
-  const remove = async (
-    table: 'listings' | 'vehicles',
-    id: string,
-  ): Promise<void> => {
-    try {
-      const removed = await sb.from(table).delete().eq('id', id);
-      if (removed.error) failures.push(`${table} ${id}: ${removed.error.message}`);
-    } catch (error) {
-      failures.push(`${table} ${id}: ${error instanceof Error ? error.message : String(error)}`);
-    }
-  };
-  if (rows.listingId) await remove('listings', rows.listingId);
-  if (rows.vehicleId) await remove('vehicles', rows.vehicleId);
-  if (failures.length > 0) {
-    console.error('[alisales/publish] rollback failed:', failures.join('; '));
-  }
-}
-
-/**
  * Publish one listing into Supabase. Returns the public slug.
  * Throws on any database error — the route turns that into a 500 and never
  * reports a listing that was not written.
@@ -122,15 +97,46 @@ export async function publishHosted(input: HostedPublishInput): Promise<string> 
 
   const { data } = input;
   assertPhotoOwnership(data.photos, input.sellerId);
-  let vehicleId: string | null = null;
+  const slug = input.slug ?? slugFor(input.kind);
 
+  // A retry of an already-published key must return the first listing instead
+  // of inserting another one. The slug is deterministic per seller + key.
+  if (input.slug) {
+    const existing = await sb
+      .from('listings')
+      .select('id, created_by')
+      .eq('slug', slug)
+      .maybeSingle();
+    if (existing.error) {
+      throw new Error(`check existing listing failed: ${existing.error.message}`);
+    }
+    if (existing.data && String(existing.data.created_by) === input.sellerId) {
+      return slug;
+    }
+  }
+
+  const publishedAt = new Date();
+  const base = {
+    kind: input.kind,
+    sellerId: input.sellerId,
+    slug,
+    showroomId: data.showroomId ?? null,
+    priceIRR: data.priceIRR,
+    city: data.city,
+    description: data.description,
+    allowPhoneReveal: data.allowPhoneReveal,
+    publishedAt: publishedAt.toISOString(),
+    expiresAt: new Date(publishedAt.getTime() + 90 * 24 * 3600 * 1000).toISOString(),
+    photos: orderedPhotoRows(data.photos),
+  };
+
+  let payload: Record<string, unknown>;
   if (input.kind === 'vehicle') {
     const vehicle = (data as ListingPublish).vehicle;
     const category = data.category ?? 'car';
-    const insertedVehicle = await sb
-      .from('vehicles')
-      .insert({
-        created_by: input.sellerId,
+    payload = {
+      ...base,
+      vehicle: {
         brand: vehicle.brand,
         model: vehicle.model,
         trim: vehicle.trim,
@@ -166,80 +172,47 @@ export async function publishHosted(input: HostedPublishInput): Promise<string> 
         is_journal_photo: vehicle.isJournalPhoto,
         inspection_sheet_url: vehicle.inspectionSheetUrl,
         inspection_note: vehicle.inspectionNote,
-      })
-      .select('id')
-      .single();
-    if (insertedVehicle.error || !insertedVehicle.data) {
-      // Keep the Postgres code (23503 = foreign key) on the thrown error so the
-      // route can tell a stale session from a genuine write failure.
-      const failure = new Error(
-        `insert vehicle failed: ${insertedVehicle.error?.message ?? 'unknown'}`,
-      ) as Error & { code?: string };
-      if (insertedVehicle.error?.code) failure.code = insertedVehicle.error.code;
-      throw failure;
-    }
-    vehicleId = String(insertedVehicle.data.id);
+      },
+    };
+  } else {
+    const part = data as PartListingPublish;
+    payload = {
+      ...base,
+      part: {
+        category: part.category,
+        title: part.title,
+        origin: part.origin,
+        condition: part.condition,
+        part_number: part.partNumber,
+        compatibility: part.compatibility,
+        warranty: part.warranty,
+      },
+    };
   }
 
-  const slug = slugFor(input.kind);
-  const publishedAt = new Date();
-  const listing = await sb
-    .from('listings')
-    .insert({
-      slug,
-      created_by: input.sellerId,
-      showroom_id: data.showroomId ?? null,
-      vehicle_id: vehicleId,
-      kind: input.kind,
-      price_irr: data.priceIRR,
-      city: data.city,
-      description: data.description,
-      state: 'active',
-      allow_phone_reveal: data.allowPhoneReveal,
-      published_at: publishedAt.toISOString(),
-      expires_at: new Date(publishedAt.getTime() + 90 * 24 * 3600 * 1000).toISOString(),
-    })
-    .select('id')
-    .single();
-  if (listing.error || !listing.data) {
-    await rollbackPublishedRows(sb, { vehicleId });
+  const published = await sb.rpc('publish_listing', { p_payload: payload });
+  if (published.error) {
+    // Two concurrent workers can both miss the pre-check; the unique slug
+    // picks one winner. The transaction rolled back the loser's rows, so the
+    // same published listing can be returned safely.
+    if (input.slug && published.error.code === '23505') {
+      const existing = await sb
+        .from('listings')
+        .select('id, created_by')
+        .eq('slug', slug)
+        .maybeSingle();
+      if (!existing.error && existing.data && String(existing.data.created_by) === input.sellerId) {
+        return slug;
+      }
+    }
     const failure = new Error(
-      `insert listing failed: ${listing.error?.message ?? 'unknown'}`,
+      `publish listing failed: ${published.error.message}`,
     ) as Error & { code?: string };
-    if (listing.error?.code) failure.code = listing.error.code;
+    if (published.error.code) failure.code = published.error.code;
     throw failure;
   }
-  const listingId = String(listing.data.id);
 
-  if (input.kind === 'part') {
-    const part = data as PartListingPublish;
-    const details = await sb.from('part_details').insert({
-      listing_id: listingId,
-      category: part.category,
-      title: part.title,
-      origin: part.origin,
-      condition: part.condition,
-      part_number: part.partNumber,
-      compatibility: part.compatibility,
-      warranty: part.warranty,
-    });
-    if (details.error) {
-      // Never leave a half-written part behind: the listing row is useless
-      // without its details, so roll it back and surface the failure.
-      await rollbackPublishedRows(sb, { listingId });
-      throw new Error(`insert part details failed: ${details.error.message}`);
-    }
-  }
-
-  const photoError = await insertPhotoRows(sb, listingId, data.photos);
-  if (photoError) {
-    // The listing exists but would render without its photos; drop it so the
-    // publish either fully succeeds or fully fails.
-    await rollbackPublishedRows(sb, { listingId, vehicleId });
-    throw new Error(`insert listing photos failed: ${photoError}`);
-  }
-
-  return slug;
+  return typeof published.data === 'string' ? published.data : slug;
 }
 
 /**
@@ -326,6 +299,8 @@ export async function updateHostedListing(input: {
 
 /** Fixture-mode publish: same response shape, local JSON store. */
 export function publishFixture(card: ListingCardData): string {
+  // Same key, same slug: a retry must not add a second copy to the demo store.
+  if (devListings().some((listing) => listing.slug === card.slug)) return card.slug;
   addDevListing(card);
   return card.slug;
 }

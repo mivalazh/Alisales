@@ -67,8 +67,13 @@ export function applyListingOverrides<T extends ListingCardData>(listings: reado
 
 export function addDevListing(card: ListingCardData): void {
   const all = readAll();
-  all.unshift(card);
-  writeJson(FILE, all);
+  const next = [card, ...all.filter((listing) => listing.id !== card.id && listing.slug !== card.slug)];
+  writeJson(FILE, next);
+  // An idempotent publish reuses the slug as its id. If the seller deleted the
+  // old copy, publishing it again must not stay hidden by the tombstone.
+  const removed = removedListingIds();
+  const remaining = removed.filter((id) => id !== card.id && id !== card.slug);
+  if (remaining.length !== removed.length) writeJson(DELETED, remaining);
 }
 
 /**

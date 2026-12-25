@@ -8,7 +8,7 @@ import type { ListingPublish } from '@alisales/schemas';
  * and only for cars: a bike or machine has no body class.
  */
 
-const inserts: Array<{ table: string; row: Record<string, unknown> }> = [];
+const rpcPayloads: Array<Record<string, unknown>> = [];
 
 const ENV_KEYS = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'] as const;
 const savedEnv = new Map<string, string | undefined>();
@@ -17,20 +17,17 @@ beforeEach(() => {
   for (const key of ENV_KEYS) savedEnv.set(key, process.env[key]);
   process.env.SUPABASE_URL = 'https://project.supabase.co';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-key';
-  inserts.length = 0;
+  rpcPayloads.length = 0;
   vi.resetModules();
   vi.doMock('@supabase/supabase-js', () => ({
     createClient: () => ({
-      from: (table: string) => ({
-        insert: (row: Record<string, unknown>) => {
-          inserts.push({ table, row });
-          return {
-            select: () => ({
-              single: async () => ({ data: { id: `${table}-id` }, error: null }),
-            }),
-          };
-        },
-      }),
+      rpc: async (name: string, params: { p_payload: Record<string, unknown> }) => {
+        if (name !== 'publish_listing') {
+          return { data: null, error: { message: `unknown rpc: ${name}` } };
+        }
+        rpcPayloads.push(params.p_payload);
+        return { data: params.p_payload.slug, error: null };
+      },
     }),
   }));
 });
@@ -87,9 +84,9 @@ function publish(overrides: {
 async function storedBodyType(data: ListingPublish): Promise<unknown> {
   const { publishHosted } = await import('../apps/web/lib/data/publish-store');
   await publishHosted({ kind: 'vehicle', data, sellerId: 'seller-1' });
-  const vehicle = inserts.find((entry) => entry.table === 'vehicles');
-  if (!vehicle) throw new Error('no vehicle row inserted');
-  return vehicle.row.body_type;
+  const payload = rpcPayloads[0] as { vehicle?: { body_type?: unknown } } | undefined;
+  if (!payload?.vehicle) throw new Error('no vehicle payload sent');
+  return payload.vehicle.body_type;
 }
 
 describe('hosted publish stores a body class', () => {

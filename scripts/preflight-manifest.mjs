@@ -51,6 +51,7 @@ export const MIGRATION_FILES = [
   '0038_account_media_cleanup_bucket_showroom.sql',
   '0039_saved_searches.sql',
   '0040_saved_searches_save_reopen_only.sql',
+  '0041_publish_listing_transaction.sql',
 ];
 
 /** Rows in `public` that the app reads or writes directly. */
@@ -113,6 +114,10 @@ export const RPCS = [
   {
     name: 'claim_account_media_cleanup',
     migration: '0037_account_media_cleanup_lease.sql',
+  },
+  {
+    name: 'publish_listing',
+    migration: '0041_publish_listing_transaction.sql',
   },
 ];
 

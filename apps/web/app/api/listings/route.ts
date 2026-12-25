@@ -13,6 +13,7 @@ import { fixtureMode } from '@/lib/config/mode';
 import { rememberMyListing } from '@/lib/data/my-listings-cookie';
 import type { ListingCardData } from '@/lib/data/listings';
 import { isStaleSessionUser, staleSessionResponse } from '@/lib/http/stale-session';
+import { publishIdempotencyKey, publishSlugFor } from '@/lib/publish-idempotency';
 
 /**
  * POST /api/listings — publish a listing (S2).
@@ -40,13 +41,37 @@ import { isStaleSessionUser, staleSessionResponse } from '@/lib/http/stale-sessi
  *
  * Payments: this endpoint never charges anything. Money exists only for
  * subscriptions/bump-up/stories (see 0001 subscription_payments).
+ *
+ * Idempotency: a retry or double submit carries the same `Idempotency-Key`
+ * header (or the same seller + payload when the header is absent). That key
+ * maps to a deterministic slug, so only one listing can be created; repeats
+ * return the same slug with 201.
  */
-function toDevCard(data: ListingPublish, sellerId: string): ListingCardData {
-  const stamp = `local-${Date.now().toString(36)}`;
+type PublishedListing = { slug: string; id?: string };
+
+/** Coalesce overlapping publishes with the same key in this worker. */
+const inFlightPublishes = new Map<string, Promise<PublishedListing>>();
+
+async function publishIdempotently(
+  key: string,
+  publish: () => Promise<PublishedListing>,
+): Promise<PublishedListing> {
+  const existing = inFlightPublishes.get(key);
+  if (existing) return existing;
+  const pending = publish();
+  inFlightPublishes.set(key, pending);
+  try {
+    return await pending;
+  } finally {
+    if (inFlightPublishes.get(key) === pending) inFlightPublishes.delete(key);
+  }
+}
+
+function toDevCard(data: ListingPublish, sellerId: string, slug: string): ListingCardData {
   const media = devPhotoUrls(data.photos);
   return {
-    id: stamp,
-    slug: stamp,
+    id: slug,
+    slug,
     sellerId,
     priceIRR: data.priceIRR,
     city: data.city,
@@ -95,12 +120,11 @@ function toDevCard(data: ListingPublish, sellerId: string): ListingCardData {
   };
 }
 
-function toDevPartCard(data: PartListingPublish, sellerId: string): ListingCardData {
-  const stamp = `part-${Date.now().toString(36)}`;
+function toDevPartCard(data: PartListingPublish, sellerId: string, slug: string): ListingCardData {
   const media = devPhotoUrls(data.photos);
   return {
-    id: stamp,
-    slug: stamp,
+    id: slug,
+    slug,
     sellerId,
     priceIRR: data.priceIRR,
     city: data.city,
@@ -199,18 +223,26 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  const fixtureCard = isPart
-    ? toDevPartCard(payload as PartListingPublish, session.sub)
-    : toDevCard(payload as ListingPublish, session.sub);
+  const kind = isPart ? ('part' as const) : ('vehicle' as const);
+  const idempotency = publishIdempotencyKey(request, session.sub, kind, payload);
+  if ('error' in idempotency) {
+    return NextResponse.json({ error: idempotency.error }, { status: 400 });
+  }
+  const slug = await publishSlugFor(kind, session.sub, idempotency.key);
+  const hosted = admin();
+  const publishKey = `${hosted ? 'hosted' : 'fixture'}:${session.sub}:${kind}:${idempotency.key}`;
 
-  if (admin()) {
+  if (hosted) {
     try {
-      const slug = await publishHosted({
-        kind: isPart ? 'part' : 'vehicle',
-        data: payload,
-        sellerId: session.sub,
-      });
-      return NextResponse.json({ ok: true, slug }, { status: 201 });
+      const result = await publishIdempotently(publishKey, async () => ({
+        slug: await publishHosted({
+          kind,
+          data: payload,
+          sellerId: session.sub,
+          slug,
+        }),
+      }));
+      return NextResponse.json({ ok: true, slug: result.slug }, { status: 201 });
     } catch (error) {
       // A still-valid cookie can name a user row a database reset removed; the
       // created_by foreign key then fails. That is a stale session, not a
@@ -241,12 +273,18 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  const slug = publishFixture(fixtureCard);
-  // Carry the new card in the seller's signed cookie as well: on the hosted
-  // preview the demo store is per isolate, and the next request may hit a
-  // fresh one — the redirect must never land on a 404.
-  await rememberMyListing(fixtureCard);
+  const result = await publishIdempotently(publishKey, async () => {
+    const fixtureCard = isPart
+      ? toDevPartCard(payload as PartListingPublish, session.sub, slug)
+      : toDevCard(payload as ListingPublish, session.sub, slug);
+    const publishedSlug = publishFixture(fixtureCard);
+    // Carry the new card in the seller's signed cookie as well: on the hosted
+    // preview the demo store is per isolate, and the next request may hit a
+    // fresh one — the redirect must never land on a 404.
+    await rememberMyListing(fixtureCard);
+    return { slug: publishedSlug, id: fixtureCard.id };
+  });
   // The success screen needs an id for «حذف آگهی» even when the store is a
   // per-isolate demo and the slug is the only durable handle.
-  return NextResponse.json({ ok: true, slug, id: fixtureCard.id }, { status: 201 });
+  return NextResponse.json({ ok: true, slug: result.slug, id: result.id }, { status: 201 });
 }
