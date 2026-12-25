@@ -510,31 +510,21 @@ async function assertFocusTrap(page: import('@playwright/test').Page, dialog: im
   const count = await focusables.count();
   expect(count, 'dialog has no focusable elements').toBeGreaterThan(0);
 
-  // Use live locators, not handles, so a late re-render cannot leave stale nodes.
+  // Live locators avoid stale handles after a late re-render.
   const first = focusables.first();
   const last = focusables.last();
-  const isFocused = (target: import('@playwright/test').Locator) =>
-    target.evaluate((el) => document.activeElement === el);
 
   // Forward wrap: Tab from the last control lands on the first.
   await last.focus();
-  await expect.poll(() => isFocused(last), { message: 'last control did not take focus' }).toBe(true);
+  await expect(last, 'last control did not take focus').toBeFocused();
   await page.keyboard.press('Tab');
-  await expect
-    .poll(() => isFocused(first), {
-      message: 'Tab from the last control did not wrap to the first',
-    })
-    .toBe(true);
+  await expect(first, 'Tab from the last control did not wrap to the first').toBeFocused();
 
   // Backward wrap: Shift+Tab from the first control lands on the last.
   await first.focus();
-  await expect.poll(() => isFocused(first), { message: 'first control did not take focus' }).toBe(true);
+  await expect(first, 'first control did not take focus').toBeFocused();
   await page.keyboard.press('Shift+Tab');
-  await expect
-    .poll(() => isFocused(last), {
-      message: 'Shift+Tab from the first control did not wrap to the last',
-    })
-    .toBe(true);
+  await expect(last, 'Shift+Tab from the first control did not wrap to the last').toBeFocused();
 }
 
 async function verifyDialog(
