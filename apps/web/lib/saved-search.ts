@@ -16,6 +16,7 @@ import { parseBodyType, parsePartCategory } from './browse';
  */
 
 export const SAVED_SEARCH_PATHS = ['/', '/cars', '/motorcycles', '/heavy', '/parts'] as const;
+export const SAVED_SEARCH_NAME_MAX = 60;
 export type SavedSearchPath = (typeof SAVED_SEARCH_PATHS)[number];
 
 export function normalizeSavedSearchPath(raw: unknown): SavedSearchPath {

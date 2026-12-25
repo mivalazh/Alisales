@@ -1,15 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { formatAmountLatin } from '@alisales/schemas';
 import { useI18n } from '@/lib/i18n';
-import { savedSearchHref } from '@/lib/saved-search';
+import { SAVED_SEARCH_NAME_MAX, savedSearchHref } from '@/lib/saved-search';
 import { useModalFocus } from '@/lib/useModalFocus';
 import type { SavedSearch } from '@/lib/data/saved-search-store';
 import { Icon } from './Icon';
-
-const NAME_MAX = 60;
 
 type ModalState =
   | { mode: 'rename'; search: SavedSearch }
@@ -28,9 +26,21 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
   const [nameDraft, setNameDraft] = useState('');
   const [modalError, setModalError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const previousSearches = useRef(searches);
   const titleId = useId();
   const nameInputId = useId();
   const busy = busyId !== null;
+
+  // A successful retry removes the focused Retry button with the banner; move
+  // focus to the heading instead of dropping it on <body>.
+  useEffect(() => {
+    if (previousSearches.current === searches) return;
+    previousSearches.current = searches;
+    if (!document.activeElement || document.activeElement === document.body) {
+      headingRef.current?.focus();
+    }
+  }, [searches]);
 
   const closeModal = () => {
     if (busy) return;
@@ -43,18 +53,45 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
     containerRef: dialogRef,
     initialFocus: modal?.mode === 'rename' ? 'input' : '[data-autofocus]',
     onClose: closeModal,
+    restoreTarget: '[data-saved-searches-heading]',
   });
+
+  const runAction = async (
+    search: SavedSearch,
+    fallbackMessage: string,
+    action: () => Promise<ActionResult>,
+  ): Promise<ActionResult> => {
+    setError(null);
+    setRetryAction(null);
+    setBusyId(search.id);
+    const fail = (message: string): ActionResult => {
+      setError(message);
+      setRetryAction(() => () => {
+        void runAction(search, fallbackMessage, action);
+      });
+      return { ok: false, message };
+    };
+    try {
+      const result = await action();
+      return result.ok ? result : fail(result.message);
+    } catch {
+      return fail(fallbackMessage);
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const persistRename = async (search: SavedSearch, rawName: string): Promise<ActionResult> => {
     const trimmed = rawName.trim();
     if (!trimmed) {
       return { ok: false, message: t('یک نام برای جستجو بنویسید.', 'Write a name for this search.') };
     }
-    const name = trimmed.slice(0, NAME_MAX);
-    setError(null);
-    setRetryAction(null);
-    setBusyId(search.id);
-    try {
+    const name = trimmed.slice(0, SAVED_SEARCH_NAME_MAX);
+    const fallbackMessage = t(
+      'تغییر نام جستجو انجام نشد؛ دوباره تلاش کنید.',
+      'Could not rename the search; try again.',
+    );
+    return runAction(search, fallbackMessage, async () => {
       const res = await fetch('/api/saved-searches', {
         method: 'PATCH',
         headers: { 'content-type': 'application/json' },
@@ -65,67 +102,42 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
         search?: SavedSearch;
       } | null;
       if (!res.ok || !data?.search) {
-        const message =
-          data?.error ??
-          t('تغییر نام جستجو انجام نشد؛ دوباره تلاش کنید.', 'Could not rename the search; try again.');
-        setError(message);
-        setRetryAction(() => () => {
-          void persistRename(search, name);
-        });
-        return { ok: false, message };
+        return { ok: false, message: data?.error ?? fallbackMessage };
       }
+      const updated = data.search;
       setSearches((current) =>
-        current.map((item) => (item.id === data.search!.id ? data.search! : item)),
+        current.map((item) => (item.id === updated.id ? updated : item)),
       );
       return { ok: true };
-    } catch {
-      const message = t(
-        'تغییر نام جستجو انجام نشد؛ دوباره تلاش کنید.',
-        'Could not rename the search; try again.',
-      );
-      setError(message);
-      setRetryAction(() => () => {
-        void persistRename(search, name);
-      });
-      return { ok: false, message };
-    } finally {
-      setBusyId(null);
-    }
+    });
   };
 
   const persistDelete = async (search: SavedSearch): Promise<ActionResult> => {
-    setError(null);
-    setRetryAction(null);
-    setBusyId(search.id);
-    try {
+    const fallbackMessage = t(
+      'حذف جستجو انجام نشد؛ دوباره تلاش کنید.',
+      'Could not delete the search; try again.',
+    );
+    return runAction(search, fallbackMessage, async () => {
       const res = await fetch(`/api/saved-searches?id=${encodeURIComponent(search.id)}`, {
         method: 'DELETE',
       });
-      if (!res.ok) throw new Error('delete failed');
+      if (!res.ok) return { ok: false, message: fallbackMessage };
       setSearches((current) => current.filter((item) => item.id !== search.id));
       return { ok: true };
-    } catch {
-      const message = t('حذف جستجو انجام نشد؛ دوباره تلاش کنید.', 'Could not delete the search; try again.');
-      setError(message);
-      setRetryAction(() => () => {
-        void persistDelete(search);
-      });
-      return { ok: false, message };
-    } finally {
-      setBusyId(null);
-    }
+    });
+  };
+
+  const openModal = (next: ModalState) => {
+    setModalError(null);
+    setModal(next);
   };
 
   const openRename = (search: SavedSearch) => {
     setNameDraft(search.name);
-    setModalError(null);
-    setModal({ mode: 'rename', search });
+    openModal({ mode: 'rename', search });
   };
 
-  const openDelete = (search: SavedSearch) => {
-    setModalError(null);
-    setModal({ mode: 'delete', search });
-  };
+  const openDelete = (search: SavedSearch) => openModal({ mode: 'delete', search });
 
   const submitRename = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -151,7 +163,12 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
   const header = (
     <div className="flex flex-wrap items-center justify-between gap-2 px-1">
       <div>
-        <h1 className="text-xl font-extrabold">
+        <h1
+          ref={headingRef}
+          data-saved-searches-heading
+          tabIndex={-1}
+          className="text-xl font-extrabold focus:outline-none"
+        >
           {t('جستجوهای ذخیره‌شده', 'Saved searches')}
         </h1>
         <p className="mt-1 text-xs leading-6 text-muted">
@@ -191,6 +208,24 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
       </>
     );
   }
+
+  const modalCloseButton = (
+    <button
+      type="button"
+      onClick={closeModal}
+      disabled={busy}
+      aria-label={t('بستن', 'Close')}
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-cta-soft hover:text-ink disabled:opacity-60"
+    >
+      <Icon name="close" size={16} />
+    </button>
+  );
+
+  const modalAlert = modalError ? (
+    <p role="alert" className="text-xs font-bold leading-5 text-[#B42318] dark:text-[#FCA5A5]">
+      {modalError}
+    </p>
+  ) : null;
 
   return (
     <>
@@ -292,15 +327,7 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
                   <h2 id={titleId} className="min-w-0 flex-1 text-sm font-extrabold text-ink">
                     {t('تغییر نام جستجو', 'Rename search')}
                   </h2>
-                  <button
-                    type="button"
-                    onClick={closeModal}
-                    disabled={busy}
-                    aria-label={t('بستن', 'Close')}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-cta-soft hover:text-ink disabled:opacity-60"
-                  >
-                    <Icon name="close" size={16} />
-                  </button>
+                  {modalCloseButton}
                 </div>
                 <label htmlFor={nameInputId} className="block">
                   <span className="mb-1 block text-[11px] font-bold text-muted">
@@ -310,22 +337,23 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
                     id={nameInputId}
                     className="field"
                     value={nameDraft}
-                    maxLength={NAME_MAX}
+                    maxLength={SAVED_SEARCH_NAME_MAX}
                     onChange={(event) => setNameDraft(event.target.value)}
                     placeholder={t('مثلاً لندکروزر زیر 5 میلیارد', 'e.g. Land Cruiser under 5B')}
                   />
                 </label>
                 <p className="flex items-center justify-between gap-2 text-[10px] font-bold text-faint">
-                  <span>{t('حداکثر 60 نویسه', 'Up to 60 characters')}</span>
+                  <span>
+                    {t(
+                      `حداکثر ${SAVED_SEARCH_NAME_MAX} نویسه`,
+                      `Up to ${SAVED_SEARCH_NAME_MAX} characters`,
+                    )}
+                  </span>
                   <span dir="ltr">
-                    {formatAmountLatin(nameDraft.length)} / {NAME_MAX}
+                    {formatAmountLatin(nameDraft.length)} / {SAVED_SEARCH_NAME_MAX}
                   </span>
                 </p>
-                {modalError && (
-                  <p role="alert" className="text-xs font-bold leading-5 text-[#B42318] dark:text-[#FCA5A5]">
-                    {modalError}
-                  </p>
-                )}
+                {modalAlert}
                 <div className="flex gap-2">
                   <button
                     type="submit"
@@ -350,15 +378,7 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
                   <h2 id={titleId} className="min-w-0 flex-1 text-sm font-extrabold text-ink">
                     {t('حذف جستجوی ذخیره‌شده', 'Delete saved search')}
                   </h2>
-                  <button
-                    type="button"
-                    onClick={closeModal}
-                    disabled={busy}
-                    aria-label={t('بستن', 'Close')}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-cta-soft hover:text-ink disabled:opacity-60"
-                  >
-                    <Icon name="close" size={16} />
-                  </button>
+                  {modalCloseButton}
                 </div>
                 <p className="text-xs leading-6 text-muted">
                   {t(
@@ -366,11 +386,7 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
                     `The search “${modal.search.name}” will be removed permanently.`,
                   )}
                 </p>
-                {modalError && (
-                  <p role="alert" className="text-xs font-bold leading-5 text-[#B42318] dark:text-[#FCA5A5]">
-                    {modalError}
-                  </p>
-                )}
+                {modalAlert}
                 <div className="flex gap-2">
                   <button
                     type="button"

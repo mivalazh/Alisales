@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
+import { SAVED_SEARCH_NAME_MAX } from '@/lib/saved-search';
 import { useModalFocus } from '@/lib/useModalFocus';
 import { Icon } from './Icon';
 
@@ -167,7 +168,7 @@ export function SaveSearchButton({ defaultName }: { defaultName?: string }) {
                   <input
                     className="field"
                     value={name}
-                    maxLength={60}
+                    maxLength={SAVED_SEARCH_NAME_MAX}
                     onChange={(e) => setName(e.target.value)}
                     placeholder={t('مثلاً لندکروزر زیر 5 میلیارد', 'e.g. Land Cruiser under 5B')}
                     aria-label={t('نام جستجو', 'Search name')}

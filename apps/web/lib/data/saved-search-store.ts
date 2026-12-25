@@ -1,4 +1,4 @@
-import type { SavedSearchPath } from '../saved-search';
+import { SAVED_SEARCH_NAME_MAX, type SavedSearchPath } from '../saved-search';
 import { readJson, writeJson } from '../storage/demo-store';
 import { admin } from './s2-store';
 import { dataUnavailable } from './unavailable';
@@ -27,7 +27,7 @@ interface SavedSearchFile {
 
 const FILE = 'saved-searches.json';
 export const MAX_SAVED_SEARCHES = 20;
-export const SAVED_SEARCH_NAME_MAX = 60;
+export { SAVED_SEARCH_NAME_MAX } from '../saved-search';
 
 export class SavedSearchLimitError extends Error {
   constructor() {

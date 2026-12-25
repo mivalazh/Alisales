@@ -5,11 +5,14 @@ import {
   deleteSavedSearch,
   listSavedSearches,
   MAX_SAVED_SEARCHES,
-  SAVED_SEARCH_NAME_MAX,
   SavedSearchLimitError,
   updateSavedSearch,
 } from '@/lib/data/saved-search-store';
-import { normalizeSavedSearchPath, normalizeSavedSearchQuery } from '@/lib/saved-search';
+import {
+  SAVED_SEARCH_NAME_MAX,
+  normalizeSavedSearchPath,
+  normalizeSavedSearchQuery,
+} from '@/lib/saved-search';
 import { dataUnavailableResponse } from '@/lib/http/data-unavailable';
 
 /**

@@ -441,6 +441,7 @@ test.describe('saved-searches retry button', () => {
 
         await retry.click();
         await expect(retry).toHaveCount(0);
+        await expect(page.locator('[data-saved-searches-heading]')).toBeFocused();
         expect(attempts).toBe(2);
         if (action === 'rename') {
           await expect(
