@@ -59,7 +59,8 @@ begin
       technical_inspection,
       is_journal_photo,
       inspection_sheet_url,
-      inspection_note
+      inspection_note,
+      vin
     )
     select
       v_seller,
@@ -88,7 +89,8 @@ begin
       x.technical_inspection,
       x.is_journal_photo,
       x.inspection_sheet_url,
-      x.inspection_note
+      x.inspection_note,
+      x.vin
     from jsonb_to_record(p_payload -> 'vehicle') as x(
       brand text,
       model text,
@@ -115,7 +117,8 @@ begin
       technical_inspection boolean,
       is_journal_photo boolean,
       inspection_sheet_url text,
-      inspection_note text
+      inspection_note text,
+      vin text
     )
     returning id into v_vehicle_id;
   end if;

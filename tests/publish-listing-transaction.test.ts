@@ -184,6 +184,30 @@ describe('publish_listing transaction (PGlite)', () => {
     expect(photos.rows).toEqual([{ storage_path: path, position: 0 }]);
   });
 
+  it('stores the seller VIN on the vehicle row', async () => {
+    const slug = 'tx-vin-vehicle';
+    const vin = 'JTMAB3FV0KD123456';
+    const base = vehicleData('Land Cruiser VIN', [photo(`${IDS.alice}/${slug}.webp`)]);
+    const data: ListingPublish = {
+      ...base,
+      vehicle: { ...base.vehicle, vin },
+    };
+
+    await expect(
+      publishHosted({ kind: 'vehicle', data, sellerId: IDS.alice, slug }),
+    ).resolves.toBe(slug);
+    await asSuper(db);
+
+    const vehicle = await db.query<{ vin: string | null }>(
+      `select v.vin
+         from public.listings l
+         join public.vehicles v on v.id = l.vehicle_id
+        where l.slug = $1`,
+      [slug],
+    );
+    expect(vehicle.rows[0]?.vin).toBe(vin);
+  });
+
   it('publishes a part listing with details and photos together', async () => {
     const slug = 'tx-success-part';
     const path = `${IDS.alice}/tx-success-part.webp`;

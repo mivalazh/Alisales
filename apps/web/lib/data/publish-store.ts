@@ -172,6 +172,7 @@ export async function publishHosted(input: HostedPublishInput): Promise<string> 
         is_journal_photo: vehicle.isJournalPhoto,
         inspection_sheet_url: vehicle.inspectionSheetUrl,
         inspection_note: vehicle.inspectionNote,
+        vin: vehicle.vin ?? null,
       },
     };
   } else {
