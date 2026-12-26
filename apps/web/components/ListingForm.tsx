@@ -83,6 +83,7 @@ import {
   type PriceUnit,
 } from '@/lib/listing-draft';
 import { useListingDraft } from '@/lib/use-listing-draft';
+import { createPublishIdempotencyKey } from '@/lib/publish-idempotency';
 
 /** Human labels for schema paths — shared with the mobile form. */
 const FIELD_LABELS: Record<string, string> = { ...LISTING_FIELD_LABELS, ...PART_FIELD_LABELS };
@@ -591,6 +592,8 @@ export function ListingForm() {
   const [successSlug, setSuccessSlug] = useState<string | null>(null);
   /** The just-published row, rendered as a real card on the success screen. */
   const [publishedCard, setPublishedCard] = useState<ListingCardData | null>(null);
+  /** Stable across retries of this attempt, including a new photo upload. */
+  const publishKeyRef = useRef<string | null>(null);
 
   /* Option lists for the custom dropdowns — one shape for every field so all
      of them look and behave like the brand/model comboboxes. */
@@ -1018,11 +1021,16 @@ export function ListingForm() {
       return;
     }
 
+    const idempotencyKey =
+      publishKeyRef.current ?? (publishKeyRef.current = createPublishIdempotencyKey());
     setSubmitting(true);
     try {
       const res = await fetch('/api/listings', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: {
+          'content-type': 'application/json',
+          'Idempotency-Key': idempotencyKey,
+        },
         body: JSON.stringify(parsed.data),
       });
       const body = (await res.json().catch(() => null)) as {
@@ -1034,6 +1042,7 @@ export function ListingForm() {
       } | null;
 
       if (res.status === 201 && body?.slug) {
+        publishKeyRef.current = null;
         markPublished();
         setSuccessSlug(body.slug);
         setPublishedCard(
@@ -1071,6 +1080,7 @@ export function ListingForm() {
   }
 
   function resetForm(): void {
+    publishKeyRef.current = null;
     resetDraft();
     photosRef.current.forEach((p) => URL.revokeObjectURL(p.previewUrl));
     setPhotos([]);

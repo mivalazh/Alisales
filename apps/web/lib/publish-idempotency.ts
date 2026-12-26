@@ -2,6 +2,19 @@ import type { ListingPublish, PartListingPublish } from '@alisales/schemas';
 
 export type PublishKind = 'vehicle' | 'part';
 
+/**
+ * One stable key per publish attempt on the client.
+ *
+ * The form keeps this key across failed submits so a retry with a newly
+ * uploaded photo still reaches the same listing instead of inserting another.
+ * A successful publish or «post another listing» starts a new key.
+ */
+export function createPublishIdempotencyKey(): string {
+  const randomUuid = globalThis.crypto?.randomUUID;
+  if (typeof randomUuid === 'function') return randomUuid.call(globalThis.crypto);
+  return `publish-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 /** Stable JSON for fingerprinting: object keys are sorted at every depth. */
 function stableStringify(value: unknown): string {
   if (value === null) return 'null';
