@@ -73,6 +73,14 @@ describe('listing edit schema (owner PATCH)', () => {
     expect(listingEditSchema.safeParse({ hideAed: true }).success).toBe(true);
   });
 
+  it('accepts a valid VIN edit, allows clearing it, and rejects a bad VIN', () => {
+    const vin = 'JTMAB3FV0KD123456';
+    expect(listingEditSchema.parse({ vin })).toEqual({ vin });
+    expect(listingEditSchema.safeParse({ vin: null }).success).toBe(true);
+    expect(listingEditSchema.safeParse({ vin: 'JTMAB3FV0KD12345O' }).success).toBe(false);
+    expect(listingEditSchema.safeParse({ vin: 'short' }).success).toBe(false);
+  });
+
   it('converts Toman/AED entry to IRR and back', () => {
     expect(tomanToIRR(1000)).toBe(10_000);
     expect(irrToToman(10_000)).toBe(1000);

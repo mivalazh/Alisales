@@ -162,6 +162,11 @@ export function jalaliToGregorianYear(jalaliYear: number): number {
 /** Jalali years the picker can show, newest first (mirror of VEHICLE_YEARS). */
 export const JALALI_VEHICLE_YEARS: readonly number[] = VEHICLE_YEARS.map(gregorianToJalaliYear);
 
+export const vinStringSchema = z
+  .string()
+  .trim()
+  .regex(/^[A-HJ-NPR-Z0-9]{17}$/, 'must be 17-char VIN (no I/O/Q)');
+
 export const vehicleSchema = z.object({
   brand: z.enum(brandSlugs),
   model: z.string().trim().min(1).max(60),
@@ -200,12 +205,7 @@ export const vehicleSchema = z.object({
   /** Optional uploaded inspection sheet + the seller's summary line. */
   inspectionSheetUrl: z.string().trim().max(500).nullable().default(null),
   inspectionNote: z.string().trim().max(300).nullable().default(null),
-  vin: z
-    .string()
-    .trim()
-    .regex(/^[A-HJ-NPR-Z0-9]{17}$/, 'must be 17-char VIN (no I/O/Q)')
-    .nullable()
-    .default(null),
+  vin: vinStringSchema.nullable().default(null),
 });
 
 export type VehicleInput = z.infer<typeof vehicleSchema>;

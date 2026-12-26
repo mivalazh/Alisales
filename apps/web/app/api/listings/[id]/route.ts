@@ -75,6 +75,12 @@ export async function PATCH(
       if (result.status === 403) {
         return NextResponse.json({ error: 'این آگهی متعلق به شما نیست.' }, { status: 403 });
       }
+      if (result.status === 400) {
+        return NextResponse.json(
+          { error: 'شماره شاسی فقط برای آگهی‌های خودرو قابل ویرایش است.' },
+          { status: 400 },
+        );
+      }
       return NextResponse.json(
         { error: 'ویرایش آگهی انجام نشد؛ دوباره تلاش کنید.' },
         { status: 500 },
@@ -90,6 +96,12 @@ export async function PATCH(
   }
   if (existing.sellerId !== session.sub) {
     return NextResponse.json({ error: 'این آگهی متعلق به شما نیست.' }, { status: 403 });
+  }
+  if (patch.vin !== undefined && existing.kind === 'part') {
+    return NextResponse.json(
+      { error: 'شماره شاسی فقط برای آگهی‌های خودرو قابل ویرایش است.' },
+      { status: 400 },
+    );
   }
 
   const nextPhotos = patch.photos
@@ -111,6 +123,7 @@ export async function PATCH(
       ? { allowPhoneReveal: patch.allowPhoneReveal }
       : {}),
     ...(patch.hideAed !== undefined ? { hideAed: patch.hideAed } : {}),
+    ...(patch.vin !== undefined ? { vin: patch.vin } : {}),
     ...(nextPhotos
       ? { photos: nextPhotos, ...(nextPhotos.length > 0 ? { coverUrl: nextPhotos[0] } : {}) }
       : {}),

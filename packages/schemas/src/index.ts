@@ -76,6 +76,7 @@ export {
   gregorianToJalaliYear,
   jalaliToGregorianYear,
   vehicleSchema,
+  vinStringSchema,
   toLegacyColorSlug,
   inferBodyType,
   BODY_TYPE_HINTS,

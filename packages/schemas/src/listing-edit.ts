@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import { citySlugs } from './vehicle';
+import { citySlugs, vinStringSchema } from './vehicle';
 import { MAX_PHOTOS, listingPhotoSchema } from './listing';
 
 /**
  * Listing edit rules (owner PATCH).
  *
  * Only the fields a seller may change after publishing are accepted. Identity
- * (brand/model/year/VIN), lifecycle (`state`), ranking (`featured`) and the
+ * (brand/model/year), lifecycle (`state`), ranking (`featured`) and the
  * posting clock (`published_at`, `expires_at`, `sold_at`) are deliberately
  * absent: Zod strips unknown keys, so a browser that sends `publishedAt` or
  * `state` cannot move the posting age. State changes have their own endpoint
@@ -42,6 +42,8 @@ export const listingEditSchema = z
     photos: z.array(listingPhotoSchema).max(MAX_PHOTOS).optional(),
     /** «فقط تومان» price preference (Toman-only, no AED reference line). */
     hideAed: z.boolean().optional(),
+    /** Optional vehicle VIN; the route writes it to the vehicles row. */
+    vin: vinStringSchema.nullable().optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {
     message: 'هیچ تغییری ارسال نشده است.',

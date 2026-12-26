@@ -112,6 +112,8 @@ export interface ListingCardData {
   part?: PartInfo | null;
   /** Seller text — carried by fixture cards so the editor can prefill it. */
   description?: string | null;
+  /** Vehicle VIN — owner edit paths populate this; public cards omit it. */
+  vin?: string | null;
 }
 
 /** Detail projection: the card plus the long description and gallery. */
@@ -700,13 +702,29 @@ export async function getOwnerListing(id: string): Promise<ListingDetailData | n
       ...found,
       description: found.description ?? null,
       photos: found.photos ?? [],
+      vin: found.vin ?? null,
     };
   }
   const { data, error } = await sb.from('listing_cards').select('*').eq('id', id).maybeSingle();
   if (error) throw new Error(`owner listing query failed: ${error.message}`);
   if (!data) return null;
   const photos = await availablePhotoMetas(sb, id);
-  return { ...mapRow(data as unknown as ListingCardRow), photos: photos.map((p) => p.url) };
+  let vin: string | null = null;
+  if ((data as { kind?: string | null }).kind !== 'part') {
+    const link = await sb.from('listings').select('vehicle_id').eq('id', id).maybeSingle();
+    const vehicleId = (link.data as { vehicle_id?: string | null } | null)?.vehicle_id;
+    if (!link.error && vehicleId) {
+      const vehicle = await sb.from('vehicles').select('vin').eq('id', String(vehicleId)).maybeSingle();
+      if (!vehicle.error && typeof (vehicle.data as { vin?: unknown } | null)?.vin === 'string') {
+        vin = (vehicle.data as { vin: string }).vin;
+      }
+    }
+  }
+  return {
+    ...mapRow(data as unknown as ListingCardRow),
+    photos: photos.map((p) => p.url),
+    ...(vin !== null ? { vin } : {}),
+  };
 }
 
 /** Ordered photo metadata for the edit gallery (position 0 = cover). */

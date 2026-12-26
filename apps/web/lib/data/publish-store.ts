@@ -43,11 +43,13 @@ export interface ListingPatch {
   photos?: ListingPhoto[];
   /** Toman-only price preference (fixture store keeps it; hosted needs a column). */
   hideAed?: boolean;
+  /** Vehicle VIN; null clears it. Written to the linked vehicles row. */
+  vin?: string | null;
 }
 
 export type UpdateResult =
   | { ok: true }
-  | { ok: false; status: 403 | 404 | 500; message: string };
+  | { ok: false; status: 400 | 403 | 404 | 500; message: string };
 
 function slugFor(kind: 'vehicle' | 'part'): string {
   const stamp = Date.now().toString(36);
@@ -231,7 +233,11 @@ export async function updateHostedListing(input: {
   const sb = admin();
   if (!sb) return { ok: false, status: 500, message: 'hosted mode required' };
 
-  const existing = await sb.from('listings').select('id, created_by').eq('id', input.id).maybeSingle();
+  const existing = await sb
+    .from('listings')
+    .select('id, created_by, vehicle_id, kind')
+    .eq('id', input.id)
+    .maybeSingle();
   if (existing.error) {
     return { ok: false, status: 500, message: existing.error.message };
   }
@@ -249,6 +255,11 @@ export async function updateHostedListing(input: {
     }
   }
 
+  const vehicleId = existing.data.vehicle_id ? String(existing.data.vehicle_id) : null;
+  if (patch.vin !== undefined && (existing.data.kind === 'part' || !vehicleId)) {
+    return { ok: false, status: 400, message: 'VIN is only for vehicle listings' };
+  }
+
   const fields: Record<string, unknown> = {};
   if (patch.priceIRR !== undefined) fields.price_irr = patch.priceIRR;
   if (patch.description !== undefined) fields.description = patch.description;
@@ -259,6 +270,16 @@ export async function updateHostedListing(input: {
     const updated = await sb.from('listings').update(fields).eq('id', input.id);
     if (updated.error) {
       return { ok: false, status: 500, message: updated.error.message };
+    }
+  }
+
+  if (patch.vin !== undefined) {
+    const updatedVehicle = await sb
+      .from('vehicles')
+      .update({ vin: patch.vin })
+      .eq('id', vehicleId as string);
+    if (updatedVehicle.error) {
+      return { ok: false, status: 500, message: updatedVehicle.error.message };
     }
   }
 

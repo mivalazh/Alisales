@@ -10,6 +10,7 @@ import {
   irrToToman,
   toAsciiDigits,
   tomanToIRR,
+  vinStringSchema,
 } from '@alisales/schemas';
 import { Icon } from './Icon';
 import { PhotoUploader } from './PhotoUploader';
@@ -37,7 +38,7 @@ function groupAmount(raw: string): string {
 }
 
 /**
- * Edit form (price, description, phone-reveal, photo set).
+ * Edit form (price, description, VIN, phone-reveal, photo set).
  *
  * It is the same workspace as `/new`: one centred `max-w-4xl` column on a 4px
  * rhythm, hairline-divided sections, paired fields on desktop, the one navy
@@ -53,6 +54,7 @@ export function EditListingForm({
   description,
   allowPhoneReveal,
   hideAed = false,
+  vin,
   photos: existing,
 }: {
   id: string;
@@ -63,6 +65,8 @@ export function EditListingForm({
   allowPhoneReveal: boolean;
   /** Current «فقط تومان» preference. */
   hideAed?: boolean;
+  /** Stored vehicle VIN; undefined for part listings (field hidden). */
+  vin?: string | null;
   photos: OwnerPhotoMeta[];
 }) {
   const router = useRouter();
@@ -74,6 +78,7 @@ export function EditListingForm({
   const [text, setText] = useState(description);
   const [showPhone, setShowPhone] = useState(allowPhoneReveal);
   const [tomanOnly, setTomanOnly] = useState(hideAed);
+  const [vinInput, setVinInput] = useState(vin ?? '');
   const [photos, setPhotos] = useState<ProcessedPhoto[]>(() =>
     existing.map((photo) => ({
       kind: 'image' as const,
@@ -140,6 +145,20 @@ export function EditListingForm({
       );
       return;
     }
+    const normalizedVin = vinInput.trim().toUpperCase();
+    if (
+      vin !== undefined &&
+      normalizedVin !== '' &&
+      !vinStringSchema.safeParse(normalizedVin).success
+    ) {
+      setError(
+        t(
+          'شماره شاسی باید 17 کاراکتر انگلیسی باشد و حرف‌های I، O و Q نداشته باشد.',
+          'VIN must be 17 Latin characters and cannot use I, O or Q.',
+        ),
+      );
+      return;
+    }
 
     setSaving(true);
     try {
@@ -151,6 +170,7 @@ export function EditListingForm({
           description: text.trim(),
           allowPhoneReveal: showPhone,
           hideAed: tomanOnly,
+          ...(vin !== undefined ? { vin: normalizedVin || null } : {}),
           photos: photos.map((photo, index) => ({
             path: photo.path as string,
             mime: 'image/webp',
@@ -320,6 +340,30 @@ export function EditListingForm({
             onChange={setShowPhone}
           />
         </FormSection>
+
+        {vin !== undefined && (
+          <FormSection title={t('مشخصات خودرو', 'Vehicle details')} columns="one">
+            <FormField
+              htmlFor="vin"
+              label={t('شماره شاسی (VIN)', 'VIN')}
+              hint={t(
+                'اختیاری — 17 کاراکتر انگلیسی؛ حرف‌های I، O و Q مجاز نیستند.',
+                'Optional — 17 Latin characters; I, O and Q are not allowed.',
+              )}
+            >
+              <input
+                id="vin"
+                className="field font-mono"
+                dir="ltr"
+                maxLength={17}
+                autoComplete="off"
+                value={vinInput}
+                onChange={(e) => setVinInput(e.target.value)}
+                placeholder={t('اختیاری — 17 کاراکتر انگلیسی', 'Optional — 17 Latin characters')}
+              />
+            </FormField>
+          </FormSection>
+        )}
 
         <FormSection title={t('توضیحات', 'Description')} columns="one">
           <FormField

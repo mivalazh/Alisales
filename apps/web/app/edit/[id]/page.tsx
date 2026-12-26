@@ -62,6 +62,7 @@ export default async function EditListingPage({
         description={listing.description ?? ''}
         allowPhoneReveal={listing.allowPhoneReveal}
         hideAed={listing.hideAed ?? false}
+        vin={listing.kind === 'part' ? undefined : (listing.vin ?? null)}
         photos={photos}
       />
     </div>
