@@ -4,7 +4,11 @@ import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import { formatAmountLatin } from '@alisales/schemas';
 import { useI18n } from '@/lib/i18n';
-import { SAVED_SEARCH_NAME_MAX, savedSearchHref } from '@/lib/saved-search';
+import {
+  SAVED_SEARCH_NAME_MAX,
+  savedSearchHref,
+  type SavedSearchAlertChannel,
+} from '@/lib/saved-search';
 import { useModalFocus } from '@/lib/useModalFocus';
 import type { SavedSearch } from '@/lib/data/saved-search-store';
 import { Icon } from './Icon';
@@ -112,6 +116,36 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
     });
   };
 
+  const persistAlertChannel = async (
+    search: SavedSearch,
+    alertChannel: SavedSearchAlertChannel,
+  ): Promise<ActionResult> => {
+    if (alertChannel === search.alertChannel) return { ok: true };
+    const fallbackMessage = t(
+      'تغییر اعلان جستجو انجام نشد؛ دوباره تلاش کنید.',
+      'Could not change the search alert; try again.',
+    );
+    return runAction(search, fallbackMessage, async () => {
+      const res = await fetch('/api/saved-searches', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id: search.id, alertChannel }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        error?: string;
+        search?: SavedSearch;
+      } | null;
+      if (!res.ok || !data?.search) {
+        return { ok: false, message: data?.error ?? fallbackMessage };
+      }
+      const updated = data.search;
+      setSearches((current) =>
+        current.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      return { ok: true };
+    });
+  };
+
   const persistDelete = async (search: SavedSearch): Promise<ActionResult> => {
     const fallbackMessage = t(
       'حذف جستجو انجام نشد؛ دوباره تلاش کنید.',
@@ -173,8 +207,8 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
         </h1>
         <p className="mt-1 text-xs leading-6 text-muted">
           {t(
-            'ذخیره‌ی یک جستجو مرورگر را روی همان فیلتر باز می‌کند.',
-            'A saved search reopens the browser on the same filters.',
+            'هر جستجو را باز کنید یا برای آگهی‌های تازه‌اش اعلان درون‌برنامه یا پیامک را روشن کنید.',
+            'Reopen a search, or turn on in-app or SMS alerts for its new matches.',
           )}
         </p>
       </div>
@@ -273,9 +307,25 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
                     <p dir="ltr" className="truncate text-[10px] font-bold text-faint">
                       {search.query}
                     </p>
-                    <p className="mt-1 text-[11px] font-bold text-muted">
-                      {t('ذخیره شده', 'Saved')}
-                    </p>
+                    <label className="mt-1 flex min-h-11 flex-wrap items-center gap-1.5 text-[11px] font-bold text-muted">
+                      <span>{t('اعلان آگهی تازه', 'New-listing alert')}</span>
+                      <select
+                        aria-label={t(`اعلان «${search.name}»`, `Alert for “${search.name}”`)}
+                        value={search.alertChannel}
+                        disabled={busy}
+                        onChange={(event) =>
+                          void persistAlertChannel(
+                            search,
+                            event.target.value as SavedSearchAlertChannel,
+                          )
+                        }
+                        className="min-h-11 rounded-full border border-line bg-page px-2.5 text-[11px] font-extrabold text-ink transition hover:border-line-strong focus:outline-none disabled:opacity-60"
+                      >
+                        <option value="off">{t('خاموش', 'Off')}</option>
+                        <option value="app">{t('اعلان درون‌برنامه', 'In-app')}</option>
+                        <option value="sms">{t('پیامک', 'SMS')}</option>
+                      </select>
+                    </label>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <button

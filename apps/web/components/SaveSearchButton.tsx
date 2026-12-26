@@ -3,7 +3,12 @@
 import Link from 'next/link';
 import { useCallback, useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
-import { SAVED_SEARCH_NAME_MAX } from '@/lib/saved-search';
+import {
+  normalizeSavedSearchPath,
+  normalizeSavedSearchQuery,
+  SAVED_SEARCH_NAME_MAX,
+  type SavedSearchAlertChannel,
+} from '@/lib/saved-search';
 import { useModalFocus } from '@/lib/useModalFocus';
 import { Icon } from './Icon';
 
@@ -16,12 +21,18 @@ export function SaveSearchButton({ defaultName }: { defaultName?: string }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(defaultName ?? '');
+  const [alertChannel, setAlertChannel] = useState<SavedSearchAlertChannel>('off');
   const [query, setQuery] = useState('');
   const [path, setPath] = useState('/');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [needsLogin, setNeedsLogin] = useState(false);
   const [saved, setSaved] = useState(false);
+  /** Existing row for this filter, so re-saving keeps its alert choice. */
+  const [existingAlertChannel, setExistingAlertChannel] =
+    useState<SavedSearchAlertChannel | null>(null);
+  const alertTouchedRef = useRef(false);
+  const lookupIdRef = useRef(0);
   const dialog = useRef<HTMLDivElement>(null);
 
   useModalFocus({
@@ -32,6 +43,10 @@ export function SaveSearchButton({ defaultName }: { defaultName?: string }) {
   });
 
   const openDialog = () => {
+    const lookupId = ++lookupIdRef.current;
+    setExistingAlertChannel(null);
+    alertTouchedRef.current = false;
+    setAlertChannel('off');
     const params = new URLSearchParams(window.location.search);
     params.delete('sort');
     const nextQuery = params.toString();
@@ -43,12 +58,38 @@ export function SaveSearchButton({ defaultName }: { defaultName?: string }) {
       return;
     }
     setQuery(nextQuery);
-    setPath(window.location.pathname || '/');
+    const nextPath = window.location.pathname || '/';
+    setPath(nextPath);
     setName(defaultName?.trim() || t('جستجوی من', 'My search'));
     setError(null);
     setNeedsLogin(false);
     setSaved(false);
     setOpen(true);
+
+    // If this filter is already saved, show its current channel. While the
+    // lookup is pending or fails, submit omits the field so the server keeps
+    // the existing row's choice instead of resetting it to off.
+    const canonicalQuery = normalizeSavedSearchQuery(nextQuery);
+    const canonicalPath = normalizeSavedSearchPath(nextPath);
+    void fetch('/api/saved-searches')
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return (await res.json().catch(() => null)) as {
+          searches?: Array<{ path: string; query: string; alertChannel: SavedSearchAlertChannel }>;
+        } | null;
+      })
+      .then((data) => {
+        if (lookupId !== lookupIdRef.current) return;
+        const existing = data?.searches?.find(
+          (item) => item.path === canonicalPath && item.query === canonicalQuery,
+        );
+        if (!existing) return;
+        setExistingAlertChannel(existing.alertChannel);
+        if (!alertTouchedRef.current) setAlertChannel(existing.alertChannel);
+      })
+      .catch(() => {
+        // Keep the omitted-field fallback so a retry still preserves the row.
+      });
   };
 
   const submit = useCallback(
@@ -64,10 +105,15 @@ export function SaveSearchButton({ defaultName }: { defaultName?: string }) {
       setError(null);
       setNeedsLogin(false);
       try {
+        const alertField = alertTouchedRef.current
+          ? { alertChannel }
+          : existingAlertChannel !== null
+            ? { alertChannel: existingAlertChannel }
+            : {};
         const res = await fetch('/api/saved-searches', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ name: trimmed, query, path }),
+          body: JSON.stringify({ name: trimmed, query, path, ...alertField }),
         });
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
         if (res.status === 401) {
@@ -86,7 +132,7 @@ export function SaveSearchButton({ defaultName }: { defaultName?: string }) {
         setBusy(false);
       }
     },
-    [busy, name, path, query, t],
+    [alertChannel, busy, existingAlertChannel, name, path, query, t],
   );
 
   return (
@@ -173,6 +219,24 @@ export function SaveSearchButton({ defaultName }: { defaultName?: string }) {
                     placeholder={t('مثلاً لندکروزر زیر 5 میلیارد', 'e.g. Land Cruiser under 5B')}
                     aria-label={t('نام جستجو', 'Search name')}
                   />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-[11px] font-bold text-muted">
+                    {t('اعلان آگهی تازه', 'New-listing alert')}
+                  </span>
+                  <select
+                    className="field min-h-11 w-full"
+                    value={alertChannel}
+                    onChange={(e) => {
+                      alertTouchedRef.current = true;
+                      setAlertChannel(e.target.value as SavedSearchAlertChannel);
+                    }}
+                    aria-label={t('اعلان آگهی تازه', 'New-listing alert')}
+                  >
+                    <option value="off">{t('خاموش', 'Off')}</option>
+                    <option value="app">{t('اعلان درون‌برنامه', 'In-app notice')}</option>
+                    <option value="sms">{t('پیامک', 'SMS')}</option>
+                  </select>
                 </label>
                 {error && (
                   <p role="alert" className="text-xs font-bold leading-5 text-[#B42318] dark:text-[#FCA5A5]">
