@@ -723,7 +723,7 @@ export async function getOwnerListing(id: string): Promise<ListingDetailData | n
   return {
     ...mapRow(data as unknown as ListingCardRow),
     photos: photos.map((p) => p.url),
-    ...(vin !== null ? { vin } : {}),
+    vin,
   };
 }
 

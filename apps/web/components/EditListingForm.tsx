@@ -78,6 +78,7 @@ export function EditListingForm({
   const [text, setText] = useState(description);
   const [showPhone, setShowPhone] = useState(allowPhoneReveal);
   const [tomanOnly, setTomanOnly] = useState(hideAed);
+  const canEditVin = vin !== undefined;
   const [vinInput, setVinInput] = useState(vin ?? '');
   const [photos, setPhotos] = useState<ProcessedPhoto[]>(() =>
     existing.map((photo) => ({
@@ -146,11 +147,7 @@ export function EditListingForm({
       return;
     }
     const normalizedVin = vinInput.trim().toUpperCase();
-    if (
-      vin !== undefined &&
-      normalizedVin !== '' &&
-      !vinStringSchema.safeParse(normalizedVin).success
-    ) {
+    if (canEditVin && normalizedVin !== '' && !vinStringSchema.safeParse(normalizedVin).success) {
       setError(
         t(
           'شماره شاسی باید 17 کاراکتر انگلیسی باشد و حرف‌های I، O و Q نداشته باشد.',
@@ -170,7 +167,7 @@ export function EditListingForm({
           description: text.trim(),
           allowPhoneReveal: showPhone,
           hideAed: tomanOnly,
-          ...(vin !== undefined ? { vin: normalizedVin || null } : {}),
+          ...(canEditVin ? { vin: normalizedVin || null } : {}),
           photos: photos.map((photo, index) => ({
             path: photo.path as string,
             mime: 'image/webp',
@@ -341,7 +338,7 @@ export function EditListingForm({
           />
         </FormSection>
 
-        {vin !== undefined && (
+        {canEditVin && (
           <FormSection title={t('مشخصات خودرو', 'Vehicle details')} columns="one">
             <FormField
               htmlFor="vin"

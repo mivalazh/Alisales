@@ -8,6 +8,8 @@ import { isOwnedPhotoPath } from '@/lib/data/photo-rules';
 import { removeDevListing, updateDevListing } from '@/lib/data/dev-store';
 import { recordListingEvent } from '@/lib/data/notification-store';
 
+const VIN_FOR_VEHICLES_ONLY = 'شماره شاسی فقط برای آگهی‌های خودرو قابل ویرایش است.';
+
 /**
  * PATCH /api/listings/{id} — edit a listing (owner only).
  *
@@ -76,10 +78,7 @@ export async function PATCH(
         return NextResponse.json({ error: 'این آگهی متعلق به شما نیست.' }, { status: 403 });
       }
       if (result.status === 400) {
-        return NextResponse.json(
-          { error: 'شماره شاسی فقط برای آگهی‌های خودرو قابل ویرایش است.' },
-          { status: 400 },
-        );
+        return NextResponse.json({ error: VIN_FOR_VEHICLES_ONLY }, { status: 400 });
       }
       return NextResponse.json(
         { error: 'ویرایش آگهی انجام نشد؛ دوباره تلاش کنید.' },
@@ -98,10 +97,7 @@ export async function PATCH(
     return NextResponse.json({ error: 'این آگهی متعلق به شما نیست.' }, { status: 403 });
   }
   if (patch.vin !== undefined && existing.kind === 'part') {
-    return NextResponse.json(
-      { error: 'شماره شاسی فقط برای آگهی‌های خودرو قابل ویرایش است.' },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: VIN_FOR_VEHICLES_ONLY }, { status: 400 });
   }
 
   const nextPhotos = patch.photos
