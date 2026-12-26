@@ -219,7 +219,10 @@ describe('publish_listing transaction (PGlite)', () => {
 
     await expect(
       publishHosted({ kind: 'vehicle', data, sellerId: IDS.alice, slug }),
-    ).rejects.toThrow(/publish listing failed/);
+    ).rejects.toMatchObject({
+      message: expect.stringMatching(/publish listing failed/),
+      code: '23505',
+    });
     await asSuper(db);
 
     expect(
@@ -249,7 +252,10 @@ describe('publish_listing transaction (PGlite)', () => {
         sellerId: IDS.alice,
         slug,
       }),
-    ).rejects.toThrow(/publish listing failed/);
+    ).rejects.toMatchObject({
+      message: expect.stringMatching(/publish listing failed/),
+      code: '23505',
+    });
     await asSuper(db);
 
     expect(
@@ -261,6 +267,48 @@ describe('publish_listing transaction (PGlite)', () => {
         ['TX Rollback Part'],
       ),
     ).toBe(0);
+  });
+
+  it('keeps the Postgres code and rolls back when the listing FK fails', async () => {
+    const showroomId = '00000000-0000-7000-8000-000000000000';
+    const slug = 'tx-missing-showroom';
+    const model = 'TX Missing Showroom';
+    const data = { ...vehicleData(model, [photo(`${IDS.alice}/${slug}.webp`)]), showroomId };
+
+    await expect(
+      publishHosted({ kind: 'vehicle', data, sellerId: IDS.alice, slug }),
+    ).rejects.toMatchObject({
+      message: expect.stringMatching(/publish listing failed/),
+      code: '23503',
+    });
+    await asSuper(db);
+
+    expect(
+      await count('select count(*)::int as n from public.listings where slug = $1', [slug]),
+    ).toBe(0);
+    expect(
+      await count(
+        'select count(*)::int as n from public.vehicles where created_by = $1 and model = $2',
+        [IDS.alice, model],
+      ),
+    ).toBe(0);
+  });
+
+  it('rejects a payload without its vehicle or part object', async () => {
+    await asUser(db, IDS.alice, 'service_role');
+    for (const kind of ['vehicle', 'part'] as const) {
+      const slug = `tx-missing-${kind}`;
+      await expect(
+        db.query('select public.publish_listing($1::jsonb)', [
+          JSON.stringify({ kind, sellerId: IDS.alice, slug }),
+        ]),
+      ).rejects.toThrow(new RegExp(`${kind} payload required`));
+      await asSuper(db);
+      expect(
+        await count('select count(*)::int as n from public.listings where slug = $1', [slug]),
+      ).toBe(0);
+      await asUser(db, IDS.alice, 'service_role');
+    }
   });
 
   it('allows only service_role to call publish_listing', async () => {

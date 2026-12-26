@@ -27,6 +27,10 @@ begin
       using errcode = '22023';
   end if;
 
+  if jsonb_typeof(p_payload -> v_kind) is distinct from 'object' then
+    raise exception '% payload required', v_kind using errcode = '22023';
+  end if;
+
   if v_kind = 'vehicle' then
     insert into public.vehicles (
       created_by,

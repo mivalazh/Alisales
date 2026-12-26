@@ -10,8 +10,6 @@ const state = vi.hoisted(() => ({
     displayName: 'Test',
     accountType: 'individual',
   } as { sub: string; phone: string; displayName: string; accountType: string } | null,
-  insertedTables: [] as string[],
-  insertedRows: [] as Array<{ table: string; row: Record<string, unknown> }>,
   rpcPayloads: [] as Array<Record<string, unknown>>,
   failRpc: null as { message: string; code?: string } | null,
   hostedMode: true,
@@ -69,22 +67,7 @@ vi.mock('@/lib/data/s2-store', () => ({
               error: { message: 'duplicate key value violates unique constraint', code: '23505' },
             };
           }
-          const id = `listings-${state.insertedRows.length + 1}`;
-          if (payload.kind === 'vehicle') {
-            state.insertedTables.push('vehicles');
-            state.insertedRows.push({ table: 'vehicles', row: payload.vehicle as Record<string, unknown> });
-          }
-          state.insertedTables.push('listings');
-          state.insertedRows.push({ table: 'listings', row: payload });
-          if (payload.kind === 'part') {
-            state.insertedTables.push('part_details');
-            state.insertedRows.push({ table: 'part_details', row: payload.part as Record<string, unknown> });
-          }
-          for (const photo of payload.photos as Array<Record<string, unknown>>) {
-            state.insertedTables.push('listing_photos');
-            state.insertedRows.push({ table: 'listing_photos', row: photo });
-          }
-          state.listingsBySlug.set(slug, { id, created_by: String(payload.sellerId) });
+          state.listingsBySlug.set(slug, { id: slug, created_by: String(payload.sellerId) });
           return { data: slug, error: null };
         },
       }
@@ -100,8 +83,6 @@ beforeEach(() => {
   for (const key of ENV_KEYS) savedEnv.set(key, process.env[key]);
   process.env.SUPABASE_URL = 'https://project.supabase.co';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-key';
-  state.insertedTables = [];
-  state.insertedRows = [];
   state.rpcPayloads = [];
   state.failRpc = null;
   state.hostedMode = true;
@@ -131,10 +112,6 @@ function makePost(body: unknown, headers: Record<string, string> = {}) {
     headers: { 'content-type': 'application/json', ...headers },
     body: JSON.stringify(body),
   });
-}
-
-function countInserted(table: string): number {
-  return state.insertedRows.filter((entry) => entry.table === table).length;
 }
 
 /** A failed publish returns one stable error and keeps the database text in logs. */
@@ -212,8 +189,7 @@ describe('POST /api/listings — hosted mode', () => {
     expect(data.ok).toBe(true);
     expect(data.slug).toBeDefined();
     expect(state.rpcPayloads).toHaveLength(1);
-    expect(state.insertedTables).toContain('vehicles');
-    expect(state.insertedTables).toContain('listings');
+    expect(state.rpcPayloads[0]?.vehicle).toBeDefined();
   });
 
   it('publishes a part listing through one RPC', async () => {
@@ -223,8 +199,7 @@ describe('POST /api/listings — hosted mode', () => {
     expect(data.ok).toBe(true);
     expect(data.slug).toBeDefined();
     expect(state.rpcPayloads).toHaveLength(1);
-    expect(state.insertedTables).toContain('listings');
-    expect(state.insertedTables).toContain('part_details');
+    expect(state.rpcPayloads[0]?.part).toBeDefined();
   });
 
   it('returns the same vehicle listing for repeated publishes with one idempotency key', async () => {
@@ -239,9 +214,7 @@ describe('POST /api/listings — hosted mode', () => {
 
     expect(secondBody.slug).toBe(firstBody.slug);
     expect(state.rpcPayloads).toHaveLength(1);
-    expect(countInserted('vehicles')).toBe(1);
-    expect(countInserted('listings')).toBe(1);
-    expect(countInserted('listing_photos')).toBe(1);
+    expect(state.listingsBySlug.size).toBe(1);
   });
 
   it('returns the same listing for identical retries without an idempotency key', async () => {
@@ -255,8 +228,7 @@ describe('POST /api/listings — hosted mode', () => {
 
     expect(secondBody.slug).toBe(firstBody.slug);
     expect(state.rpcPayloads).toHaveLength(1);
-    expect(countInserted('vehicles')).toBe(1);
-    expect(countInserted('listings')).toBe(1);
+    expect(state.listingsBySlug.size).toBe(1);
   });
 
   it('creates separate listings for different idempotency keys', async () => {
@@ -269,8 +241,7 @@ describe('POST /api/listings — hosted mode', () => {
 
     expect(secondBody.slug).not.toBe(firstBody.slug);
     expect(state.rpcPayloads).toHaveLength(2);
-    expect(countInserted('vehicles')).toBe(2);
-    expect(countInserted('listings')).toBe(2);
+    expect(state.listingsBySlug.size).toBe(2);
   });
 
   it('coalesces concurrent double submits with the same idempotency key', async () => {
@@ -284,9 +255,7 @@ describe('POST /api/listings — hosted mode', () => {
 
     expect(bodies[1].slug).toBe(bodies[0].slug);
     expect(state.rpcPayloads).toHaveLength(1);
-    expect(countInserted('vehicles')).toBe(1);
-    expect(countInserted('listings')).toBe(1);
-    expect(countInserted('listing_photos')).toBe(1);
+    expect(state.listingsBySlug.size).toBe(1);
   });
 
   it('returns the existing listing when a concurrent worker hits the unique slug', async () => {
@@ -302,9 +271,7 @@ describe('POST /api/listings — hosted mode', () => {
 
     expect(secondBody.slug).toBe(firstBody.slug);
     expect(state.rpcPayloads).toHaveLength(2);
-    expect(countInserted('vehicles')).toBe(1);
-    expect(countInserted('listings')).toBe(1);
-    expect(countInserted('listing_photos')).toBe(1);
+    expect(state.listingsBySlug.size).toBe(1);
   });
 
   it('returns the same part listing for a retry with the same idempotency key', async () => {
@@ -319,17 +286,14 @@ describe('POST /api/listings — hosted mode', () => {
 
     expect(secondBody.slug).toBe(firstBody.slug);
     expect(state.rpcPayloads).toHaveLength(1);
-    expect(countInserted('vehicles')).toBe(0);
-    expect(countInserted('listings')).toBe(1);
-    expect(countInserted('part_details')).toBe(1);
-    expect(countInserted('listing_photos')).toBe(1);
+    expect(state.listingsBySlug.size).toBe(1);
   });
 
   it('rejects an empty idempotency key before writing rows', async () => {
     const response = await POST(makePost(vehicleBody, { 'idempotency-key': '   ' }));
     expect(response.status).toBe(400);
     expect(state.rpcPayloads).toEqual([]);
-    expect(state.insertedTables).toEqual([]);
+    expect(state.listingsBySlug.size).toBe(0);
   });
 
   it('rejects photo paths that do not belong to the seller', async () => {
@@ -345,7 +309,7 @@ describe('POST /api/listings — hosted mode', () => {
     const response = await POST(makePost(vehicleBody));
     await expectSafePublishFailure(response, 'publish failed');
     expect(state.rpcPayloads).toHaveLength(1);
-    expect(state.insertedTables).toEqual([]);
+    expect(state.listingsBySlug.size).toBe(0);
   });
 });
 
