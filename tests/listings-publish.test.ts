@@ -3,6 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const ENV_KEYS = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY'] as const;
 const savedEnv = new Map<string, string | undefined>();
 
+const alerts = vi.hoisted(() => ({ notifySavedSearchMatches: vi.fn(async () => []) }));
+
+vi.mock('@/lib/data/saved-search-alerts', () => ({
+  notifySavedSearchMatches: alerts.notifySavedSearchMatches,
+}));
+
 const state = vi.hoisted(() => ({
   session: {
     sub: 'user-a',
@@ -88,6 +94,7 @@ beforeEach(() => {
   state.hostedMode = true;
   state.listingsBySlug.clear();
   state.skipSlugLookupOnce = false;
+  alerts.notifySavedSearchMatches.mockClear();
   state.session = {
     sub: 'user-a',
     phone: '09120000001',
@@ -190,6 +197,10 @@ describe('POST /api/listings — hosted mode', () => {
     expect(data.slug).toBeDefined();
     expect(state.rpcPayloads).toHaveLength(1);
     expect(state.rpcPayloads[0]?.vehicle).toBeDefined();
+    await vi.waitFor(() => expect(alerts.notifySavedSearchMatches).toHaveBeenCalledTimes(1));
+    expect(alerts.notifySavedSearchMatches).toHaveBeenCalledWith(
+      expect.objectContaining({ slug: data.slug, sellerId: 'user-a', state: 'active' }),
+    );
   });
 
   it('publishes a part listing through one RPC', async () => {
@@ -200,6 +211,7 @@ describe('POST /api/listings — hosted mode', () => {
     expect(data.slug).toBeDefined();
     expect(state.rpcPayloads).toHaveLength(1);
     expect(state.rpcPayloads[0]?.part).toBeDefined();
+    await vi.waitFor(() => expect(alerts.notifySavedSearchMatches).toHaveBeenCalledTimes(1));
   });
 
   it('returns the same vehicle listing for repeated publishes with one idempotency key', async () => {
@@ -310,6 +322,7 @@ describe('POST /api/listings — hosted mode', () => {
     await expectSafePublishFailure(response, 'publish failed');
     expect(state.rpcPayloads).toHaveLength(1);
     expect(state.listingsBySlug.size).toBe(0);
+    expect(alerts.notifySavedSearchMatches).not.toHaveBeenCalled();
   });
 });
 

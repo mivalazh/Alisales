@@ -14,6 +14,8 @@ import { rememberMyListing } from '@/lib/data/my-listings-cookie';
 import type { ListingCardData } from '@/lib/data/listings';
 import { isStaleSessionUser, staleSessionResponse } from '@/lib/http/stale-session';
 import { publishIdempotencyKey, publishSlugFor } from '@/lib/publish-idempotency';
+import { afterResponse } from '@/lib/after-response';
+import { notifySavedSearchMatches } from '@/lib/data/saved-search-alerts';
 
 /**
  * POST /api/listings — publish a listing (S2).
@@ -234,14 +236,19 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   if (hosted) {
     try {
-      const result = await publishIdempotently(publishKey, async () => ({
-        slug: await publishHosted({
+      const result = await publishIdempotently(publishKey, async () => {
+        const publishedSlug = await publishHosted({
           kind,
           data: payload,
           sellerId: session.sub,
           slug,
-        }),
-      }));
+        });
+        const card = isPart
+          ? toDevPartCard(payload as PartListingPublish, session.sub, publishedSlug)
+          : toDevCard(payload as ListingPublish, session.sub, publishedSlug);
+        afterResponse(() => notifySavedSearchMatches(card));
+        return { slug: publishedSlug };
+      });
       return NextResponse.json({ ok: true, slug: result.slug }, { status: 201 });
     } catch (error) {
       // A still-valid cookie can name a user row a database reset removed; the
@@ -282,6 +289,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     // preview the demo store is per isolate, and the next request may hit a
     // fresh one — the redirect must never land on a 404.
     await rememberMyListing(fixtureCard);
+    afterResponse(() => notifySavedSearchMatches(fixtureCard));
     return { slug: publishedSlug, id: fixtureCard.id };
   });
   // The success screen needs an id for «حذف آگهی» even when the store is a

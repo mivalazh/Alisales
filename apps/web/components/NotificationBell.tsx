@@ -11,7 +11,13 @@ import { PushToggle } from './PushToggle';
 
 interface ServerNotification {
   id: string;
-  kind: 'saved_sold' | 'price_drop' | 'followed' | 'inspection' | 'ticket_reply';
+  kind:
+    | 'saved_sold'
+    | 'price_drop'
+    | 'saved_search_match'
+    | 'followed'
+    | 'inspection'
+    | 'ticket_reply';
   title: string;
   body: string;
   href: string;
@@ -24,6 +30,7 @@ const ICON_FOR: Record<string, IconName> = {
   inspection: 'shieldCheck',
   ticket_reply: 'message',
   price_drop: 'tag',
+  saved_search_match: 'search',
 };
 
 function timeValue(iso: string): number {
@@ -275,8 +282,8 @@ export function NotificationBell({ authed }: { authed: boolean }) {
                 <p className="mt-2 text-sm font-extrabold text-ink">{t('اعلان تازه‌ای ندارید', 'You are all caught up')}</p>
                 <p className="mt-1 text-[11px] leading-5 text-muted">
                   {t(
-                    'خبرهای مهم مثل فروش آگهی ذخیره‌شده، کاهش قیمت، پاسخ تیکت و تأیید کارشناسی اینجا می‌آید.',
-                    'Important updates such as sold or reduced saved listings, ticket replies and confirmed inspections appear here.',
+                    'خبرهای مهم مثل آگهی تازه مطابق جستجوی ذخیره‌شده، فروش آگهی ذخیره‌شده، کاهش قیمت، پاسخ تیکت و تأیید کارشناسی اینجا می‌آید.',
+                    'Important updates such as new saved-search matches, sold or reduced saved listings, ticket replies and confirmed inspections appear here.',
                   )}
                 </p>
               </div>

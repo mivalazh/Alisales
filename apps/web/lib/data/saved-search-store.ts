@@ -1,4 +1,9 @@
-import { SAVED_SEARCH_NAME_MAX, type SavedSearchPath } from '../saved-search';
+import {
+  parseSavedSearchAlertChannel,
+  SAVED_SEARCH_NAME_MAX,
+  type SavedSearchAlertChannel,
+  type SavedSearchPath,
+} from '../saved-search';
 import { readJson, writeJson } from '../storage/demo-store';
 import { admin } from './s2-store';
 import { dataUnavailable } from './unavailable';
@@ -7,8 +12,8 @@ import { dataUnavailable } from './unavailable';
  * Saved searches: a buyer's named catalogue filter set.
  *
  * Fixture mode keeps the rows in `saved-searches.json`; hosted mode uses
- * `saved_searches` (migration 0039). Every read/write is scoped by the session
- * user id on the server, never by a client-supplied owner.
+ * `saved_searches` (migrations 0039 + 0042). Every read/write is scoped by the
+ * session user id on the server, never by a client-supplied owner.
  */
 export interface SavedSearch {
   id: string;
@@ -17,6 +22,8 @@ export interface SavedSearch {
   /** Canonical catalogue query string (no leading `?`). */
   query: string;
   path: SavedSearchPath;
+  /** Opt-in channel for new matching listings; off means save/reopen only. */
+  alertChannel: SavedSearchAlertChannel;
   createdAt: string;
   updatedAt: string;
 }
@@ -42,13 +49,19 @@ interface Row {
   name: string;
   query: string;
   path: string;
+  alert_channel?: string | null;
   created_at: string;
   updated_at: string;
 }
 
 function read(): SavedSearch[] {
   const raw = readJson<Partial<SavedSearchFile>>(FILE, () => ({}));
-  return Array.isArray(raw.searches) ? raw.searches : [];
+  return Array.isArray(raw.searches)
+    ? raw.searches.map((row) => ({
+        ...row,
+        alertChannel: parseSavedSearchAlertChannel(row.alertChannel) ?? 'off',
+      }))
+    : [];
 }
 
 function write(searches: SavedSearch[]): void {
@@ -62,12 +75,13 @@ function mapRow(row: Row): SavedSearch {
     name: String(row.name),
     query: String(row.query),
     path: row.path as SavedSearchPath,
+    alertChannel: parseSavedSearchAlertChannel(row.alert_channel) ?? 'off',
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
   };
 }
 
-const COLUMNS = 'id, user_id, name, query, path, created_at, updated_at';
+const COLUMNS = 'id, user_id, name, query, path, alert_channel, created_at, updated_at';
 
 /** One account's saved searches, newest first. */
 export async function listSavedSearches(userId: string | null | undefined): Promise<SavedSearch[]> {
@@ -91,10 +105,28 @@ export async function listSavedSearches(userId: string | null | undefined): Prom
   }
 }
 
+/** Every opt-in saved search, for the publish alert fan-out (service role). */
+export async function listAlertSavedSearches(): Promise<SavedSearch[]> {
+  const sb = admin();
+  if (!sb) return read().filter((row) => row.alertChannel !== 'off');
+  try {
+    const { data, error } = await sb
+      .from('saved_searches')
+      .select(COLUMNS)
+      .neq('alert_channel', 'off');
+    if (error) throw dataUnavailable('saved searches', error);
+    return ((data ?? []) as Row[]).map(mapRow);
+  } catch (error) {
+    throw dataUnavailable('saved searches', error);
+  }
+}
+
 export interface CreateSavedSearchInput {
   name: string;
   query: string;
   path: SavedSearchPath;
+  /** Omit to keep an existing row's choice; a new row defaults to off. */
+  alertChannel?: SavedSearchAlertChannel;
 }
 
 /**
@@ -116,6 +148,7 @@ export async function createSavedSearch(
     );
     if (existing) {
       existing.name = name;
+      if (input.alertChannel !== undefined) existing.alertChannel = input.alertChannel;
       existing.updatedAt = now;
       write(rows);
       return { search: { ...existing }, created: false };
@@ -129,6 +162,7 @@ export async function createSavedSearch(
       name,
       query: input.query,
       path: input.path,
+      alertChannel: input.alertChannel ?? 'off',
       createdAt: now,
       updatedAt: now,
     };
@@ -153,18 +187,17 @@ export async function createSavedSearch(
     if ((count.count ?? 0) >= MAX_SAVED_SEARCHES) throw new SavedSearchLimitError();
   }
 
+  const values: Record<string, unknown> = {
+    user_id: userId,
+    name,
+    query: input.query,
+    path: input.path,
+    updated_at: now,
+  };
+  if (input.alertChannel !== undefined) values.alert_channel = input.alertChannel;
   const { data, error } = await sb
     .from('saved_searches')
-    .upsert(
-      {
-        user_id: userId,
-        name,
-        query: input.query,
-        path: input.path,
-        updated_at: now,
-      },
-      { onConflict: 'user_id,path,query' },
-    )
+    .upsert(values, { onConflict: 'user_id,path,query' })
     .select(COLUMNS)
     .single();
   if (error || !data) {
@@ -177,7 +210,7 @@ export async function createSavedSearch(
 export async function updateSavedSearch(
   userId: string,
   id: string,
-  patch: { name?: string },
+  patch: { name?: string; alertChannel?: SavedSearchAlertChannel },
 ): Promise<SavedSearch | null> {
   const now = new Date().toISOString();
   const name = patch.name === undefined ? undefined : patch.name.trim().slice(0, SAVED_SEARCH_NAME_MAX);
@@ -189,6 +222,7 @@ export async function updateSavedSearch(
     const row = rows.find((item) => item.id === id && item.userId === userId);
     if (!row) return null;
     if (name !== undefined) row.name = name;
+    if (patch.alertChannel !== undefined) row.alertChannel = patch.alertChannel;
     row.updatedAt = now;
     write(rows);
     return { ...row };
@@ -196,6 +230,7 @@ export async function updateSavedSearch(
 
   const values: Record<string, unknown> = { updated_at: now };
   if (name !== undefined) values.name = name;
+  if (patch.alertChannel !== undefined) values.alert_channel = patch.alertChannel;
   const { data, error } = await sb
     .from('saved_searches')
     .update(values)

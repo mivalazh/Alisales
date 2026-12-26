@@ -12,6 +12,8 @@ import {
   SAVED_SEARCH_NAME_MAX,
   normalizeSavedSearchPath,
   normalizeSavedSearchQuery,
+  parseSavedSearchAlertChannel,
+  type SavedSearchAlertChannel,
 } from '@/lib/saved-search';
 import { dataUnavailableResponse } from '@/lib/http/data-unavailable';
 
@@ -49,7 +51,12 @@ export async function POST(request: Request): Promise<NextResponse> {
   } catch {
     return NextResponse.json({ error: 'بدنه درخواست نامعتبر است.' }, { status: 400 });
   }
-  const body = (raw ?? {}) as { name?: unknown; query?: unknown; path?: unknown };
+  const body = (raw ?? {}) as {
+    name?: unknown;
+    query?: unknown;
+    path?: unknown;
+    alertChannel?: unknown;
+  };
   const name = typeof body.name === 'string' ? body.name.trim().slice(0, SAVED_SEARCH_NAME_MAX) : '';
   if (!name) {
     return NextResponse.json({ error: 'یک نام برای جستجو بنویسید.' }, { status: 400 });
@@ -69,9 +76,22 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
   const path = normalizeSavedSearchPath(body.path);
+  let alertChannel: SavedSearchAlertChannel | undefined;
+  if (body.alertChannel !== undefined) {
+    const parsed = parseSavedSearchAlertChannel(body.alertChannel);
+    if (!parsed) {
+      return NextResponse.json({ error: 'کانال اعلان نامعتبر است.' }, { status: 400 });
+    }
+    alertChannel = parsed;
+  }
 
   try {
-    const result = await createSavedSearch(session.sub, { name, query, path });
+    const result = await createSavedSearch(session.sub, {
+      name,
+      query,
+      path,
+      ...(alertChannel !== undefined ? { alertChannel } : {}),
+    });
     return NextResponse.json({ ok: true, ...result }, { status: result.created ? 201 : 200 });
   } catch (error) {
     if (error instanceof SavedSearchLimitError) {
@@ -96,17 +116,24 @@ export async function PATCH(request: Request): Promise<NextResponse> {
   } catch {
     return NextResponse.json({ error: 'بدنه درخواست نامعتبر است.' }, { status: 400 });
   }
-  const body = (raw ?? {}) as { id?: unknown; name?: unknown };
+  const body = (raw ?? {}) as { id?: unknown; name?: unknown; alertChannel?: unknown };
   const id = typeof body.id === 'string' ? body.id : '';
   if (!id) return NextResponse.json({ error: 'شناسه جستجو لازم است.' }, { status: 400 });
 
-  const patch: { name?: string } = {};
+  const patch: { name?: string; alertChannel?: SavedSearchAlertChannel } = {};
   if (typeof body.name === 'string') {
     const name = body.name.trim().slice(0, SAVED_SEARCH_NAME_MAX);
     if (!name) return NextResponse.json({ error: 'نام جستجو نمی‌تواند خالی باشد.' }, { status: 400 });
     patch.name = name;
   }
-  if (patch.name === undefined) {
+  if (body.alertChannel !== undefined) {
+    const alertChannel = parseSavedSearchAlertChannel(body.alertChannel);
+    if (!alertChannel) {
+      return NextResponse.json({ error: 'کانال اعلان نامعتبر است.' }, { status: 400 });
+    }
+    patch.alertChannel = alertChannel;
+  }
+  if (patch.name === undefined && patch.alertChannel === undefined) {
     return NextResponse.json({ error: 'تغییری برای ذخیره فرستاده نشد.' }, { status: 400 });
   }
 

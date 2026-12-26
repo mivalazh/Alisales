@@ -1,12 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { sendOtpSms, smsConfigured, smsReadiness } from '../apps/web/lib/auth/sms';
+import {
+  sendOtpSms,
+  sendSavedSearchSms,
+  smsConfigured,
+  smsReadiness,
+} from '../apps/web/lib/auth/sms';
 
 const ENV_KEYS = [
   'SMS_IR_API_KEY',
   'SMS_IR_TEMPLATE_ID',
+  'SMS_IR_SAVED_SEARCH_TEMPLATE_ID',
   'SMS_API_KEY',
   'SMS_SENDER',
   'SMS_API_URL',
+  'NEXT_PUBLIC_SITE_URL',
 ] as const;
 
 const saved = new Map<string, string | undefined>();
@@ -161,5 +168,70 @@ describe('SMS.ir fast verification', () => {
       provider: 'generic',
       missing: ['SMS_SENDER'],
     });
+  });
+});
+
+describe('saved-search alert SMS', () => {
+  it('uses its approved SMS.ir template with search, title and link', async () => {
+    process.env.SMS_IR_API_KEY = 'sms-ir-key';
+    process.env.SMS_IR_TEMPLATE_ID = '100001';
+    process.env.SMS_IR_SAVED_SEARCH_TEMPLATE_ID = '300003';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://alisales.ir/';
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ status: 1, data: { messageId: 51 } }), { status: 200 }),
+    );
+
+    await expect(
+      sendSavedSearchSms('09120000001', {
+        searchName: 'Land Cruiser',
+        listingTitle: 'Land Cruiser VXR',
+        slug: 'car-abc',
+      }),
+    ).resolves.toEqual({ delivered: true });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({
+      mobile: '09120000001',
+      templateId: 300003,
+      parameters: [
+        { name: 'SEARCH', value: 'Land Cruiser' },
+        { name: 'TITLE', value: 'Land Cruiser VXR' },
+        { name: 'LINK', value: 'https://alisales.ir/listing/car-abc' },
+      ],
+    });
+  });
+
+  it('does not reuse the login template when the alert template is missing', async () => {
+    process.env.SMS_IR_API_KEY = 'sms-ir-key';
+    process.env.SMS_IR_TEMPLATE_ID = '100001';
+
+    await expect(
+      sendSavedSearchSms('09120000001', {
+        searchName: 'Land Cruiser',
+        listingTitle: 'Land Cruiser VXR',
+        slug: 'car-abc',
+      }),
+    ).resolves.toEqual({ delivered: false, reason: 'not_configured' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('sends the full alert text through a generic gateway', async () => {
+    process.env.SMS_API_KEY = 'generic-key';
+    process.env.SMS_SENDER = '1000';
+    process.env.SMS_API_URL = 'https://sms.example/send';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://alisales.ir';
+    fetchMock.mockResolvedValue(new Response('ok', { status: 200 }));
+
+    await expect(
+      sendSavedSearchSms('09120000001', {
+        searchName: 'Land Cruiser',
+        listingTitle: 'Land Cruiser VXR',
+        slug: 'car-abc',
+      }),
+    ).resolves.toEqual({ delivered: true });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(String(init.body)).text).toContain('Land Cruiser');
+    expect(JSON.parse(String(init.body)).text).toContain('https://alisales.ir/listing/car-abc');
   });
 });

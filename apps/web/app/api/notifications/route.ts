@@ -14,9 +14,18 @@ import {
   markNotificationsRead,
   notificationReadState,
 } from '@/lib/data/notification-store';
+import { listSavedSearchMatches } from '@/lib/data/saved-search-alerts';
+import { listSavedSearches } from '@/lib/data/saved-search-store';
+import { savedSearchListingTitle } from '@/lib/saved-search-match';
 import { dataUnavailableResponse } from '@/lib/http/data-unavailable';
 
-type NotificationKind = 'saved_sold' | 'price_drop' | 'followed' | 'inspection' | 'ticket_reply';
+type NotificationKind =
+  | 'saved_sold'
+  | 'price_drop'
+  | 'saved_search_match'
+  | 'followed'
+  | 'inspection'
+  | 'ticket_reply';
 
 interface NotificationItem {
   id: string;
@@ -45,8 +54,9 @@ function timeValue(iso: string): number {
  * dot instead of trusting this browser's last local sync.
  *
  * Followed-showroom and inspection items stay derived from their own durable
- * rows. Bookmarking itself never creates an event. Saved searches no longer
- * generate notification rows.
+ * rows. Bookmarking itself never creates an event. Saved-search alert matches
+ * are stored at publish time with their chosen channel; app-channel rows show
+ * here, while SMS-only matches stay out of the bell.
  */
 export async function GET(): Promise<NextResponse> {
   try {
@@ -64,12 +74,13 @@ async function handleGet(): Promise<NextResponse> {
     return NextResponse.json({ error: 'برای دیدن اعلان‌ها وارد حساب شوید.' }, { status: 401 });
   }
 
-  const [lang, favorites, followedIds, allListings, readState] = await Promise.all([
+  const [lang, favorites, followedIds, allListings, readState, searchMatches] = await Promise.all([
     getLanguage(),
     listFavoriteRows(session.sub),
     followedSellerIds(session.sub),
     searchListings(DEFAULT_FILTERS),
     notificationReadState(session.sub),
+    listSavedSearchMatches(session.sub),
   ]);
   const t = (fa: string, en: string) => serverT(lang, fa, en);
   const followed = new Set(followedIds);
@@ -119,6 +130,37 @@ async function handleGet(): Promise<NextResponse> {
       href: `/listing/${listing.slug}`,
       createdAt: event.createdAt,
     });
+  }
+
+  if (searchMatches.length > 0) {
+    const [searches, matchedListings] = await Promise.all([
+      listSavedSearches(session.sub),
+      Promise.all(
+        Array.from(new Set(searchMatches.map((match) => match.listingId))).map((id) =>
+          listingById(id),
+        ),
+      ),
+    ]);
+    const searchNames = new Map(searches.map((search) => [search.id, search.name]));
+    const listingsById = new Map(
+      matchedListings
+        .filter((listing): listing is NonNullable<typeof listing> => Boolean(listing))
+        .map((listing) => [listing.id, listing]),
+    );
+    for (const match of searchMatches) {
+      const listing = listingsById.get(match.listingId);
+      if (!listing) continue;
+      const searchName =
+        searchNames.get(match.savedSearchId) ?? t('جستجوی ذخیره‌شده', 'Saved search');
+      items.push({
+        id: `saved-search-match-${match.id}`,
+        kind: 'saved_search_match',
+        title: t('آگهی تازه مطابق جستجوی شما', 'New listing matches your saved search'),
+        body: `${searchName}: ${savedSearchListingTitle(listing)}`,
+        href: `/listing/${listing.slug}`,
+        createdAt: match.createdAt,
+      });
+    }
   }
 
   const followedListings = allListings

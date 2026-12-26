@@ -124,6 +124,22 @@ describe('saved-searches route — invalid input', () => {
     expect(data.error).toContain('تغییری');
   });
 
+  it('POST with an invalid alert channel returns 400', async () => {
+    const res = await POST(
+      makeRequest('POST', BASE, { name: 'X', query: 'q=1', path: '/', alertChannel: 'email' }),
+    );
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain('کانال');
+  });
+
+  it('PATCH with an invalid alert channel returns 400', async () => {
+    const res = await PATCH(
+      makeRequest('PATCH', BASE, { id: 'some-id', alertChannel: 'email' }),
+    );
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain('کانال');
+  });
+
   it('DELETE with missing id returns 400', async () => {
     const res = await DELETE(makeRequest('DELETE', BASE));
     expect(res.status).toBe(400);
@@ -167,6 +183,26 @@ describe('saved-searches route — ownership and missing ids', () => {
     const data = await res.json();
     expect(data.ok).toBe(true);
     expect(data.search.name).toBe('Renamed');
+  });
+
+  it('POST stores an opt-in alert channel and PATCH can change it alone', async () => {
+    const created = await POST(
+      makeRequest('POST', BASE, {
+        name: 'SMS deal',
+        query: 'brand=toyota',
+        path: '/cars',
+        alertChannel: 'sms',
+      }),
+    );
+    expect(created.status).toBe(201);
+    const createdBody = await created.json();
+    expect(createdBody.search.alertChannel).toBe('sms');
+
+    const updated = await PATCH(
+      makeRequest('PATCH', BASE, { id: createdBody.search.id, alertChannel: 'app' }),
+    );
+    expect(updated.status).toBe(200);
+    expect((await updated.json()).search.alertChannel).toBe('app');
   });
 
   it('PATCH rename another user search returns 404', async () => {

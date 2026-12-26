@@ -19,6 +19,16 @@ export const SAVED_SEARCH_PATHS = ['/', '/cars', '/motorcycles', '/heavy', '/par
 export const SAVED_SEARCH_NAME_MAX = 60;
 export type SavedSearchPath = (typeof SAVED_SEARCH_PATHS)[number];
 
+export const SAVED_SEARCH_ALERT_CHANNELS = ['off', 'app', 'sms'] as const;
+export type SavedSearchAlertChannel = (typeof SAVED_SEARCH_ALERT_CHANNELS)[number];
+
+export function parseSavedSearchAlertChannel(raw: unknown): SavedSearchAlertChannel | null {
+  return typeof raw === 'string' &&
+    (SAVED_SEARCH_ALERT_CHANNELS as readonly string[]).includes(raw)
+    ? (raw as SavedSearchAlertChannel)
+    : null;
+}
+
 export function normalizeSavedSearchPath(raw: unknown): SavedSearchPath {
   const value = typeof raw === 'string' ? raw.trim() : '';
   return (SAVED_SEARCH_PATHS as readonly string[]).includes(value)

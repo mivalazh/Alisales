@@ -15,6 +15,7 @@ interface Row {
   name: string;
   query: string;
   path: string;
+  alert_channel: string;
   created_at: string;
   updated_at: string;
 }
@@ -41,6 +42,10 @@ function makeClient() {
           const chain: any = {
             eq(field: string, value: unknown) {
               filters.push((r) => (r as any)[field] === value);
+              return chain;
+            },
+            neq(field: string, value: unknown) {
+              filters.push((r) => (r as any)[field] !== value);
               return chain;
             },
             order(field: string, opts?: { ascending?: boolean }) {
@@ -97,6 +102,9 @@ function makeClient() {
           if (existing) {
             Object.assign(existing, {
               name: data.name,
+              ...(data.alert_channel !== undefined
+                ? { alert_channel: data.alert_channel as string }
+                : {}),
               updated_at: data.updated_at,
             });
             row = existing;
@@ -107,6 +115,7 @@ function makeClient() {
               name: data.name as string,
               query: data.query as string,
               path: data.path as string,
+              alert_channel: (data.alert_channel as string | undefined) ?? 'off',
               created_at: new Date(Date.now() + (nextId - 1) * 1000).toISOString(),
               updated_at: data.updated_at as string,
             };
@@ -197,6 +206,7 @@ describe('hosted saved search store', () => {
     expect(created.search.name).toBe('Land Cruiser');
     expect(created.search.query).toBe('brand=toyota&model=land%20cruiser');
     expect(created.search.path).toBe('/cars');
+    expect(created.search.alertChannel).toBe('off');
     expect(table).toHaveLength(1);
   });
 
@@ -225,6 +235,22 @@ describe('hosted saved search store', () => {
     expect(again.search.id).toBe(created.search.id);
     expect(again.search.name).toBe('Renamed');
     expect(table).toHaveLength(1);
+  });
+
+  it('updates the opt-in alert channel and lists only opted-in rows', async () => {
+    const store = await import('../apps/web/lib/data/saved-search-store');
+    const created = await store.createSavedSearch('user-a', {
+      name: 'App alert',
+      query: 'brand=toyota',
+      path: '/cars',
+      alertChannel: 'app',
+    });
+    expect(created.search.alertChannel).toBe('app');
+    await store.createSavedSearch('user-b', { name: 'Off', query: 'brand=toyota', path: '/cars' });
+    await store.updateSavedSearch('user-a', created.search.id, { alertChannel: 'sms' });
+    const alerts = await store.listAlertSavedSearches();
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]?.alertChannel).toBe('sms');
   });
 
   it('renames an own row', async () => {

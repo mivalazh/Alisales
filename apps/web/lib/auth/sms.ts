@@ -4,9 +4,11 @@
  * The product only needs one operation — send a six-digit login code.
  *
  * SMS.ir Fast Verification is preferred when configured:
- *   SMS_IR_API_KEY                SMS.ir panel API key
- *   SMS_IR_TEMPLATE_ID            approved Fast Verification template (login)
- *   SMS_IR_SUPPORT_TEMPLATE_ID    approved template for ticket tracking codes
+ *   SMS_IR_API_KEY                    SMS.ir panel API key
+ *   SMS_IR_TEMPLATE_ID                approved Fast Verification template (login)
+ *   SMS_IR_SUPPORT_TEMPLATE_ID        approved template for ticket tracking codes
+ *   SMS_IR_SAVED_SEARCH_TEMPLATE_ID   approved template for saved-search alerts
+ *                                      (variables: SEARCH, TITLE, LINK)
  *
  * The generic adapter remains available for Kavenegar-style gateways:
  *   SMS_API_KEY   provider token
@@ -64,6 +66,11 @@ function configuredTemplateId(): number | null {
  * own approved template; reusing the login template would mislabel the SMS. */
 function supportTemplateId(): number | null {
   return templateId('SMS_IR_SUPPORT_TEMPLATE_ID');
+}
+
+/** Saved-search alerts have their own approved template; no login/support reuse. */
+function savedSearchTemplateId(): number | null {
+  return templateId('SMS_IR_SAVED_SEARCH_TEMPLATE_ID');
 }
 
 function smsIrKey(): string {
@@ -193,13 +200,17 @@ function isSandboxOrUnverified(message: string): boolean {
   );
 }
 
+interface SmsParameter {
+  name: string;
+  value: string;
+}
+
 async function sendSmsIr(
   phone: string,
-  code: string,
-  approvedTemplateId: number | null,
+  templateId: number | null,
+  parameters: SmsParameter[],
 ): Promise<SmsDelivery> {
   const apiKey = smsIrKey();
-  const templateId = approvedTemplateId;
   if (!apiKey || !templateId) return { delivered: false, reason: 'not_configured' };
 
   try {
@@ -210,14 +221,7 @@ async function sendSmsIr(
         Accept: 'text/plain',
         'x-api-key': apiKey,
       },
-      body: JSON.stringify({
-        mobile: phone,
-        templateId,
-        parameters: [
-          { name: 'CODE', value: code },
-          { name: 'code', value: code },
-        ],
-      }),
+      body: JSON.stringify({ mobile: phone, templateId, parameters }),
     });
 
     const raw = await response.text().catch(() => '');
@@ -267,10 +271,19 @@ async function sendGeneric(phone: string, text: string): Promise<SmsDelivery> {
   }
 }
 
+function codeParameters(code: string): SmsParameter[] {
+  return [
+    { name: 'CODE', value: code },
+    { name: 'code', value: code },
+  ];
+}
+
 export async function sendOtpSms(phone: string, code: string): Promise<SmsDelivery> {
   const readiness = smsReadiness();
   if (!readiness.configured) return { delivered: false, reason: 'not_configured' };
-  if (readiness.provider === 'sms_ir') return sendSmsIr(phone, code, configuredTemplateId());
+  if (readiness.provider === 'sms_ir') {
+    return sendSmsIr(phone, configuredTemplateId(), codeParameters(code));
+  }
   return sendGeneric(phone, `کد ورود Alisales: ${code}`);
 }
 
@@ -286,7 +299,35 @@ export async function sendSupportCodeSms(phone: string, code: string): Promise<S
   const readiness = smsReadiness();
   if (!readiness.configured) return { delivered: false, reason: 'not_configured' };
   if (readiness.provider === 'sms_ir') {
-    return sendSmsIr(phone, code, supportTemplateId());
+    return sendSmsIr(phone, supportTemplateId(), codeParameters(code));
   }
   return sendGeneric(phone, `کد پیگیری تیکت پشتیبانی Alisales: ${code}`);
+}
+
+/**
+ * One new-matching-listing SMS for an opted-in saved search.
+ *
+ * Uses its own SMS.ir template when configured; generic gateways receive the
+ * full text with the listing link. Never throws: the publish already succeeded
+ * and the match row stays recorded even when the provider is unavailable.
+ */
+export async function sendSavedSearchSms(
+  phone: string,
+  input: { searchName: string; listingTitle: string; slug: string },
+): Promise<SmsDelivery> {
+  const readiness = smsReadiness();
+  if (!readiness.configured) return { delivered: false, reason: 'not_configured' };
+  const origin = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://alisales.ir').replace(/\/$/, '');
+  const link = `${origin}/listing/${input.slug}`;
+  if (readiness.provider === 'sms_ir') {
+    return sendSmsIr(phone, savedSearchTemplateId(), [
+      { name: 'SEARCH', value: input.searchName },
+      { name: 'TITLE', value: input.listingTitle },
+      { name: 'LINK', value: link },
+    ]);
+  }
+  return sendGeneric(
+    phone,
+    `آگهی تازه برای «${input.searchName}»: ${input.listingTitle} — ${link}`,
+  );
 }

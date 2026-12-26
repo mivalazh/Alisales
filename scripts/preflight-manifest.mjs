@@ -52,6 +52,7 @@ export const MIGRATION_FILES = [
   '0039_saved_searches.sql',
   '0040_saved_searches_save_reopen_only.sql',
   '0041_publish_listing_transaction.sql',
+  '0042_saved_search_alerts.sql',
 ];
 
 /** Rows in `public` that the app reads or writes directly. */
@@ -92,6 +93,7 @@ export const TABLES = [
   { name: 'account_deletion_audit', migration: '0036_account_deletion_audit.sql' },
   { name: 'push_subscriptions', migration: '0025_push_subscriptions.sql' },
   { name: 'saved_searches', migration: '0039_saved_searches.sql' },
+  { name: 'saved_search_matches', migration: '0042_saved_search_alerts.sql' },
 ];
 
 /** RPCs the server calls; a missing one breaks a feature quietly. */
@@ -155,4 +157,5 @@ export const COLUMNS = [
   { table: 'vehicles', column: 'brand_search', migration: '0024_stored_search_text.sql' },
   { table: 'listings', column: 'description_search', migration: '0024_stored_search_text.sql' },
   { table: 'part_details', column: 'title_search', migration: '0024_stored_search_text.sql' },
+  { table: 'saved_searches', column: 'alert_channel', migration: '0042_saved_search_alerts.sql' },
 ];

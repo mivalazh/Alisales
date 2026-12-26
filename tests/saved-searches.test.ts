@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 /**
- * Saved searches: query canonicalisation and the fixture store's account
- * scoping. Saved searches are save/reopen only; there is no alert or bell feed.
+ * Saved searches: query canonicalisation, the fixture store's account scoping,
+ * and the opt-in alert channel (off by default).
  */
 
 let dir: string;
@@ -61,6 +61,7 @@ describe('saved search fixture store', () => {
     expect(created.search).toHaveProperty('name', 'Land Cruiser');
     expect(created.search).toHaveProperty('query', 'brand=toyota&model=land%20cruiser');
     expect(created.search).toHaveProperty('path', '/cars');
+    expect(created.search.alertChannel).toBe('off');
 
     const again = await store.createSavedSearch('user-a', {
       name: 'Land Cruiser under 5B',
@@ -80,7 +81,20 @@ describe('saved search fixture store', () => {
 
     const renamed = await store.updateSavedSearch('user-a', created.search.id, { name: 'Renamed' });
     expect(renamed?.name).toBe('Renamed');
+    const alerted = await store.updateSavedSearch('user-a', created.search.id, {
+      alertChannel: 'app',
+    });
+    expect(alerted?.alertChannel).toBe('app');
+    const preserved = await store.createSavedSearch('user-a', {
+      name: 'Kept alert',
+      query: 'brand=toyota&model=land%20cruiser',
+      path: '/cars',
+    });
+    expect(preserved.search.alertChannel).toBe('app');
     expect(await store.updateSavedSearch('user-b', created.search.id, { name: 'Blocked' })).toBeNull();
+    expect(
+      await store.updateSavedSearch('user-b', created.search.id, { alertChannel: 'sms' }),
+    ).toBeNull();
     expect(await store.deleteSavedSearch('user-b', created.search.id)).toBe(false);
     expect(await store.deleteSavedSearch('user-a', created.search.id)).toBe(true);
     expect(await store.deleteSavedSearch('user-a', other.search.id)).toBe(false);
