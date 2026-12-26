@@ -2,7 +2,11 @@ import type { ListingCardData } from './listings';
 import { listAlertSavedSearches, type SavedSearch } from './saved-search-store';
 import { matchesSavedSearch, savedSearchListingTitle } from '../saved-search-match';
 import type { SavedSearchAlertChannel } from '../saved-search';
-import { readJson, writeJson } from '../storage/demo-store';
+import {
+  readFixtureMatches,
+  writeFixtureMatches,
+  type FixtureSavedSearchMatch,
+} from './saved-search-match-fixture';
 import { admin, accountPhone } from './s2-store';
 import { dataUnavailable } from './unavailable';
 import { sendPushToUser } from '../push/send';
@@ -17,14 +21,7 @@ import { sendSavedSearchSms } from '../auth/sms';
  * retried publish inserts nothing new and sends nothing twice.
  */
 
-export interface SavedSearchMatch {
-  id: string;
-  savedSearchId: string;
-  userId: string;
-  listingId: string;
-  channel: SavedSearchAlertChannel;
-  createdAt: string;
-}
+export type SavedSearchMatch = FixtureSavedSearchMatch;
 
 interface SavedSearchMatchWithName extends SavedSearchMatch {
   searchName: string;
@@ -39,16 +36,10 @@ interface MatchRow {
   created_at: string;
 }
 
-const FILE = 'saved-search-matches.json';
 const MAX_MATCHES = 2000;
 const MAX_FEED_MATCHES = 20;
 /** Fetch extra rows so several searches matching one listing still fill the feed. */
 const FEED_SCAN_LIMIT = MAX_FEED_MATCHES * 4;
-
-function readMatches(): SavedSearchMatch[] {
-  const raw = readJson<SavedSearchMatch[]>(FILE, () => []);
-  return Array.isArray(raw) ? raw : [];
-}
 
 function mapMatch(row: MatchRow): SavedSearchMatch {
   return {
@@ -86,7 +77,9 @@ export async function listSavedSearchMatches(userId: string): Promise<SavedSearc
   const sb = admin();
   if (!sb) {
     return newestPerListing(
-      readMatches().filter((match) => match.userId === userId && match.channel === 'app'),
+      readFixtureMatches().filter(
+        (match) => match.userId === userId && match.channel === 'app',
+      ),
     );
   }
   try {
@@ -144,7 +137,7 @@ function insertFixtureMatches(
   listingId: string,
   searches: SavedSearch[],
 ): SavedSearchMatchWithName[] {
-  const all = readMatches();
+  const all = readFixtureMatches();
   const now = new Date().toISOString();
   const inserted: SavedSearchMatchWithName[] = [];
   for (const search of searches) {
@@ -162,7 +155,7 @@ function insertFixtureMatches(
     all.unshift(row);
     inserted.push({ ...row, searchName: search.name });
   }
-  if (inserted.length > 0) writeJson(FILE, all.slice(0, MAX_MATCHES));
+  if (inserted.length > 0) writeFixtureMatches(all.slice(0, MAX_MATCHES));
   return inserted;
 }
 

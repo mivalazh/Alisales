@@ -28,7 +28,9 @@ const {
   listSavedSearchMatches,
   notifySavedSearchMatches,
 } = await import('../apps/web/lib/data/saved-search-alerts');
-const { createSavedSearch } = await import('../apps/web/lib/data/saved-search-store');
+const { createSavedSearch, deleteSavedSearch } = await import(
+  '../apps/web/lib/data/saved-search-store'
+);
 
 let dir: string;
 const previous = process.env.DEMO_DATA_DIR;
@@ -220,6 +222,29 @@ describe('saved-search alert delivery', () => {
     await expect(notifySavedSearchMatches(listing)).resolves.toEqual([]);
     expect(mocks.sendPushToUser).not.toHaveBeenCalled();
     expect(mocks.sendSavedSearchSms).not.toHaveBeenCalled();
+  });
+
+  it('removes fixture match rows when their saved search is deleted', async () => {
+    const kept = await createSavedSearch('user-kept', {
+      name: 'Kept alert',
+      query: 'brand=toyota',
+      path: '/cars',
+      alertChannel: 'app',
+    });
+    const removed = await createSavedSearch('user-removed', {
+      name: 'Removed alert',
+      query: 'brand=toyota',
+      path: '/cars',
+      alertChannel: 'app',
+    });
+    await notifySavedSearchMatches(car());
+    expect(await listSavedSearchMatches('user-removed')).toHaveLength(1);
+
+    expect(await deleteSavedSearch('user-removed', removed.search.id)).toBe(true);
+    expect(await listSavedSearchMatches('user-removed')).toEqual([]);
+    expect(await listSavedSearchMatches('user-kept')).toEqual([
+      expect.objectContaining({ savedSearchId: kept.search.id, channel: 'app' }),
+    ]);
   });
 
   it('does not send anything when no saved search matches', async () => {

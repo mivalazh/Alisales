@@ -6,6 +6,7 @@ import {
 } from '../saved-search';
 import { readJson, writeJson } from '../storage/demo-store';
 import { admin } from './s2-store';
+import { removeFixtureMatchesForSearch } from './saved-search-match-fixture';
 import { dataUnavailable } from './unavailable';
 
 /**
@@ -250,6 +251,7 @@ export async function deleteSavedSearch(userId: string, id: string): Promise<boo
     const next = rows.filter((row) => !(row.id === id && row.userId === userId));
     if (next.length === rows.length) return false;
     write(next);
+    removeFixtureMatchesForSearch(id);
     return true;
   }
   const { data, error } = await sb
