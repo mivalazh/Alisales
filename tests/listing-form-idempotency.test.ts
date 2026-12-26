@@ -193,4 +193,55 @@ describe('ListingForm publish idempotency', () => {
     expect(secondBody.photos[0]?.path).toBe('seller-a/photo-2.webp');
     expect(container.textContent).toContain('Your listing is live');
   });
+
+  it('starts a new Idempotency-Key for the next listing after success and «post another listing»', async () => {
+    let calls = 0;
+    const fetchMock = vi.fn(async (url: string | URL) => {
+      if (String(url) !== '/api/listings') throw new Error(`unexpected fetch: ${url}`);
+      calls += 1;
+      return {
+        status: 201,
+        json: async () => ({ ok: true, slug: `car-listing-${calls}`, id: `car-listing-${calls}` }),
+      } as Response;
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await act(async () => {
+      root.render(createElement(ListingForm));
+    });
+
+    await act(async () => {
+      (container.querySelector('[data-testid="upload-first"]') as HTMLButtonElement).click();
+    });
+    await submit();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const firstHeaders = new Headers(
+      (fetchMock.mock.calls[0] as [string, RequestInit])[1].headers,
+    );
+    const firstKey = firstHeaders.get('Idempotency-Key');
+    expect(firstKey).toBeTruthy();
+    expect(container.textContent).toContain('Your listing is live');
+
+    const postAnother = [...container.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Post another listing'),
+    );
+    expect(postAnother).toBeDefined();
+    await act(async () => {
+      postAnother!.click();
+    });
+    await act(async () => {
+      (container.querySelector('[data-testid="upload-first"]') as HTMLButtonElement).click();
+    });
+    await submit();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const secondHeaders = new Headers(
+      (fetchMock.mock.calls[1] as [string, RequestInit])[1].headers,
+    );
+    const secondKey = secondHeaders.get('Idempotency-Key');
+    expect(secondKey).toBeTruthy();
+    expect(secondKey).not.toBe(firstKey);
+    expect(container.textContent).toContain('Your listing is live');
+  });
 });
