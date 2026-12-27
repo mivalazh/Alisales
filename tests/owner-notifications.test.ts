@@ -1,13 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ownerNotificationSummary,
+  sendOwnerAlertChannel,
   sendOwnerNotification,
   type OwnerNotification,
 } from '../apps/web/lib/owner-notify';
 
 const sms = vi.hoisted(() => ({ sendOwnerSms: vi.fn() }));
+const store = vi.hoisted(() => ({ recordOwnerAlertFailure: vi.fn() }));
 
 vi.mock('@/lib/auth/sms', () => ({ sendOwnerSms: sms.sendOwnerSms }));
+vi.mock('@/lib/owner-alert-store', () => ({
+  recordOwnerAlertFailure: store.recordOwnerAlertFailure,
+}));
 
 const fetchMock = vi.fn();
 
@@ -38,6 +43,8 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   sms.sendOwnerSms.mockReset();
   sms.sendOwnerSms.mockResolvedValue({ delivered: true });
+  store.recordOwnerAlertFailure.mockReset();
+  store.recordOwnerAlertFailure.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -69,6 +76,7 @@ describe('sendOwnerNotification', () => {
     await expect(sendOwnerNotification(ticket)).resolves.toEqual({ email: false, sms: false });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(sms.sendOwnerSms).not.toHaveBeenCalled();
+    expect(store.recordOwnerAlertFailure).not.toHaveBeenCalled();
   });
 
   it('emails the owner through Resend when configured', async () => {
@@ -95,6 +103,7 @@ describe('sendOwnerNotification', () => {
     expect(body.html).toContain('dir="rtl"');
     expect(body.text).toContain('booking-1');
     expect(body.text).toContain('مهدی رضایی');
+    expect(store.recordOwnerAlertFailure).not.toHaveBeenCalled();
   });
 
   it('sends an optional SMS when the owner phone is configured', async () => {
@@ -105,6 +114,7 @@ describe('sendOwnerNotification', () => {
     expect(sms.sendOwnerSms).toHaveBeenCalledTimes(1);
     expect(sms.sendOwnerSms.mock.calls[0]?.[0]).toBe('09120000000');
     expect(String(sms.sendOwnerSms.mock.calls[0]?.[1])).toContain('ticket-1');
+    expect(store.recordOwnerAlertFailure).not.toHaveBeenCalled();
   });
 
   it('never throws when email or SMS providers fail', async () => {
@@ -115,5 +125,64 @@ describe('sendOwnerNotification', () => {
     sms.sendOwnerSms.mockRejectedValue(new Error('sms down'));
 
     await expect(sendOwnerNotification(ticket)).resolves.toEqual({ email: false, sms: false });
+    expect(store.recordOwnerAlertFailure).toHaveBeenCalledTimes(2);
+    expect(store.recordOwnerAlertFailure).toHaveBeenCalledWith(
+      expect.objectContaining({ notification: ticket, channel: 'email', reason: 'provider_error' }),
+    );
+    expect(store.recordOwnerAlertFailure).toHaveBeenCalledWith(
+      expect.objectContaining({ notification: ticket, channel: 'sms', reason: 'provider_error' }),
+    );
+  });
+
+  it('records configured channels that fail before reaching the provider', async () => {
+    vi.stubEnv('OWNER_NOTIFICATION_EMAIL', 'owner@alisales.ir');
+    vi.stubEnv('RESEND_API_KEY', '');
+    vi.stubEnv('OWNER_NOTIFICATION_PHONE', 'not-a-phone');
+
+    await expect(sendOwnerNotification(ticket)).resolves.toEqual({ email: false, sms: false });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(sms.sendOwnerSms).not.toHaveBeenCalled();
+    expect(store.recordOwnerAlertFailure).toHaveBeenCalledWith(
+      expect.objectContaining({ channel: 'email', reason: 'not_configured' }),
+    );
+    expect(store.recordOwnerAlertFailure).toHaveBeenCalledWith(
+      expect.objectContaining({ channel: 'sms', reason: 'invalid_recipient' }),
+    );
+  });
+
+  it('keeps the SMS reason returned by the provider in the stored failure', async () => {
+    vi.stubEnv('OWNER_NOTIFICATION_PHONE', '09120000000');
+    sms.sendOwnerSms.mockResolvedValue({ delivered: false, reason: 'sandbox' });
+
+    await expect(sendOwnerNotification(ticket)).resolves.toEqual({ email: false, sms: false });
+    expect(store.recordOwnerAlertFailure).toHaveBeenCalledWith(
+      expect.objectContaining({ channel: 'sms', reason: 'sandbox' }),
+    );
+  });
+});
+
+describe('sendOwnerAlertChannel', () => {
+  it('retries only the requested channel and does not record another failure', async () => {
+    vi.stubEnv('OWNER_NOTIFICATION_EMAIL', 'owner@alisales.ir');
+    vi.stubEnv('RESEND_API_KEY', 're_owner_key');
+    vi.stubEnv('OWNER_NOTIFICATION_PHONE', '09120000000');
+
+    await expect(sendOwnerAlertChannel(ticket, 'sms')).resolves.toEqual({ delivered: true });
+    expect(sms.sendOwnerSms).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(store.recordOwnerAlertFailure).not.toHaveBeenCalled();
+  });
+
+  it('reports a missing server configuration as not_configured', async () => {
+    vi.stubEnv('OWNER_NOTIFICATION_EMAIL', '');
+    vi.stubEnv('OWNER_NOTIFICATION_PHONE', '');
+
+    await expect(sendOwnerAlertChannel(ticket, 'email')).resolves.toEqual({
+      delivered: false,
+      reason: 'not_configured',
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(store.recordOwnerAlertFailure).not.toHaveBeenCalled();
   });
 });

@@ -33,6 +33,7 @@ interface FakeDatabase {
   platform_settings: Row[];
   push_subscriptions: Row[];
   monitor_events: Row[];
+  owner_alert_failures: Row[];
   account_media_cleanup: Row[];
   account_deletion_audit: Row[];
 }
@@ -58,6 +59,7 @@ export const socialTables: FakeDatabase = {
   platform_settings: [],
   push_subscriptions: [],
   monitor_events: [],
+  owner_alert_failures: [],
   account_media_cleanup: [],
   account_deletion_audit: [],
 };

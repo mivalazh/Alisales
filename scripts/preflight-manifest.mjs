@@ -54,6 +54,7 @@ export const MIGRATION_FILES = [
   '0041_publish_listing_transaction.sql',
   '0042_saved_search_alerts.sql',
   '0043_saved_search_price_drop_alerts.sql',
+  '0044_owner_alert_failures.sql',
 ];
 
 /** Rows in `public` that the app reads or writes directly. */
@@ -90,6 +91,7 @@ export const TABLES = [
   { name: 'notification_reads', migration: '0012_notification_history.sql' },
   { name: 'health_probes', migration: '0013_health_probes.sql' },
   { name: 'monitor_events', migration: '0032_monitor_events.sql' },
+  { name: 'owner_alert_failures', migration: '0044_owner_alert_failures.sql' },
   { name: 'account_media_cleanup', migration: '0034_account_media_cleanup.sql' },
   { name: 'account_deletion_audit', migration: '0036_account_deletion_audit.sql' },
   { name: 'push_subscriptions', migration: '0025_push_subscriptions.sql' },
