@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { adminSession } from '@/lib/admin/guard';
+import { retryOwnerAlert } from '@/lib/owner-alert-retry';
 import {
   actionReport,
   bumpListing,
@@ -130,6 +131,13 @@ export async function POST(request: Request): Promise<NextResponse> {
         return NextResponse.json({ error: 'تیکت پیدا نشد.' }, { status: 400 });
       }
       return NextResponse.json({ ok: true, status: 'closed' });
+    }
+    case 'owner-alert-retry': {
+      const retried = await retryOwnerAlert(id);
+      if (!retried.ok) {
+        return NextResponse.json({ error: retried.error ?? 'تلاش دوباره انجام نشد.' }, { status: retried.httpStatus });
+      }
+      return NextResponse.json({ ok: true });
     }
     case 'inspection-update': {
       const status = body.status;

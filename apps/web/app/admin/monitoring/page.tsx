@@ -7,6 +7,7 @@ import type { MonitorVitalSummary, VitalRating } from '@/lib/monitoring/events';
 import { monitorSnapshot } from '@/lib/monitoring/store';
 import { dailyEventCount } from '@/lib/data/daily-events';
 import { listSearchMisses } from '@/lib/data/search-misses';
+import { OwnerAlertRetryButton } from '@/components/OwnerAlertRetryButton';
 
 export const metadata: Metadata = {
   title: 'پایش و سلامت',
@@ -168,6 +169,60 @@ export default async function MonitoringPage() {
         <p className="mt-1 text-xs text-muted">
           ارسال کد یا پیوند اتصال مهمان از طریق پیامک یا ایمیل که در این بازه ناموفق بوده است.
         </p>
+      </section>
+
+      <section
+        className={`rounded-card border p-4 ${
+          summary.ownerAlertFailures.length > 0
+            ? 'border-bad/40 bg-bad-soft'
+            : 'border-line bg-card'
+        }`}
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-sm font-extrabold">اعلان‌های ناموفق مالک</h2>
+          <span className="text-xs font-bold text-muted">
+            {summary.ownerAlertFailures.length > 0
+              ? `${faNumber(summary.ownerAlertFailures.length)} مورد در انتظار تلاش دوباره`
+              : 'بدون مورد باز'}
+          </span>
+        </div>
+        <p className="mt-1 text-2xl font-extrabold">
+          {faNumber(summary.ownerAlertFailures.length)}
+        </p>
+        <p className="mt-1 text-xs text-muted">
+          اعلان ایمیل یا پیامک تیکت یا نوبت کارشناسی که برای مالک ارسال نشده است. تلاش دوباره
+          فقط همان کانال را با داده ذخیره‌شده روی سرور می‌فرستد.
+        </p>
+        {summary.ownerAlertFailures.length > 0 && (
+          <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
+            {summary.ownerAlertFailures.map((failure) => (
+              <li key={failure.id} className="flex flex-col gap-3 px-3 py-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <p className="text-xs font-extrabold text-ink">
+                    {failure.kind === 'ticket' ? 'تیکت پشتیبانی' : 'نوبت کارشناسی'} ·{' '}
+                    {failure.channel === 'email' ? 'ایمیل' : 'پیامک'}
+                  </p>
+                  <p className="break-words text-xs font-bold text-ink/80">{failure.title}</p>
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-faint">
+                    <span className="break-all" dir="ltr">{failure.notificationId}</span>
+                    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span>·</span>
+                      <span>{faNumber(failure.attempts)} تلاش</span>
+                      <span>·</span>
+                      <span>{faDateTime(failure.createdAt)}</span>
+                    </span>
+                  </p>
+                  {failure.lastError && (
+                    <p className="break-words text-right text-[11px] text-bad" dir="ltr">
+                      {failure.lastError}
+                    </p>
+                  )}
+                </div>
+                <OwnerAlertRetryButton id={failure.id} disabled={!failure.retryable} retrying={failure.retrying} />
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="space-y-3">
