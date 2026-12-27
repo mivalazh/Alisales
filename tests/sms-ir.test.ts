@@ -10,6 +10,7 @@ const ENV_KEYS = [
   'SMS_IR_API_KEY',
   'SMS_IR_TEMPLATE_ID',
   'SMS_IR_SAVED_SEARCH_TEMPLATE_ID',
+  'SMS_IR_SAVED_SEARCH_PRICE_TEMPLATE_ID',
   'SMS_API_KEY',
   'SMS_SENDER',
   'SMS_API_URL',
@@ -196,6 +197,39 @@ describe('saved-search alert SMS', () => {
       parameters: [
         { name: 'SEARCH', value: 'Land Cruiser' },
         { name: 'TITLE', value: 'Land Cruiser VXR' },
+        { name: 'LINK', value: 'https://alisales.ir/listing/car-abc' },
+      ],
+    });
+  });
+
+  it('uses the price-drop template with both prices', async () => {
+    process.env.SMS_IR_API_KEY = 'sms-ir-key';
+    process.env.SMS_IR_TEMPLATE_ID = '100001';
+    process.env.SMS_IR_SAVED_SEARCH_TEMPLATE_ID = '300003';
+    process.env.SMS_IR_SAVED_SEARCH_PRICE_TEMPLATE_ID = '300004';
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://alisales.ir';
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ status: 1, data: { messageId: 52 } }), { status: 200 }),
+    );
+
+    await expect(
+      sendSavedSearchSms('09120000001', {
+        searchName: 'Land Cruiser',
+        listingTitle: 'Land Cruiser VXR',
+        slug: 'car-abc',
+        priceDrop: { previousPriceIRR: 1_500_000_000, priceIRR: 1_300_000_000 },
+      }),
+    ).resolves.toEqual({ delivered: true });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({
+      mobile: '09120000001',
+      templateId: 300004,
+      parameters: [
+        { name: 'SEARCH', value: 'Land Cruiser' },
+        { name: 'TITLE', value: 'Land Cruiser VXR' },
+        { name: 'PREVIOUS', value: '150,000,000' },
+        { name: 'PRICE', value: '130,000,000' },
         { name: 'LINK', value: 'https://alisales.ir/listing/car-abc' },
       ],
     });

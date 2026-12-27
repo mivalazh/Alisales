@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ListingCardData } from '../apps/web/lib/data/listings';
+import type { ListingEvent } from '../apps/web/lib/data/notification-store';
 
 const mocks = vi.hoisted(() => ({
   accountPhone: vi.fn(async (userId: string) =>
@@ -27,6 +28,7 @@ const { matchesSavedSearch } = await import('../apps/web/lib/saved-search-match'
 const {
   listSavedSearchMatches,
   notifySavedSearchMatches,
+  notifySavedSearchPriceDrop,
 } = await import('../apps/web/lib/data/saved-search-alerts');
 const { createSavedSearch, deleteSavedSearch } = await import(
   '../apps/web/lib/data/saved-search-store'
@@ -245,6 +247,84 @@ describe('saved-search alert delivery', () => {
     expect(await listSavedSearchMatches('user-kept')).toEqual([
       expect.objectContaining({ savedSearchId: kept.search.id, channel: 'app' }),
     ]);
+  });
+
+  it('alerts saved searches again when the matching listing drops its price', async () => {
+    const app = await createSavedSearch('user-app', {
+      name: 'Under 1.4b alert',
+      query: 'brand=toyota&priceTo=1400000000',
+      path: '/cars',
+      alertChannel: 'app',
+    });
+    const sms = await createSavedSearch('user-sms', {
+      name: 'Toyota SMS alert',
+      query: 'brand=toyota',
+      path: '/cars',
+      alertChannel: 'sms',
+    });
+
+    // The first price does not fit the app search, so publish alerts only SMS.
+    expect((await notifySavedSearchMatches(car())).map((match) => match.savedSearchId)).toEqual([
+      sms.search.id,
+    ]);
+    mocks.sendPushToUser.mockClear();
+    mocks.sendSavedSearchSms.mockClear();
+
+    const first: ListingEvent = {
+      id: 'event-1',
+      listingId: 'listing-1',
+      kind: 'price_drop',
+      previousPriceIRR: 1_500_000_000,
+      priceIRR: 1_300_000_000,
+      createdAt: '2026-12-26T11:00:00.000Z',
+    };
+    const dropped = car({ priceIRR: 1_300_000_000 });
+    const matches = await notifySavedSearchPriceDrop(dropped, first);
+    expect(matches.map((match) => match.savedSearchId).sort()).toEqual(
+      [app.search.id, sms.search.id].sort(),
+    );
+    expect(mocks.sendPushToUser).toHaveBeenCalledTimes(1);
+    expect(mocks.sendPushToUser).toHaveBeenCalledWith(
+      'user-app',
+      expect.objectContaining({
+        title: expect.stringContaining('کاهش قیمت'),
+        tag: 'saved-search-price-listing-1',
+      }),
+    );
+    expect(mocks.sendSavedSearchSms).toHaveBeenCalledWith('09120000002', {
+      searchName: 'Toyota SMS alert',
+      listingTitle: 'Land Cruiser VXR',
+      slug: 'car-1',
+      priceDrop: { previousPriceIRR: 1_500_000_000, priceIRR: 1_300_000_000 },
+    });
+
+    const feed = await listSavedSearchMatches('user-app');
+    expect(feed).toHaveLength(1);
+    expect(feed[0]).toMatchObject({
+      kind: 'price_drop',
+      listingEventId: 'event-1',
+      previousPriceIRR: 1_500_000_000,
+      priceIRR: 1_300_000_000,
+    });
+
+    // The same recorded event is not sent twice.
+    mocks.sendPushToUser.mockClear();
+    mocks.sendSavedSearchSms.mockClear();
+    await expect(notifySavedSearchPriceDrop(dropped, first)).resolves.toEqual([]);
+    expect(mocks.sendPushToUser).not.toHaveBeenCalled();
+    expect(mocks.sendSavedSearchSms).not.toHaveBeenCalled();
+
+    // A later drop is a new event and reaches the same buyer again.
+    expect(
+      (
+        await notifySavedSearchPriceDrop(car({ priceIRR: 1_200_000_000 }), {
+          ...first,
+          id: 'event-2',
+          previousPriceIRR: 1_300_000_000,
+          priceIRR: 1_200_000_000,
+        })
+      ).map((match) => match.savedSearchId).sort(),
+    ).toEqual([app.search.id, sms.search.id].sort());
   });
 
   it('does not send anything when no saved search matches', async () => {

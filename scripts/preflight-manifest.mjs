@@ -53,6 +53,7 @@ export const MIGRATION_FILES = [
   '0040_saved_searches_save_reopen_only.sql',
   '0041_publish_listing_transaction.sql',
   '0042_saved_search_alerts.sql',
+  '0043_saved_search_price_drop_alerts.sql',
 ];
 
 /** Rows in `public` that the app reads or writes directly. */
@@ -158,4 +159,7 @@ export const COLUMNS = [
   { table: 'listings', column: 'description_search', migration: '0024_stored_search_text.sql' },
   { table: 'part_details', column: 'title_search', migration: '0024_stored_search_text.sql' },
   { table: 'saved_searches', column: 'alert_channel', migration: '0042_saved_search_alerts.sql' },
+  { table: 'saved_search_matches', column: 'listing_event_id', migration: '0043_saved_search_price_drop_alerts.sql' },
+  { table: 'saved_search_matches', column: 'previous_price_irr', migration: '0043_saved_search_price_drop_alerts.sql' },
+  { table: 'saved_search_matches', column: 'price_irr', migration: '0043_saved_search_price_drop_alerts.sql' },
 ];

@@ -9,6 +9,9 @@
  *   SMS_IR_SUPPORT_TEMPLATE_ID        approved template for ticket tracking codes
  *   SMS_IR_SAVED_SEARCH_TEMPLATE_ID   approved template for saved-search alerts
  *                                      (variables: SEARCH, TITLE, LINK)
+ *   SMS_IR_SAVED_SEARCH_PRICE_TEMPLATE_ID
+ *                                      approved template for price-drop alerts
+ *                                      (variables: SEARCH, TITLE, PREVIOUS, PRICE, LINK)
  *
  * The generic adapter remains available for Kavenegar-style gateways:
  *   SMS_API_KEY   provider token
@@ -71,6 +74,11 @@ function supportTemplateId(): number | null {
 /** Saved-search alerts have their own approved template; no login/support reuse. */
 function savedSearchTemplateId(): number | null {
   return templateId('SMS_IR_SAVED_SEARCH_TEMPLATE_ID');
+}
+
+/** A price drop is a different approved message from a new listing. */
+function savedSearchPriceTemplateId(): number | null {
+  return templateId('SMS_IR_SAVED_SEARCH_PRICE_TEMPLATE_ID');
 }
 
 function smsIrKey(): string {
@@ -271,6 +279,10 @@ async function sendGeneric(phone: string, text: string): Promise<SmsDelivery> {
   }
 }
 
+function tomanText(value: number): string {
+  return Math.round(value / 10).toLocaleString('en-US');
+}
+
 function codeParameters(code: string): SmsParameter[] {
   return [
     { name: 'CODE', value: code },
@@ -313,21 +325,40 @@ export async function sendSupportCodeSms(phone: string, code: string): Promise<S
  */
 export async function sendSavedSearchSms(
   phone: string,
-  input: { searchName: string; listingTitle: string; slug: string },
+  input: {
+    searchName: string;
+    listingTitle: string;
+    slug: string;
+    priceDrop?: { previousPriceIRR: number; priceIRR: number };
+  },
 ): Promise<SmsDelivery> {
   const readiness = smsReadiness();
   if (!readiness.configured) return { delivered: false, reason: 'not_configured' };
   const origin = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://alisales.ir').replace(/\/$/, '');
   const link = `${origin}/listing/${input.slug}`;
+  const drop = input.priceDrop;
   if (readiness.provider === 'sms_ir') {
-    return sendSmsIr(phone, savedSearchTemplateId(), [
+    const parameters: SmsParameter[] = [
       { name: 'SEARCH', value: input.searchName },
       { name: 'TITLE', value: input.listingTitle },
+      ...(drop
+        ? [
+            { name: 'PREVIOUS', value: tomanText(drop.previousPriceIRR) },
+            { name: 'PRICE', value: tomanText(drop.priceIRR) },
+          ]
+        : []),
       { name: 'LINK', value: link },
-    ]);
+    ];
+    return sendSmsIr(
+      phone,
+      drop ? savedSearchPriceTemplateId() : savedSearchTemplateId(),
+      parameters,
+    );
   }
   return sendGeneric(
     phone,
-    `آگهی تازه برای «${input.searchName}»: ${input.listingTitle} — ${link}`,
+    drop
+      ? `کاهش قیمت برای «${input.searchName}»: ${input.listingTitle} از ${tomanText(drop.previousPriceIRR)} به ${tomanText(drop.priceIRR)} تومان — ${link}`
+      : `آگهی تازه برای «${input.searchName}»: ${input.listingTitle} — ${link}`,
   );
 }

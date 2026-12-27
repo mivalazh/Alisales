@@ -39,6 +39,9 @@ interface MatchRow {
   user_id: string;
   listing_id: string;
   channel: string;
+  listing_event_id?: string | null;
+  previous_price_irr?: number | null;
+  price_irr?: number | null;
   created_at: string;
 }
 
@@ -148,7 +151,10 @@ function makeClient() {
         const filters: Array<(row: MatchRow) => boolean> = [];
         const chain: any = {
           upsert(rows: Array<Omit<MatchRow, 'id' | 'created_at'>>, options: { onConflict: string; ignoreDuplicates?: boolean }) {
-            if (options.onConflict !== 'saved_search_id,listing_id' || !options.ignoreDuplicates) {
+            if (
+              options.onConflict !== 'saved_search_id,listing_id,listing_event_id' ||
+              !options.ignoreDuplicates
+            ) {
               throw new Error('unexpected upsert options');
             }
             const fresh = rows.filter(
@@ -156,7 +162,8 @@ function makeClient() {
                 !matches.some(
                   (existing) =>
                     existing.saved_search_id === row.saved_search_id &&
-                    existing.listing_id === row.listing_id,
+                    existing.listing_id === row.listing_id &&
+                    (existing.listing_event_id ?? null) === (row.listing_event_id ?? null),
                 ),
             );
             const inserted = fresh.map((row) => ({
@@ -304,5 +311,41 @@ describe('hosted saved-search alert fan-out', () => {
     expect(inserted.map((match) => match.savedSearchId)).toEqual(['search-sms']);
     expect(mocks.sendPushToUser).not.toHaveBeenCalled();
     expect(mocks.sendSavedSearchSms).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends and stores one alert per recorded price-drop event', async () => {
+    const alerts = await import('../apps/web/lib/data/saved-search-alerts');
+    const card = { ...listingCard(), priceIRR: 1_300_000_000 };
+    const event = {
+      id: 'event-1',
+      listingId: 'uuid-listing-1',
+      kind: 'price_drop' as const,
+      previousPriceIRR: 1_500_000_000,
+      priceIRR: 1_300_000_000,
+      createdAt: '2026-12-26T11:00:00.000Z',
+    };
+
+    const inserted = await alerts.notifySavedSearchPriceDrop(card, event);
+    expect(inserted.map((match) => match.savedSearchId).sort()).toEqual([
+      'search-app',
+      'search-sms',
+    ]);
+    expect(matches).toHaveLength(2);
+    expect(inserted.every((match) => match.kind === 'price_drop')).toBe(true);
+    expect(matches.every((match) => match.listing_event_id === 'event-1')).toBe(true);
+    expect(
+      matches.every(
+        (match) => match.previous_price_irr === 1_500_000_000 && match.price_irr === 1_300_000_000,
+      ),
+    ).toBe(true);
+    expect(mocks.sendPushToUser).toHaveBeenCalledTimes(1);
+    expect(mocks.sendSavedSearchSms).toHaveBeenCalledTimes(1);
+
+    mocks.sendPushToUser.mockClear();
+    mocks.sendSavedSearchSms.mockClear();
+    await expect(alerts.notifySavedSearchPriceDrop(card, event)).resolves.toEqual([]);
+    expect(matches).toHaveLength(2);
+    expect(mocks.sendPushToUser).not.toHaveBeenCalled();
+    expect(mocks.sendSavedSearchSms).not.toHaveBeenCalled();
   });
 });
