@@ -152,11 +152,25 @@ async function handleGet(): Promise<NextResponse> {
       if (!listing) continue;
       const searchName =
         searchNames.get(match.savedSearchId) ?? t('جستجوی ذخیره‌شده', 'Saved search');
+      const title = savedSearchListingTitle(listing);
+      const drop =
+        match.kind === 'price_drop' &&
+        match.previousPriceIRR !== null &&
+        match.priceIRR !== null
+          ? { previousPriceIRR: match.previousPriceIRR, priceIRR: match.priceIRR }
+          : null;
       items.push({
         id: `saved-search-match-${match.id}`,
         kind: 'saved_search_match',
-        title: t('آگهی تازه مطابق جستجوی شما', 'New listing matches your saved search'),
-        body: `${searchName}: ${savedSearchListingTitle(listing)}`,
+        title: drop
+          ? t('کاهش قیمت آگهی مطابق جستجوی شما', 'A matching listing dropped its price')
+          : t('آگهی تازه مطابق جستجوی شما', 'New listing matches your saved search'),
+        body: drop
+          ? t(
+              `${searchName}: ${title} — از ${toman(drop.previousPriceIRR)} به ${toman(drop.priceIRR)} تومان`,
+              `${searchName}: ${title} — from ${toman(drop.previousPriceIRR)} to ${toman(drop.priceIRR)} Toman`,
+            )
+          : `${searchName}: ${title}`,
         href: `/listing/${listing.slug}`,
         createdAt: match.createdAt,
       });

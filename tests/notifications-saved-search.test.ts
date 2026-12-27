@@ -15,6 +15,9 @@ const state = vi.hoisted(() => ({
       userId: 'user-a',
       listingId: 'listing-1',
       channel: 'app',
+      kind: 'new_listing',
+      previousPriceIRR: null,
+      priceIRR: null,
       createdAt: '2026-12-26T10:00:00.000Z',
     },
   ],
@@ -83,6 +86,9 @@ beforeEach(() => {
       userId: 'user-a',
       listingId: 'listing-1',
       channel: 'app',
+      kind: 'new_listing',
+      previousPriceIRR: null,
+      priceIRR: null,
       createdAt: '2026-12-26T10:00:00.000Z',
     },
   ];
@@ -116,6 +122,33 @@ describe('GET /api/notifications — saved-search matches', () => {
       body: 'Land Cruiser: Land Cruiser VXR',
       href: '/listing/land-cruiser-vxr',
       createdAt: '2026-12-26T10:00:00.000Z',
+    });
+  });
+
+  it('shows a price-drop match with the old and new price', async () => {
+    state.matches = [
+      {
+        id: 'match-drop',
+        savedSearchId: 'search-1',
+        userId: 'user-a',
+        listingId: 'listing-1',
+        channel: 'app',
+        kind: 'price_drop',
+        previousPriceIRR: 1_500_000_000,
+        priceIRR: 1_300_000_000,
+        createdAt: '2026-12-26T11:00:00.000Z',
+      },
+    ];
+    const response = await GET();
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.items).toContainEqual({
+      id: 'saved-search-match-match-drop',
+      kind: 'saved_search_match',
+      title: 'A matching listing dropped its price',
+      body: 'Land Cruiser: Land Cruiser VXR — from 150,000,000 to 130,000,000 Toman',
+      href: '/listing/land-cruiser-vxr',
+      createdAt: '2026-12-26T11:00:00.000Z',
     });
   });
 
