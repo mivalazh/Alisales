@@ -48,8 +48,16 @@ export interface ListingPatch {
 }
 
 export type UpdateResult =
-  | { ok: true }
+  | {
+      ok: true;
+      /** Present when this edit lowered the price; the route alerts saved searches. */
+      priceDrop?: { previousPriceIRR: number; priceIRR: number };
+    }
   | { ok: false; status: 400 | 403 | 404 | 500; message: string };
+
+function numberOrNull(value: unknown): number | null {
+  return value === null || value === undefined ? null : Number(value);
+}
 
 function slugFor(kind: 'vehicle' | 'part'): string {
   const stamp = Date.now().toString(36);
@@ -235,7 +243,7 @@ export async function updateHostedListing(input: {
 
   const existing = await sb
     .from('listings')
-    .select('id, created_by, vehicle_id, kind')
+    .select('id, created_by, vehicle_id, kind, price_irr')
     .eq('id', input.id)
     .maybeSingle();
   if (existing.error) {
@@ -254,6 +262,12 @@ export async function updateHostedListing(input: {
       return { ok: false, status: 403, message: 'photo path does not belong to seller' };
     }
   }
+
+  const previousPriceIRR = numberOrNull(existing.data.price_irr);
+  const priceDrop =
+    patch.priceIRR !== undefined && previousPriceIRR !== null && patch.priceIRR < previousPriceIRR
+      ? { previousPriceIRR, priceIRR: patch.priceIRR }
+      : null;
 
   const vehicleId = existing.data.vehicle_id ? String(existing.data.vehicle_id) : null;
   if (patch.vin !== undefined && (existing.data.kind === 'part' || !vehicleId)) {
@@ -316,7 +330,7 @@ export async function updateHostedListing(input: {
     }
   }
 
-  return { ok: true };
+  return { ok: true, ...(priceDrop ? { priceDrop } : {}) };
 }
 
 /** Fixture-mode publish: same response shape, local JSON store. */

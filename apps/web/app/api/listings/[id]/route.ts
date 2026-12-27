@@ -6,7 +6,9 @@ import { forgetMyListing } from '@/lib/data/my-listings-cookie';
 import { updateHostedListing, type ListingPatch } from '@/lib/data/publish-store';
 import { isOwnedPhotoPath } from '@/lib/data/photo-rules';
 import { removeDevListing, updateDevListing } from '@/lib/data/dev-store';
-import { recordListingEvent } from '@/lib/data/notification-store';
+import { latestPriceDropEvent, recordListingEvent } from '@/lib/data/notification-store';
+import { notifySavedSearchPriceDrop } from '@/lib/data/saved-search-alerts';
+import { afterResponse } from '@/lib/after-response';
 
 const VIN_FOR_VEHICLES_ONLY = 'شماره شاسی فقط برای آگهی‌های خودرو قابل ویرایش است.';
 
@@ -70,6 +72,15 @@ export async function PATCH(
 
   if (admin()) {
     const result = await updateHostedListing({ id, sellerId: session.sub, patch });
+    if (result.ok) {
+      if (result.priceDrop) {
+        afterResponse(async () => {
+          const [card, event] = await Promise.all([listingById(id), latestPriceDropEvent(id)]);
+          if (card && event) await notifySavedSearchPriceDrop(card, event);
+        });
+      }
+      return NextResponse.json({ ok: true });
+    }
     if (!result.ok) {
       if (result.status === 404) {
         return NextResponse.json({ error: 'آگهی پیدا نشد.' }, { status: 404 });
@@ -85,7 +96,6 @@ export async function PATCH(
         { status: 500 },
       );
     }
-    return NextResponse.json({ ok: true });
   }
 
   const { devListings } = await import('@/lib/data/dev-store');
@@ -126,11 +136,15 @@ export async function PATCH(
   });
 
   if (priceDropped && patch.priceIRR !== undefined) {
-    await recordListingEvent({
+    const event = await recordListingEvent({
       listingId: id,
       kind: 'price_drop',
       previousPriceIRR: existing.priceIRR,
       priceIRR: patch.priceIRR,
+    });
+    afterResponse(async () => {
+      const card = await listingById(id);
+      if (card) await notifySavedSearchPriceDrop(card, event);
     });
   }
 

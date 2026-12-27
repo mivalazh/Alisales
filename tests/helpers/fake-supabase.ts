@@ -15,6 +15,7 @@ type Row = Record<string, unknown>;
 interface FakeDatabase {
   users: Row[];
   listings: Row[];
+  listing_events: Row[];
   vehicles: Row[];
   listing_photos: Row[];
   showrooms: Row[];
@@ -39,6 +40,7 @@ interface FakeDatabase {
 export const socialTables: FakeDatabase = {
   users: [],
   listings: [],
+  listing_events: [],
   vehicles: [],
   listing_photos: [],
   showrooms: [],

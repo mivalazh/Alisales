@@ -116,6 +116,37 @@ export async function recordListingEvent(input: {
   return event;
 }
 
+/**
+ * Newest recorded price drop for one listing, or null when none is stored.
+ * Used after an edit so the saved-search fan-out uses the event the database
+ * (or the fixture store) already recorded, not a second price diff.
+ */
+export async function latestPriceDropEvent(listingId: string): Promise<ListingEvent | null> {
+  const sb = admin();
+  if (!sb) {
+    return (
+      read()
+        .events.filter((event) => event.listingId === listingId && event.kind === 'price_drop')
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null
+    );
+  }
+  try {
+    const { data, error } = await sb
+      .from('listing_events')
+      .select('id, listing_id, kind, price_irr, previous_price_irr, created_at')
+      .eq('listing_id', listingId)
+      .eq('kind', 'price_drop')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error || !data) return null;
+    return mapEvent(data as EventRow);
+  } catch (error) {
+    console.warn('[alisales] price-drop event lookup failed:', error);
+    return null;
+  }
+}
+
 /** Newest events for the given listings, newest first. */
 export async function listListingEvents(
   listingIds: readonly string[],
