@@ -40,7 +40,7 @@ export function CategoryCards({
   ];
 
   return (
-    <div className="my-3 grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4">
       {cards.map((card) => (
         <Link
           key={card.key}

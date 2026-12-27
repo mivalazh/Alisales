@@ -68,10 +68,8 @@ function HomeCatalogueView({
         : null;
 
   return (
-    <>
-      <div className="mb-3 mt-3 sm:mt-4">
-        <CategorySwitch />
-      </div>
+    <div className="space-y-4">
+      <CategorySwitch />
       <a
         href={RENTAL_URL}
         target="_blank"
@@ -80,7 +78,7 @@ function HomeCatalogueView({
           'پورتال رنت خودرو، موتور و یات کیش — به‌زودی در rent.alisales.ir',
           'Kish car, bike and jet-ski rental portal — coming soon at rent.alisales.ir',
         )}
-        className="mb-3 flex items-center gap-3 rounded-2xl border border-[#c5dc1e]/70 bg-[#DEF434]/20 px-3 py-2.5 transition hover:border-[#c5dc1e] hover:bg-[#DEF434]/30 dark:border-[#DEF434]/25 dark:bg-[#DEF434]/10"
+        className="flex items-center gap-3 rounded-2xl border border-[#c5dc1e]/70 bg-[#DEF434]/20 px-3 py-2.5 transition hover:border-[#c5dc1e] hover:bg-[#DEF434]/30 dark:border-[#DEF434]/25 dark:bg-[#DEF434]/10"
       >
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#DEF434] text-sm font-black text-[#111144] shadow-sm">
           R
@@ -101,13 +99,13 @@ function HomeCatalogueView({
         </span>
       </a>
       {(groupLabel || kindLabel) && (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-[var(--radius-pill)] border border-cta bg-cta-soft px-3 py-1.5 text-xs font-extrabold text-ink">
             {groupLabel ?? kindLabel}
           </span>
           <Link
             href="/"
-            className="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-3 py-1.5 text-xs font-bold text-ink transition hover:border-line-strong"
+            className="inline-flex min-h-11 items-center rounded-full border border-[#111144]/12 bg-transparent px-3 py-1.5 text-xs font-bold text-ink transition hover:border-[#111144]/25 dark:border-white/10"
           >
             {t('حذف دسته‌بندی', 'Clear category')}
           </Link>
@@ -123,7 +121,7 @@ function HomeCatalogueView({
         partCount={partCount}
         sortBar="bottom"
       />
-    </>
+    </div>
   );
 }
 

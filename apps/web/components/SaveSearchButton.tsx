@@ -140,7 +140,7 @@ export function SaveSearchButton({ defaultName }: { defaultName?: string }) {
       <button
         type="button"
         onClick={openDialog}
-        className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-pill)] border border-line bg-card px-2.5 py-1.5 text-[11px] font-extrabold text-ink transition hover:border-line-strong sm:px-3 sm:py-2 sm:text-xs"
+        className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[#111144]/12 bg-transparent px-2.5 py-1.5 text-[11px] font-extrabold text-ink transition hover:border-[#111144]/25 dark:border-white/10 dark:hover:border-white/20 sm:px-3 sm:py-2 sm:text-xs"
       >
         <Icon name="bookmark" size={15} />
         <span className="hidden sm:inline">{t('ذخیره جستجو', 'Save search')}</span>

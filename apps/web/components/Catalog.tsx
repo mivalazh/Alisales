@@ -179,7 +179,7 @@ export function Catalog({
       type="button"
       onClick={() => setPanelOpen((v) => !v)}
       aria-expanded={panelOpen}
-      className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-pill)] border border-line bg-card px-2.5 py-1.5 text-[11px] font-extrabold text-ink transition hover:border-line-strong sm:px-3 sm:py-2 sm:text-xs"
+      className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[#111144]/12 bg-transparent px-2.5 py-1.5 text-[11px] font-extrabold text-ink transition hover:border-[#111144]/25 dark:border-white/10 dark:hover:border-white/20 sm:px-3 sm:py-2 sm:text-xs"
     >
       <Icon name="sliders" size={15} />
       {t('فیلترها', 'Filters')}
@@ -196,7 +196,7 @@ export function Catalog({
       type="button"
       onClick={() => setSheetOpen(true)}
       aria-expanded={sheetOpen}
-      className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-pill)] border border-line bg-card px-2.5 py-1.5 text-[11px] font-extrabold text-ink transition hover:border-line-strong sm:px-3 sm:py-2 sm:text-xs"
+      className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[#111144]/12 bg-transparent px-2.5 py-1.5 text-[11px] font-extrabold text-ink transition hover:border-[#111144]/25 dark:border-white/10 dark:hover:border-white/20 sm:px-3 sm:py-2 sm:text-xs"
     >
       <Icon name="sliders" size={15} />
       {t('فیلترها', 'Filters')}
@@ -236,7 +236,7 @@ export function Catalog({
 
       {/* One compact row under the stories: filters, sort and the grid/list
           switch. The result count lives in the results themselves. */}
-      <div className="flex items-center justify-between gap-2 bg-transparent py-2">
+      <div className="flex flex-wrap items-center gap-2">
         {category && (
           <FilterBar
             category={category}
@@ -249,7 +249,7 @@ export function Catalog({
         {!category && !filterSystem && genericFilterButton}
         {customFilterButton}
 
-        <div className="ms-auto flex min-w-0 shrink-0 items-center gap-2">
+        <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
           <SaveSearchButton defaultName={filters.q ?? filters.model ?? filters.brand[0] ?? undefined} />
           <SortControl value={sort} onChange={(key) => commit(filters, key)} />
           <ViewModeToggle value={view} onChange={changeView} />
@@ -260,7 +260,7 @@ export function Catalog({
           Keeping them out of the sort box means a long chip list can never
           squeeze «حذف همه» / the count into clipped vertical text. */}
       {filterCount > 0 && (
-        <div className="flex flex-wrap items-center gap-2 bg-transparent py-2">
+        <div className="flex flex-wrap items-center gap-2">
           <FilterChips filters={filters} onChange={(f) => commit(f)} />
         </div>
       )}

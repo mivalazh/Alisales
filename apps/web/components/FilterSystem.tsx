@@ -873,7 +873,7 @@ export function FilterBar({
       <button
         type="button"
         onClick={onOpen}
-        className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-pill)] border border-line bg-card px-3 py-2 text-xs font-extrabold text-ink transition hover:border-line-strong"
+        className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[#111144]/12 bg-transparent px-3 py-2 text-xs font-extrabold text-ink transition hover:border-[#111144]/25 dark:border-white/10 dark:hover:border-white/20"
       >
         <Icon name="sliders" size={15} />
         {t('فیلترها', 'Filters')}

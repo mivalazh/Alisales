@@ -177,7 +177,7 @@ export function SearchBar({
           aria-label={t('جستجوی آگهی', 'Search listings')}
           aria-expanded={open}
           aria-controls="search-suggestions"
-          className="field pe-10"
+          className="field border-[#111144]/12 bg-transparent pe-10 focus:border-cta dark:border-white/10"
         />
       </form>
 

@@ -164,7 +164,7 @@ export function Stories({ stories, label = 'داستان‌های آگهی' }: {
   };
 
   return (
-    <section aria-label={t(label)} className="rounded-card border border-line/50 bg-transparent p-2 sm:p-3">
+    <section aria-label={t(label)}>
       {rail.length === 0 ? (
         // No stories yet: a compact invitation instead of an empty 160px box.
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -183,7 +183,7 @@ export function Stories({ stories, label = 'داستان‌های آگهی' }: {
       ) : (
         <ul
           aria-label={t(label)}
-          className="flex snap-x snap-mandatory items-start gap-3 overflow-x-auto overflow-y-visible px-0.5 py-2.5 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex snap-x snap-mandatory items-start gap-3 overflow-x-auto overflow-y-visible px-0.5 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           <AddStoryTile onClick={openAdd} />
           {rail.map((story, index) => (
