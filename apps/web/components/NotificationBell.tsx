@@ -38,6 +38,13 @@ function timeValue(iso: string): number {
   return Number.isFinite(time) ? time : 0;
 }
 
+/** The later read marker wins, so a stale inbox read cannot roll the badge back. */
+function laterReadAt(current: string | null, next: string | null): string | null {
+  if (!next) return current;
+  if (!current) return next;
+  return timeValue(next) > timeValue(current) ? next : current;
+}
+
 function relative(iso: string, lang: 'fa' | 'en'): string {
   const diff = Date.now() - Date.parse(iso);
   if (!Number.isFinite(diff)) return '';
@@ -98,7 +105,9 @@ export function NotificationBell({ authed }: { authed: boolean }) {
         }
         setSyncError(false);
         if (Array.isArray(data.items)) setServerItems(data.items);
-        if ('readAt' in data) setServerReadAt(data.readAt ?? null);
+        if ('readAt' in data) {
+          setServerReadAt((current) => laterReadAt(current, data.readAt ?? null));
+        }
         if (Array.isArray(data.readIds)) setReadIds(data.readIds);
       })
       .catch(() => {
@@ -187,12 +196,15 @@ export function NotificationBell({ authed }: { authed: boolean }) {
   }
 
   function markAllRead(): void {
-    setServerReadAt(new Date().toISOString());
+    const readAt = new Date().toISOString();
+    setServerReadAt((current) => laterReadAt(current, readAt));
     if (!authed) return;
     fetch('/api/notifications', { method: 'POST', cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { readAt?: string } | null) => {
-        if (data?.readAt) setServerReadAt(data.readAt);
+        if (data?.readAt) {
+          setServerReadAt((current) => laterReadAt(current, data.readAt ?? null));
+        }
       })
       .catch(() => undefined);
   }

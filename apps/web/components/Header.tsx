@@ -155,12 +155,6 @@ export function Header() {
   const isActive = useActivePath();
   const { lang, t, toggleLanguage } = useI18n();
   const [rentalSoon, setRentalSoon] = useState(false);
-  const hideAssistant =
-    /^\/chats\/[^/]+/.test(pathname ?? '') ||
-    pathname === '/support' ||
-    pathname === '/new' ||
-    pathname?.startsWith('/edit/') ||
-    /^\/listing\/[^/]+/.test(pathname ?? '');
 
   // The shell is static, so the account state cannot come from the layout's
   // server render any more: it is read from /api/auth/me after hydration, and
@@ -453,7 +447,7 @@ export function Header() {
                   <DrawerLink
                     href="/about"
                     label={t('درباره ما', 'About us')}
-                    icon="sparkle"
+                    icon="badgeCheck"
                     active={pathname === '/about'}
                   />
                 </DrawerSection>
