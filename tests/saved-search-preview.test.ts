@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 /**
- * The preview behind a saved search: how many live listings already match, so
- * a new search never opens into an empty bell.
+ * The preview behind a saved search: an accurate count of the live listings
+ * that already match, without returning listing objects to the page.
  */
 
 const mocks = vi.hoisted(() => ({
@@ -72,7 +72,7 @@ function car(id: string, priceIRR: number, model = 'Toyota') {
 }
 
 describe('previewSavedSearch', () => {
-  it('counts and lists live matches for the saved query', async () => {
+  it('returns only the live match count for the saved query', async () => {
     const created = await createSavedSearch('user-a', {
       name: 'Toyota SUV',
       query: 'brand=toyota&body=suv',
@@ -84,13 +84,35 @@ describe('previewSavedSearch', () => {
     ]);
 
     const preview = await previewSavedSearch(created.search, false);
-    expect(preview.total).toBe(2);
-    expect(preview.listings).toHaveLength(2);
+    expect(preview).toEqual({ total: 2 });
+    expect(preview).not.toHaveProperty('listings');
     const [filters, category, page] = mocks.searchListings.mock.calls[0]!;
     expect(filters.brand).toEqual(['toyota']);
     expect(filters.city).toEqual(['kish']);
     expect(category).toBe('car');
-    expect(page).toEqual({ limit: 48, offset: 0 });
+    expect(page).toEqual({ limit: 100, offset: 0 });
+  });
+
+  it('walks every page so the count is not capped at the first page', async () => {
+    const created = await createSavedSearch('user-a', {
+      name: 'All Toyotas',
+      query: 'brand=toyota',
+      path: '/cars',
+    });
+    mocks.searchListings
+      .mockResolvedValueOnce(
+        Array.from({ length: 100 }, (_, index) => car(`listing-${index}`, 1_500_000_000)),
+      )
+      .mockResolvedValueOnce(
+        Array.from({ length: 25 }, (_, index) => car(`extra-${index}`, 1_200_000_000)),
+      );
+
+    const preview = await previewSavedSearch(created.search, false);
+    expect(preview).toEqual({ total: 125 });
+    expect(mocks.searchListings.mock.calls.map((call) => call[2])).toEqual([
+      { limit: 100, offset: 0 },
+      { limit: 100, offset: 100 },
+    ]);
   });
 
   it('reports no matches when nothing matches', async () => {
@@ -102,11 +124,11 @@ describe('previewSavedSearch', () => {
     mocks.searchListings.mockResolvedValue([]);
 
     const preview = await previewSavedSearch(created.search, false);
-    expect(preview).toEqual({ listings: [], total: 0 });
+    expect(preview).toEqual({ total: 0 });
     const [filters, category, page] = mocks.searchListings.mock.calls[0]!;
     expect(filters.brand).toEqual(['honda']);
     expect(category).toBe('motorcycle');
-    expect(page).toEqual({ limit: 48, offset: 0 });
+    expect(page).toEqual({ limit: 100, offset: 0 });
   });
 
   it('honours a saved city instead of the launch city', async () => {
@@ -118,7 +140,7 @@ describe('previewSavedSearch', () => {
     mocks.searchListings.mockResolvedValue([]);
 
     const preview = await previewSavedSearch(created.search, true);
-    expect(preview).toEqual({ listings: [], total: 0 });
+    expect(preview).toEqual({ total: 0 });
     expect(mocks.searchListings.mock.calls[0]?.[0].city).toEqual(['mashhad']);
   });
 
@@ -153,8 +175,8 @@ describe('previewSavedSearches', () => {
 
     const previews = await previewSavedSearches([first.search, second.search], false);
     expect(previews.size).toBe(2);
-    expect(previews.get(first.search.id)?.total).toBe(1);
-    expect(previews.get(second.search.id)).toEqual({ listings: [], total: 0 });
+    expect(previews.get(first.search.id)).toEqual({ total: 1 });
+    expect(previews.get(second.search.id)).toEqual({ total: 0 });
   });
 
   it('returns an empty map when the buyer has no searches', async () => {

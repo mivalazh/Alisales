@@ -6,29 +6,23 @@ import {
 } from '@alisales/schemas';
 import { isDataUnavailable } from './unavailable';
 import type { SavedSearch } from './saved-search-store';
-import { searchListings, type CataloguePage, type ListingCardData } from './listings';
+import { searchListings } from './listings';
 
 /**
- * Recent listings that already match a saved search.
+ * Match count for a saved search.
  *
- * A save records the filter, not its matches, so a new search would open into
- * an empty bell. This answers the past with the same page state and the same
- * helpers the catalogue uses, so a match here is a match the reopened search
- * will also show.
+ * A saved search records the filter, not its matches. This counts the live
+ * listings the reopened search will show, using the same page state and
+ * category rules as the catalogue.
  */
 
 export interface SavedSearchPreview {
-  /** Active, public listings matching this search, newest first, capped. */
-  listings: ListingCardData[];
-  /** Total matches, before the cap. */
+  /** Active, public listings matching this search. */
   total: number;
 }
 
-/** One page is the preview: the count matches what the list shows. */
-const PREVIEW_PAGE_SIZE = 48;
-
-/** The server clamps a catalogue page to 100 rows. */
-const MAX_PAGE_LIMIT = 100;
+/** The catalogue read clamps one page to 100 rows. */
+const COUNT_PAGE_SIZE = 100;
 
 const CATEGORY_BY_PATH: Record<string, VehicleCategory | undefined> = {
   '/cars': 'car',
@@ -45,18 +39,21 @@ export async function previewSavedSearch(
   const filters: SearchFilters = searchFiltersSchema.parse(
     parseFilterQueryString(search.query),
   );
-  // The launch rule keeps browse Kish-only, so the preview cannot list another
+  // The launch rule keeps browse Kish-only, so the preview cannot count another
   // city. The saved query still holds the saved city for later saves.
   if (!citySelection && filters.city.length === 0) filters.city = ['kish'];
 
-  // One page is the preview: the count matches what the list shows. The
-  // server clamps `limit`, so the cap is stated in one place here.
-  const page: CataloguePage = {
-    limit: Math.min(PREVIEW_PAGE_SIZE, MAX_PAGE_LIMIT),
-    offset: 0,
-  };
-  const rows = await searchListings(filters, category, page);
-  return { listings: rows, total: rows.length };
+  // Walk every page so the count is never capped at the first page.
+  let total = 0;
+  for (let offset = 0; ; offset += COUNT_PAGE_SIZE) {
+    const rows = await searchListings(filters, category, {
+      limit: COUNT_PAGE_SIZE,
+      offset,
+    });
+    total += rows.length;
+    if (rows.length < COUNT_PAGE_SIZE) break;
+  }
+  return { total };
 }
 
 /** Preview every search the signed-in buyer owns, keyed by search id. */
@@ -70,7 +67,7 @@ export async function previewSavedSearches(
       previews.set(search.id, await previewSavedSearch(search, citySelection));
     } catch (error) {
       if (!isDataUnavailable(error)) throw error;
-      previews.set(search.id, { listings: [], total: 0 });
+      previews.set(search.id, { total: 0 });
     }
   }
   return previews;
