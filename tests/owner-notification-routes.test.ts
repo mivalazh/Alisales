@@ -106,6 +106,7 @@ beforeEach(() => {
     listingSlug: 'secret-listing-slug-xyz',
     listingTitle: 'لندکروزر 2022',
     note: 'بررسی شاسی و بدنه',
+    referenceCode: 'INS-AB12-CD34',
     createdAt: '2026-12-27T10:00:00.000Z',
     status: 'pending',
   });
@@ -154,14 +155,24 @@ describe('owner notification route wiring', () => {
     expect(email.text).not.toContain('private-attachment');
   });
 
-  it('POST /api/inspections queues a summary-only booking alert and answers before it runs', async () => {
+  it('POST /api/inspections returns the booking reference and queues owner and customer confirmations', async () => {
     stubOwnerEmail();
+    vi.stubEnv('SMS_API_KEY', 'sms-key');
+    vi.stubEnv('SMS_SENDER', '1000');
+    vi.stubEnv('SMS_API_URL', 'https://sms.example/send');
 
     const response = await createBooking(bookingRequest());
 
     expect(response.status).toBe(201);
+    await expect(response.json()).resolves.toMatchObject({
+      ok: true,
+      id: 'booking-1',
+      referenceCode: 'INS-AB12-CD34',
+      workshop: 'تعمیرگاه شمس‌اله، کیش',
+      status: 'pending',
+    });
     expect(mocks.addInspection).toHaveBeenCalledTimes(1);
-    expect(mocks.tasks).toHaveLength(1);
+    expect(mocks.tasks).toHaveLength(2);
     expect(mocks.addInspection.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.afterResponse.mock.invocationCallOrder[0]!,
     );
@@ -181,22 +192,43 @@ describe('owner notification route wiring', () => {
     expect(email.text).toContain('لندکروزر 2022');
     expect(email.text).toContain('بررسی شاسی و بدنه');
     expect(email.text).not.toContain('secret-listing-slug-xyz');
+
+    await mocks.tasks[1]!();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const [smsUrl, smsInit] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(smsUrl).toBe('https://sms.example/send');
+    const sms = JSON.parse(String(smsInit.body)) as { to: string; text: string };
+    expect(sms.to).toBe('09120000000');
+    expect(sms.text).toContain('2026-12-29');
+    expect(sms.text).toContain('10:30');
+    expect(sms.text).toContain('تعمیرگاه شمس‌اله، کیش');
+    expect(sms.text).toContain('INS-AB12-CD34');
+    expect(sms.text).toContain('حاضر شوید');
   });
 
-  it('queues both alerts and returns 201 when email and SMS are unconfigured', async () => {
+  it('queues booking confirmations and returns 201 when email and SMS are unconfigured', async () => {
     vi.stubEnv('OWNER_NOTIFICATION_EMAIL', '');
     vi.stubEnv('OWNER_NOTIFICATION_PHONE', '');
     vi.stubEnv('RESEND_API_KEY', '');
+    vi.stubEnv('SMS_IR_API_KEY', '');
+    vi.stubEnv('SMS_API_KEY', '');
+    vi.stubEnv('SMS_SENDER', '');
+    vi.stubEnv('SMS_API_URL', '');
 
     const ticketResponse = await createTicket(ticketRequest());
     const bookingResponse = await createBooking(bookingRequest());
 
     expect(ticketResponse.status).toBe(201);
     expect(bookingResponse.status).toBe(201);
-    expect(mocks.tasks).toHaveLength(2);
+    expect(mocks.tasks).toHaveLength(3);
 
     await expect(mocks.tasks[0]!()).resolves.toEqual({ email: false, sms: false });
     await expect(mocks.tasks[1]!()).resolves.toEqual({ email: false, sms: false });
+    await expect(mocks.tasks[2]!()).resolves.toEqual({
+      delivered: false,
+      reason: 'not_configured',
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
