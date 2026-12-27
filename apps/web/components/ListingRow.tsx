@@ -73,7 +73,7 @@ export function ListingRow({
           )}
         </div>
 
-        {/* Reserve one end gutter for the bookmark and the posting time. */}
+        {/* Reserve the end gutter for the bookmark button. */}
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 pe-16">
           <div className="flex flex-wrap items-center gap-1.5">
             {sold && <SoldBadge />}
@@ -100,9 +100,9 @@ export function ListingRow({
             </p>
           )}
 
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 items-start gap-2">
             <h3
-              className={`min-w-0 flex-1 truncate text-sm font-extrabold leading-tight sm:text-base ${
+              className={`min-w-0 truncate text-sm font-extrabold leading-tight sm:text-base ${
                 sold ? 'text-muted' : 'text-ink'
               }`}
             >
@@ -115,9 +115,19 @@ export function ListingRow({
                 </>
               )}
             </h3>
-            <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-bold leading-4 text-muted">
-              <Icon name="pin" size={12} />
-              {t(CITY_LABELS[listing.city] ?? listing.city)}
+            <span className="flex shrink-0 flex-col items-start gap-0.5 pt-0.5 text-[11px] font-bold leading-4 text-muted">
+              <span className="inline-flex items-center gap-0.5">
+                <Icon name="pin" size={12} />
+                {t(CITY_LABELS[listing.city] ?? listing.city)}
+              </span>
+              <time
+                dateTime={listing.publishedAt ?? undefined}
+                className="text-[10px] font-bold text-faint"
+              >
+                {lang === 'en'
+                  ? postingAgeEnglish(listing.publishedAt ?? Date.now())
+                  : postingAgeLabel(listing.publishedAt ?? Date.now())}
+              </time>
             </span>
           </div>
 
@@ -125,14 +135,6 @@ export function ListingRow({
             <PriceText irr={listing.priceIRR} sold={sold} hideAed={listing.hideAed} />
           </div>
         </div>
-        <time
-          dateTime={listing.publishedAt ?? undefined}
-          className="absolute bottom-3 end-3 text-[11px] font-bold text-faint"
-        >
-          {lang === 'en'
-            ? postingAgeEnglish(listing.publishedAt ?? Date.now())
-            : postingAgeLabel(listing.publishedAt ?? Date.now())}
-        </time>
       </Link>
       <FavoriteButton
         slug={listing.slug}

@@ -202,9 +202,8 @@ export function NotificationBell({ authed }: { authed: boolean }) {
     fetch('/api/notifications', { method: 'POST', cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { readAt?: string } | null) => {
-        if (data?.readAt) {
-          setServerReadAt((current) => laterReadAt(current, data.readAt ?? null));
-        }
+        const stored = data?.readAt;
+        if (stored) setServerReadAt((current) => laterReadAt(current, stored));
       })
       .catch(() => undefined);
   }
