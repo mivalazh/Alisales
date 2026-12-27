@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth/session';
 import { addInspection } from '@/lib/data/platform-store';
 import { normalizePhone } from '@alisales/schemas';
+import { notifyOwnerAfterResponse } from '@/lib/owner-notify';
 
 /**
  * POST /api/inspections — book a pre-purchase inspection.
@@ -59,6 +60,20 @@ export async function POST(request: Request): Promise<NextResponse> {
     listingSlug,
     listingTitle,
     note: note ?? (session ? `کاربر: ${session.displayName ?? session.phone}` : null),
+  });
+
+  // Non-blocking owner alert with summary fields only; unconfigured channels
+  // are skipped and never affect the 201 response.
+  notifyOwnerAfterResponse({
+    kind: 'booking',
+    id: booking.id,
+    name: booking.name,
+    phone: booking.phone,
+    date: booking.date,
+    time: booking.time,
+    vehicle: booking.vehicle,
+    listingTitle: booking.listingTitle,
+    note: booking.note,
   });
 
   return NextResponse.json({ ok: true, id: booking.id, status: booking.status }, { status: 201 });

@@ -10,7 +10,7 @@ export const generateMetadata = localizedMetadata(
   { title: 'Submit a ticket' },
 );
 
-const TOPICS: readonly SupportTopic[] = ['technical', 'advertising', 'suggestion', 'report'];
+const TOPICS: readonly SupportTopic[] = ['technical', 'suggestion', 'report'];
 
 function parseTopic(value: string | string[] | undefined): SupportTopic | undefined {
   const raw = Array.isArray(value) ? value[0] : value;

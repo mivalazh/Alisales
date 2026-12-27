@@ -862,7 +862,7 @@ html[data-catalog-view='row'] .catalog-results .catalog-dots {
 /* Footer doodle car: slow single-line glide along the bottom strip. */
 .doodle-car {
   left: -160px;
-  animation: footer-car-drive 42s linear infinite;
+  animation: footer-car-drive 38s linear infinite;
   will-change: transform;
 }
 
@@ -877,7 +877,7 @@ html[data-catalog-view='row'] .catalog-results .catalog-dots {
 
 @media (prefers-reduced-motion: reduce) {
   .doodle-car {
-    animation: none;
+    animation: none !important;
     left: 50%;
     transform: translateX(-50%);
   }

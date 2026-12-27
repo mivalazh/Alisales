@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { notifyOwnerAfterResponse } from '@/lib/owner-notify';
 import { getSession } from '@/lib/auth/session';
 import { adminSession } from '@/lib/admin/guard';
 import { rateLimit } from '@/lib/security/rate-limit';
@@ -213,6 +214,18 @@ export async function POST(request: Request): Promise<NextResponse> {
     subject,
     userId: session?.sub ?? null,
     attachmentUrl,
+  });
+
+  // Owner alert is best-effort and queued after the response; it never blocks
+  // the ticket or depends on the alert channels being configured.
+  notifyOwnerAfterResponse({
+    kind: 'ticket',
+    id: entry.id,
+    subject: entry.subject,
+    topic: entry.topic,
+    name: entry.name,
+    contact: entry.contact,
+    message: entry.message,
   });
 
   // A signed-in seller finds the ticket in their inbox; only a guest needs the

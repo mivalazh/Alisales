@@ -6,7 +6,7 @@ import type { TicketSummary } from './types';
 
 const TOPIC_LABELS: Record<string, { fa: string; en: string }> = {
   technical: { fa: 'پشتیبانی فنی', en: 'Technical support' },
-  advertising: { fa: 'همکاری و تبلیغات', en: 'Partnership & advertising' },
+  advertising: { fa: 'درخواست همکاری', en: 'Partnership request' },
   suggestion: { fa: 'پیشنهاد برند یا قابلیت', en: 'Brand or feature suggestion' },
   report: { fa: 'گزارش آگهی', en: 'Listing report' },
 };

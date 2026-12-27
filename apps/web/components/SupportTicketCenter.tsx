@@ -165,10 +165,7 @@ export function SupportTicketCenter() {
 
   const emptyState = (
     <div className="flex flex-col items-center px-5 py-12 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#BFDBFE] bg-[#EBF4FF] text-[#1D4ED8] dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300">
-        <Icon name="message" size={22} />
-      </span>
-      <p className="mt-3 text-sm font-extrabold text-ink">
+      <p className="text-sm font-extrabold text-ink">
         {failed
           ? t('تیکت‌ها فعلاً در دسترس نیستند', 'Tickets are temporarily unavailable')
           : t('هنوز تیکتی ثبت نشده است', 'No tickets have been submitted yet')}
@@ -189,7 +186,6 @@ export function SupportTicketCenter() {
           onClick={() => setCreateOpen(true)}
           className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#BFDBFE] bg-[#EBF4FF] px-3.5 text-xs font-extrabold text-[#1D4ED8] transition hover:bg-[#DBEAFE] dark:border-sky-400/25 dark:bg-sky-500/15 dark:text-sky-300"
         >
-          <Icon name="plus" size={16} />
           {t('افزودن تیکت')}
         </button>
       )}
@@ -346,11 +342,17 @@ export function SupportTicketCenter() {
         </div>
       </div>
 
-      {/* Desktop: list on the start (right) edge, thread on the other side. */}
-      <div className="hidden h-[min(70vh,640px)] min-h-[420px] lg:flex">
-        <div className="flex w-[340px] shrink-0 flex-col">{listPane}</div>
-        {threadPane}
-      </div>
+      {/* Desktop: list on the start (right) edge, thread on the other side.
+          An empty inbox renders one calm empty state instead of a second
+          «no conversations» pane. */}
+      {tickets.length === 0 && !loading ? (
+        <div className="hidden lg:block">{emptyState}</div>
+      ) : (
+        <div className="hidden h-[min(70vh,640px)] min-h-[420px] lg:flex">
+          <div className="flex w-[340px] shrink-0 flex-col">{listPane}</div>
+          {threadPane}
+        </div>
+      )}
 
       {/* Phone/tablet: the list is the page. */}
       <div className="lg:hidden">{tickets.length === 0 && !loading ? emptyState : listPane}</div>

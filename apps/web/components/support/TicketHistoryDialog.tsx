@@ -197,8 +197,8 @@ export function TicketHistoryDialog() {
                   cleared browser or a new phone is not the end of the thread. */}
               <p className="mt-3 rounded-xl border border-dashed border-line bg-page px-3 py-2 text-[11px] leading-6 text-muted">
                 {t(
-                  'مرورگر را پاک می‌کنید یا گوشی عوض می‌کنید؟ از صفحه پشتیبانی با «افزودن کد پیگیری» کد را به حساب خود اضافه کنید، یا از پیوند ایمیل استفاده کنید.',
-                  'Clearing this browser or switching phones? Attach the code with “Attach a tracking code” on the support page, or use the emailed link.',
+                  'این کدها فقط در همین مرورگر ذخیره شده‌اند؛ با ورود به حساب، تیکت با پیوند ایمیل به حساب شما منتقل می‌شود.',
+                  'These codes are saved only in this browser. Signing in moves a ticket to your account through its emailed link.',
                 )}
               </p>
             </div>

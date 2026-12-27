@@ -7,10 +7,10 @@ import { BrandLockup } from './BrandLockup';
 /**
  * Site footer — the home of everything that is information rather than action.
  *
- * A minimal Deep Navy (#111144) band with a soft organic wave at its top edge,
- * the three essential link columns, a trust/legal row with the official eNamad
- * seal, and a faint doodle car gliding along the bottom strip. The car sketch
- * pauses under `prefers-reduced-motion: reduce` and never affects layout.
+ * A minimal Deep Navy (#111144) band with a layered organic wave at its top
+ * edge, the three essential link columns, a trust/legal row with the official
+ * eNamad seal, and a faint doodle car gliding along the bottom strip. The car
+ * sketch pauses under `prefers-reduced-motion: reduce` and never affects layout.
  */
 // «ثبت آگهی» is already in the header and bottom bar — not repeated here.
 const QUICK_LINKS = [
@@ -57,7 +57,7 @@ function FooterColumn({
   return (
     <div className="min-w-0">
       <h2 className="text-sm font-extrabold text-[#F4F1EC]">{title}</h2>
-      <ul className="mt-2 space-y-0.5">
+      <ul className="mt-1 space-y-0">
         {links.map((link) => (
           <li key={link.href}>
             <Link
@@ -81,25 +81,22 @@ function FooterColumn({
  */
 function EnamadSeal() {
   return (
-    <div className="flex min-h-[64px] items-center justify-center rounded-xl bg-[#F4F1EC] p-2">
-      <a
-        href="https://trustseal.enamad.ir/?id=8743744&Code=7VHPkq3VWifTz2YgUPSKJVbz1XwaJ4iU"
-        target="_blank"
-        rel="noopener noreferrer"
+    <a
+      referrerPolicy="origin"
+      target="_blank"
+      rel="noopener noreferrer"
+      href="https://trustseal.enamad.ir/?id=8743744&Code=7VHPkq3VWifTz2YgUPSKJVbz1XwaJ4iU"
+      className="inline-flex min-h-11 max-w-full shrink-0 items-center justify-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F98513]"
+    >
+      <img
         referrerPolicy="origin"
-        aria-label="نماد اعتماد الکترونیکی"
-        className="rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F98513]"
-      >
-        <img
-          src="https://trustseal.enamad.ir/logo.aspx?id=8743744&Code=7VHPkq3VWifTz2YgUPSKJVbz1XwaJ4iU"
-          alt="نماد اعتماد الکترونیکی"
-          referrerPolicy="origin"
-          style={{ cursor: 'pointer' }}
-          className="block h-14 w-auto object-contain"
-          {...({ code: '7VHPkq3VWifTz2YgUPSKJVbz1XwaJ4iU' } as Record<string, string>)}
-        />
-      </a>
-    </div>
+        src="https://trustseal.enamad.ir/logo.aspx?id=8743744&Code=7VHPkq3VWifTz2YgUPSKJVbz1XwaJ4iU"
+        alt="نماد اعتماد الکترونیکی"
+        style={{ cursor: 'pointer' }}
+        className="block h-14 w-auto max-w-full object-contain"
+        {...({ code: '7VHPkq3VWifTz2YgUPSKJVbz1XwaJ4iU' } as Record<string, string>)}
+      />
+    </a>
   );
 }
 
@@ -115,7 +112,7 @@ function DoodleCar() {
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         className="doodle-car absolute bottom-1 h-9 w-[160px]"
-        style={{ opacity: 0.16 }}
+        style={{ opacity: 0.18 }}
       >
         <path
           d="M8 36 H152 M24 36 C24 27 31 22 40 22 C49 22 56 27 56 36 M104 36 C104 27 111 22 120 22 C129 22 136 27 136 36"
@@ -138,32 +135,39 @@ function DoodleCar() {
 export function SiteFooter() {
   const { t } = useI18n();
   return (
-    <footer className="site-footer relative mt-6 overflow-hidden bg-[#111144] text-[#F4F1EC]">
-      {/* Pronounced organic wave from the page canvas into navy. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-14 w-full">
+    <footer className="site-footer relative mt-2 overflow-hidden bg-[#111144] text-[#F4F1EC]">
+      {/* Layered irregular organic waves from the page canvas into deep navy. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-20 w-full sm:h-24"
+      >
         <svg
-          viewBox="0 0 1440 80"
+          viewBox="0 0 1440 160"
           preserveAspectRatio="none"
-          className="h-full w-full"
+          className="block h-full w-full"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
           <path
-            d="M0 0 H1440 V26 C1258 92 1064 16 812 58 C566 98 268 20 0 78 Z"
+            d="M0 0 H1440 V42 C1302 148 1124 26 922 84 C730 138 590 18 392 74 C220 122 108 52 0 116 Z"
+            fill="#1B1B5C"
+          />
+          <path
+            d="M0 0 H1440 V24 C1294 118 1134 12 934 62 C734 114 594 8 398 58 C236 100 112 44 0 98 Z"
             fill="var(--color-page, #F4F1EC)"
           />
         </svg>
       </div>
 
-      <div className="relative mx-auto w-full max-w-[var(--content-max)] px-4 pb-4 pt-10 sm:px-6 sm:pt-12">
-        <div className="flex flex-col items-start gap-2">
+      <div className="relative mx-auto w-full max-w-[var(--content-max)] px-4 pb-2 pt-16 sm:px-6 sm:pb-3 sm:pt-20">
+        <div className="flex flex-col items-start gap-1">
           <BrandLockup size="md" inverse />
-          <p className="text-xs font-semibold leading-6 text-[#F4F1EC]/60">
+          <p className="text-xs font-semibold leading-5 text-[#F4F1EC]/60">
             {t('بازار خودرو در کیش', 'Kish’s vehicle marketplace')}
           </p>
         </div>
 
-        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3 sm:gap-7">
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-5">
           {SECTIONS.map((section) => (
             <FooterColumn
               key={section.title}
@@ -174,10 +178,10 @@ export function SiteFooter() {
         </div>
 
         {/* Trust + legal row: seal stays legible on navy inside a light pill. */}
-        <div className="mt-6 flex flex-col items-center gap-3 border-t border-[#F4F1EC]/15 pt-4 pb-1 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-center sm:gap-4">
+        <div className="mt-4 flex flex-col items-center gap-2 border-t border-[#F4F1EC]/15 pt-3 pb-1 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 flex-col items-center gap-2 sm:flex-row sm:items-center sm:gap-3">
             <EnamadSeal />
-            <p className="max-w-md text-center text-xs leading-6 text-[#F4F1EC]/55 sm:text-start">
+            <p className="max-w-md text-center text-xs leading-5 text-[#F4F1EC]/55 sm:text-start">
               © {new Date().getFullYear()} Ali Sales —{' '}
               {t(
                 'تمامی حقوق محفوظ است. مسئولیت اعلام وضعیت پلاک و صحت اطلاعات آگهی بر عهده فروشنده است.',

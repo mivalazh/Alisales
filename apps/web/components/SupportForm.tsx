@@ -10,11 +10,10 @@ import { useDelayedBusy } from '@/lib/useDelayedBusy';
 import { rememberTicketCode } from '@/lib/ticket-codes';
 
 type Kind = 'brand' | 'ticket';
-export type SupportTopic = 'technical' | 'advertising' | 'suggestion' | 'report';
+export type SupportTopic = 'technical' | 'suggestion' | 'report';
 
 const TOPICS: ReadonlyArray<{ value: SupportTopic; fa: string; en: string }> = [
   { value: 'technical', fa: 'پشتیبانی و سوال فنی', en: 'Technical support' },
-  { value: 'advertising', fa: 'همکاری و تبلیغات', en: 'Partnership & advertising' },
   { value: 'suggestion', fa: 'پیشنهاد برند یا قابلیت جدید', en: 'Suggest a brand or feature' },
   { value: 'report', fa: 'گزارش مشکل آگهی', en: 'Report a listing problem' },
 ];

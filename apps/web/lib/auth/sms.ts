@@ -12,6 +12,7 @@
  *   SMS_IR_SAVED_SEARCH_PRICE_TEMPLATE_ID
  *                                      approved template for price-drop alerts
  *                                      (variables: SEARCH, TITLE, PREVIOUS, PRICE, LINK)
+ *   SMS_IR_OWNER_TEMPLATE_ID           optional owner-alert template (SUMMARY)
  *
  * The generic adapter remains available for Kavenegar-style gateways:
  *   SMS_API_KEY   provider token
@@ -79,6 +80,11 @@ function savedSearchTemplateId(): number | null {
 /** A price drop is a different approved message from a new listing. */
 function savedSearchPriceTemplateId(): number | null {
   return templateId('SMS_IR_SAVED_SEARCH_PRICE_TEMPLATE_ID');
+}
+
+/** Optional owner alerts for new tickets and inspection bookings. */
+function ownerTemplateId(): number | null {
+  return templateId('SMS_IR_OWNER_TEMPLATE_ID');
 }
 
 function smsIrKey(): string {
@@ -361,4 +367,23 @@ export async function sendSavedSearchSms(
       ? `کاهش قیمت برای «${input.searchName}»: ${input.listingTitle} از ${tomanText(drop.previousPriceIRR)} به ${tomanText(drop.priceIRR)} تومان — ${link}`
       : `آگهی تازه برای «${input.searchName}»: ${input.listingTitle} — ${link}`,
   );
+}
+
+/**
+ * Optional owner alert SMS for a new ticket or inspection booking.
+ *
+ * Uses the generic gateway when its three variables are present, otherwise
+ * SMS.ir with `SMS_IR_OWNER_TEMPLATE_ID` and the SUMMARY parameter. Without a
+ * configured provider/template the alert is skipped; it never blocks a submit.
+ */
+export async function sendOwnerSms(phone: string, summary: string): Promise<SmsDelivery> {
+  const genericUrl = process.env.SMS_API_URL?.trim();
+  const genericKey = process.env.SMS_API_KEY?.trim();
+  const genericSender = process.env.SMS_SENDER?.trim();
+  if (genericUrl && genericKey && genericSender) return sendGeneric(phone, summary);
+
+  const key = smsIrKey();
+  const template = ownerTemplateId();
+  if (!key || !template) return { delivered: false, reason: 'not_configured' };
+  return sendSmsIr(phone, template, [{ name: 'SUMMARY', value: summary.slice(0, 240) }]);
 }

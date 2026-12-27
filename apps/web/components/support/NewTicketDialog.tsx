@@ -14,7 +14,6 @@ import {
 
 const TOPICS = [
   { value: 'technical', fa: 'پشتیبانی و سوال فنی', en: 'Technical support' },
-  { value: 'advertising', fa: 'همکاری و تبلیغات', en: 'Partnership & advertising' },
   { value: 'suggestion', fa: 'پیشنهاد برند یا قابلیت جدید', en: 'Suggest a brand or feature' },
   { value: 'report', fa: 'گزارش مشکل آگهی', en: 'Report a listing problem' },
 ] as const;
@@ -160,7 +159,7 @@ export function NewTicketDialog({
           <div className="min-w-0 flex-1">
             <p className="text-sm font-extrabold text-ink">{t('تیکت جدید', 'New ticket')}</p>
             <p className="mt-0.5 text-[11px] text-muted">
-              {t('موضوع، دسته و پیام اول را مشخص کنید.', 'Set a subject, a category and the first message.')}
+              {t('موضوع، دسته و پیام را بنویسید؛ پاسخ پشتیبانی همین‌جا ثبت می‌شود.', 'Tell us the topic and message; support replies here.')}
             </p>
           </div>
           <button
@@ -173,13 +172,15 @@ export function NewTicketDialog({
           </button>
         </div>
 
-        <form onSubmit={(e) => void submit(e)} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+        <form onSubmit={(event) => void submit(event)} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
           <div>
-            <span className="label">{t('دسته‌بندی', 'Category')}</span>
+            <label className="label" htmlFor="ticket-topic">
+              {t('دسته‌بندی', 'Category')}
+            </label>
             <CustomSelect
               value={topic}
               onChange={(next) => setTopic(next as NewTicketTopic)}
-              ariaLabel={t('دسته‌بندی تیکت', 'Ticket category')}
+              ariaLabel={t('دسته‌بندی', 'Category')}
               options={TOPICS.map((item) => ({
                 value: item.value,
                 label: lang === 'en' ? item.en : item.fa,
@@ -195,11 +196,11 @@ export function NewTicketDialog({
               id="ticket-subject"
               value={subject}
               onChange={(event) => setSubject(event.target.value)}
-              maxLength={120}
               required
               minLength={3}
+              maxLength={120}
               className="field"
-              placeholder={t('مثلاً مشکل در انتشار آگهی', 'e.g. Problem publishing a listing')}
+              placeholder={t('چند کلمه درباره‌ی درخواست شما', 'A few words about your request')}
             />
           </div>
 
@@ -216,6 +217,7 @@ export function NewTicketDialog({
                   required
                   minLength={2}
                   maxLength={80}
+                  autoComplete="name"
                   className="field"
                 />
               </div>
@@ -231,7 +233,8 @@ export function NewTicketDialog({
                   minLength={5}
                   maxLength={80}
                   dir="ltr"
-                  className="field"
+                  className="field text-start"
+                  placeholder="09xxxxxxxxx"
                 />
               </div>
             </div>

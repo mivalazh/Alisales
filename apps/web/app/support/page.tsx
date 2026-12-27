@@ -47,7 +47,7 @@ export default async function SupportPage({
     <article className="mx-auto mt-3 max-w-4xl space-y-5 sm:mt-4">
       <SupportTicketCenter />
 
-      <SupportHelpCenter initialGuide={initialGuide} />
+      {initialGuide === 'safe-buy' && <SupportHelpCenter initialGuide={initialGuide} />}
 
       {/* Support runs on one written channel: the phone tile is gone and the
           email address is the only contact card left. */}

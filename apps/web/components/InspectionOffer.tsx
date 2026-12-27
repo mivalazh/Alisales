@@ -40,7 +40,7 @@ export function InspectionOffer({
         </p>
         <p className="mt-2 text-xs leading-6 text-ink/80">
           {t('آفر ویژه کاربران سایت:', 'Special offer for site members:')}{' '}
-          <b className="font-extrabold text-[#B45309] dark:text-[#F98513]">{t('20٪ تخفیف', '20% off')}</b>{' '}
+          <b className="font-extrabold text-[#B45309] dark:text-[#F98513]">{t('20% تخفیف', '20% off')}</b>{' '}
           {t(
             'کارشناسی کامل موتور، گیربکس، بدنه و دیاگ تخصصی پیش از خرید + صدور برگه ضمانت کارشناسی.',
             'A full pre-purchase inspection of the engine, gearbox and body with a specialist diagnostic, plus an inspection warranty sheet.',
@@ -99,6 +99,25 @@ export function InspectionOffer({
   );
 }
 
+const TIME_SLOTS = [
+  '09:00',
+  '09:30',
+  '10:00',
+  '10:30',
+  '11:00',
+  '11:30',
+  '12:00',
+  '14:00',
+  '14:30',
+  '15:00',
+  '15:30',
+  '16:00',
+  '16:30',
+  '17:00',
+  '17:30',
+  '18:00',
+] as const;
+
 function BookingModal({
   listingSlug,
   listingTitle,
@@ -137,7 +156,8 @@ function BookingModal({
   const set = (key: keyof typeof form, value: string) =>
     setForm((current) => ({ ...current, [key]: value }));
 
-  const submit = async () => {
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     if (busy) return;
     setBusy(true);
     setError(null);
@@ -179,9 +199,7 @@ function BookingModal({
             <Icon name="shieldCheck" size={18} />
           </span>
           <h2 className="text-sm font-extrabold">
-            {showWorkshopName
-              ? t('رزرو کارشناسی تعمیرگاه شمس‌اله', 'Shamsollah Workshop inspection booking')
-              : t('رزرو کارشناسی پیش از خرید', 'Pre-purchase inspection booking')}
+            {t('نوبت کارشناسی خودرو', 'Vehicle inspection booking')}
           </h2>
           <button
             type="button"
@@ -193,6 +211,17 @@ function BookingModal({
             <Icon name="close" size={16} />
           </button>
         </div>
+        <p className="mt-1 text-[11px] leading-5 text-muted">
+          {showWorkshopName
+            ? t(
+                'نوبت کارشناسی در تعمیرگاه شمس‌اله، کیش — با 20% تخفیف.',
+                'Inspection at Shamsollah Workshop, Kish — 20% off.',
+              )
+            : t(
+                'کارشناسی فنی پیش از خرید در کیش — با 20% تخفیف.',
+                'Pre-purchase technical inspection in Kish — 20% off.',
+              )}
+        </p>
 
         {done ? (
           <div className="mt-4 space-y-2 text-sm">
@@ -204,7 +233,7 @@ function BookingModal({
             </p>
             <p className="text-xs leading-6 text-muted">
               {t(
-                'آفر 20٪ تخفیف روی همین نوبت اعمال می‌شود. برگه‌ی ضمانت کارشناسی پس از بازدید صادر می‌شود.',
+                'آفر 20% تخفیف روی همین نوبت اعمال می‌شود. برگه‌ی ضمانت کارشناسی پس از بازدید صادر می‌شود.',
                 'The 20% discount applies to this appointment. The inspection warranty sheet is issued after the visit.',
               )}
             </p>
@@ -213,65 +242,123 @@ function BookingModal({
             </button>
           </div>
         ) : (
-          <div className="mt-3 space-y-2.5">
-            <input
-              className="field"
-              aria-label={t('نام و نام خانوادگی', 'Full name')}
-              placeholder={t('نام و نام خانوادگی', 'Full name')}
-              value={form.name}
-              onChange={(event) => set('name', event.target.value)}
-            />
-            <input
-              className="field"
-              inputMode="tel"
-              dir="ltr"
-              aria-label={t('شماره تماس', 'Phone number')}
-              placeholder="09xxxxxxxxx"
-              value={form.phone}
-              onChange={(event) => set('phone', event.target.value)}
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <label className="flex min-w-0 flex-col gap-1 text-[11px] font-extrabold text-muted">
-                {t('تاریخ نوبت', 'Appointment date')}
-                <input
-                  className="field h-11"
-                  type="date"
-                  aria-label={t('تاریخ نوبت', 'Appointment date')}
-                  value={form.date}
-                  onChange={(event) => set('date', event.target.value)}
-                />
+          <form className="mt-4 space-y-3" onSubmit={(event) => void submit(event)}>
+            <div>
+              <label className="label" htmlFor="inspection-name">
+                {t('نام و نام خانوادگی', 'Full name')}
               </label>
-              <label className="flex min-w-0 flex-col gap-1 text-[11px] font-extrabold text-muted">
-                {t('ساعت نوبت', 'Appointment time')}
-                <input
-                  className="field h-11"
-                  type="time"
-                  aria-label={t('ساعت نوبت', 'Appointment time')}
-                  value={form.time}
-                  onChange={(event) => set('time', event.target.value)}
-                />
-              </label>
+              <input
+                id="inspection-name"
+                name="name"
+                required
+                minLength={3}
+                maxLength={80}
+                autoComplete="name"
+                className="field"
+                value={form.name}
+                onChange={(event) => set('name', event.target.value)}
+              />
             </div>
-            <input
-              className="field"
-              aria-label={t('خودروی مورد بررسی', 'Vehicle to inspect')}
-              placeholder={t(
-                'خودروی مورد بررسی (مثلاً لندکروزر 2022)',
-                'Vehicle to inspect (e.g. Land Cruiser 2022)',
-              )}
-              value={form.vehicle}
-              onChange={(event) => set('vehicle', event.target.value)}
-            />
-            <input
-              className="field"
-              aria-label={t('توضیح اختیاری', 'Optional note')}
-              placeholder={t(
-                'توضیح اختیاری (سابقه، قطعه، نگرانی…)',
-                'Optional note (history, part, concern...)',
-              )}
-              value={form.note}
-              onChange={(event) => set('note', event.target.value)}
-            />
+
+            <div>
+              <label className="label" htmlFor="inspection-phone">
+                {t('شماره موبایل', 'Phone number')}
+              </label>
+              <input
+                id="inspection-phone"
+                name="phone"
+                type="tel"
+                inputMode="tel"
+                dir="ltr"
+                required
+                pattern="09[0-9]{9}"
+                maxLength={11}
+                autoComplete="tel"
+                placeholder="09xxxxxxxxx"
+                className="field text-start"
+                value={form.phone}
+                onChange={(event) => set('phone', event.target.value)}
+              />
+            </div>
+
+            <div>
+              <label className="label" htmlFor="inspection-date">
+                {t('تاریخ نوبت', 'Appointment date')}
+              </label>
+              <input
+                id="inspection-date"
+                name="date"
+                type="date"
+                dir="ltr"
+                required
+                className="field min-w-0 text-start"
+                value={form.date}
+                onChange={(event) => set('date', event.target.value)}
+              />
+            </div>
+
+            <div>
+              <label className="label" htmlFor="inspection-time">
+                {t('ساعت نوبت', 'Time slot')}
+              </label>
+              <select
+                id="inspection-time"
+                name="time"
+                dir="ltr"
+                required
+                className="field min-w-0 text-start"
+                value={form.time}
+                onChange={(event) => set('time', event.target.value)}
+              >
+                <option value="" disabled>
+                  {t('انتخاب ساعت', 'Choose a time')}
+                </option>
+                {TIME_SLOTS.map((slot) => (
+                  <option key={slot} value={slot}>
+                    {slot}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="label" htmlFor="inspection-vehicle">
+                {t('خودروی مورد بررسی', 'Vehicle to inspect')}
+              </label>
+              <input
+                id="inspection-vehicle"
+                name="vehicle"
+                required
+                minLength={3}
+                maxLength={120}
+                placeholder={t(
+                  'خودروی مورد بررسی (مثلاً لندکروزر 2022)',
+                  'Vehicle to inspect (e.g. Land Cruiser 2022)',
+                )}
+                className="field"
+                value={form.vehicle}
+                onChange={(event) => set('vehicle', event.target.value)}
+              />
+            </div>
+
+            <div>
+              <label className="label" htmlFor="inspection-note">
+                {t('توضیح اختیاری', 'Optional notes')}
+              </label>
+              <textarea
+                id="inspection-note"
+                name="note"
+                rows={2}
+                maxLength={500}
+                placeholder={t(
+                  'سابقه، قطعه، یا نگرانی خاص…',
+                  'History, part, or specific concern…',
+                )}
+                className="field resize-y"
+                value={form.note}
+                onChange={(event) => set('note', event.target.value)}
+              />
+            </div>
 
             {error && (
               <p role="alert" className="error-text">
@@ -280,16 +367,15 @@ function BookingModal({
             )}
 
             <button
-              type="button"
-              onClick={() => void submit()}
+              type="submit"
               disabled={busy}
               className="btn-cta w-full text-sm disabled:opacity-60"
             >
               {busy
                 ? t('در حال ثبت…', 'Booking...')
-                : t('ثبت نوبت با 20٪ تخفیف', 'Book with 20% off')}
+                : t('ثبت نوبت با 20% تخفیف', 'Book with 20% off')}
             </button>
-          </div>
+          </form>
         )}
       </div>
     </div>
