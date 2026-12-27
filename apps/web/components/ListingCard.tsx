@@ -152,7 +152,7 @@ export function ListingCard({
             src={current}
             alt={part ? title : `${translateListingContentToEn(listing.model)} ${listing.year}`}
             fill
-            sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 50vw"
+            sizes="(min-width: 1024px) 25vw, 50vw"
             unoptimized={isPreSizedSource(current)}
             loading={priority ? 'eager' : 'lazy'}
             fetchPriority={priority ? 'high' : 'auto'}
@@ -221,33 +221,37 @@ export function ListingCard({
         </div>
 
         {part ? (
-          <div>
+          <div className="flex w-full min-w-0 items-start gap-1.5">
             <h3
-              className={`line-clamp-2 text-sm font-extrabold leading-tight sm:text-base ${
+              className={`min-w-0 flex-1 line-clamp-2 text-sm font-extrabold leading-tight sm:text-base ${
                 sold ? 'text-muted' : 'text-ink'
               }`}
             >
               {title}
             </h3>
+            <CityMeta listing={listing} lang={lang} />
           </div>
         ) : (
-          <div className="flex min-w-0 flex-col items-start text-right">
-            {/* Latin marque first, on the same start edge as the model: the
-                <bdi dir="ltr"> keeps the word unshuffled without floating the
-                whole line to the opposite corner of an RTL card. */}
-            {latin && (
-              <p className="max-w-full truncate text-[10px] font-extrabold uppercase tracking-[0.08em] text-muted">
-                <bdi dir="ltr">{latin}</bdi>
-              </p>
-            )}
-            <h3
-              className={`line-clamp-2 text-sm font-extrabold leading-tight sm:text-base ${
-                sold ? 'text-muted' : 'text-ink'
-              }`}
-            >
-              <bdi>{title}</bdi>{' '}
-              {listing.year > 0 && <span className="font-bold">{listing.year}</span>}
-            </h3>
+          <div className="flex w-full min-w-0 items-start gap-1.5 text-right">
+            <div className="flex min-w-0 flex-1 flex-col items-start">
+              {/* Latin marque first, on the same start edge as the model: the
+                  <bdi dir="ltr"> keeps the word unshuffled without floating the
+                  whole line to the opposite corner of an RTL card. */}
+              {latin && (
+                <p className="max-w-full truncate text-[10px] font-extrabold uppercase tracking-[0.08em] text-muted">
+                  <bdi dir="ltr">{latin}</bdi>
+                </p>
+              )}
+              <h3
+                className={`line-clamp-2 text-sm font-extrabold leading-tight sm:text-base ${
+                  sold ? 'text-muted' : 'text-ink'
+                }`}
+              >
+                <bdi>{title}</bdi>{' '}
+                {listing.year > 0 && <span className="font-bold">{listing.year}</span>}
+              </h3>
+            </div>
+            <CityMeta listing={listing} lang={lang} />
           </div>
         )}
 
@@ -264,22 +268,12 @@ export function ListingCard({
             an empty line all reserve the same height, so the footer aligns
             across the row. On phones the reservation is dropped, so no empty
             slot can sit between the price and the city row. */}
-        <div className="catalog-item-slot flex flex-wrap content-start gap-1.5 sm:min-h-[28px]">
+        <div className="catalog-item-slot mt-auto flex flex-wrap content-start gap-1.5 sm:min-h-[28px]">
           {listing.showroomVerified ? (
             <VerifiedPill label={t(part ? 'تعمیرگاه معتبر' : 'نمایشگاه معتبر')} />
           ) : sellerName ? (
             <p className="w-full truncate text-xs font-bold text-muted">{sellerName}</p>
           ) : null}
-        </div>
-
-        <div className="mt-auto flex items-center justify-between border-t border-line pt-2 text-xs text-faint">
-          <span>{t(CITY_LABELS[listing.city] ?? listing.city)}</span>
-          {/* Relative posting age stays desktop-only, where the footer has room. */}
-          <time dateTime={listing.publishedAt ?? undefined} className="hidden sm:inline">
-            {lang === 'en'
-              ? postingAgeEnglish(listing.publishedAt ?? Date.now())
-              : postingAgeLabel(listing.publishedAt ?? Date.now())}
-          </time>
         </div>
       </div>
 
@@ -312,6 +306,30 @@ export function ListingCard({
 }
 
 /**
+ * City and posting age on the title row — one inline metadata block, never a
+ * separate footer row under the price.
+ */
+function CityMeta({ listing, lang }: { listing: ListingCardData; lang: 'fa' | 'en' }) {
+  const { t } = useI18n();
+  return (
+    <span className="flex shrink-0 flex-col items-end gap-0.5 pt-0.5 text-[11px] font-bold leading-4 text-muted">
+      <span className="inline-flex items-center gap-0.5">
+        <Icon name="pin" size={12} />
+        {t(CITY_LABELS[listing.city] ?? listing.city)}
+      </span>
+      <time
+        dateTime={listing.publishedAt ?? undefined}
+        className="hidden text-[10px] font-bold text-faint sm:inline"
+      >
+        {lang === 'en'
+          ? postingAgeEnglish(listing.publishedAt ?? Date.now())
+          : postingAgeLabel(listing.publishedAt ?? Date.now())}
+      </time>
+    </span>
+  );
+}
+
+/**
  * A listing without a photo shows the neutral «No image» artwork — never a
  * borrowed stock car. The seller can add a cover later and the card updates.
  * The SVG is unoptimised on purpose: it is already a tiny vector.
@@ -322,7 +340,7 @@ function NoImagePlaceholder() {
       src="/placeholders/no-image.svg"
       alt="No image"
       fill
-      sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 50vw"
+      sizes="(min-width: 1024px) 25vw, 50vw"
       unoptimized
       className="object-cover"
     />

@@ -136,7 +136,7 @@ export default async function FavoritesPage({
           ))}
         </ul>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {items.map((listing) => (
             <ListingCard key={listing.id} listing={listing} />
           ))}

@@ -100,7 +100,7 @@ export function ListingRow({
             </p>
           )}
 
-          <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <h3
               className={`min-w-0 flex-1 truncate text-sm font-extrabold leading-tight sm:text-base ${
                 sold ? 'text-muted' : 'text-ink'
@@ -146,7 +146,7 @@ export function ListingRow({
           ...(listing.coverUrl ? { coverUrl: listing.coverUrl } : {}),
         }}
       />
-      {actions && <div className="border-t border-line px-3 py-2 sm:px-4">{actions}</div>}
+      {actions && <div className="px-3 pb-3 sm:px-4 sm:pb-4">{actions}</div>}
     </li>
   );
 }
