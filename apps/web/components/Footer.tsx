@@ -167,13 +167,19 @@ export function SiteFooter() {
           </p>
         </div>
 
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-5">
-          {SECTIONS.map((section) => (
-            <FooterColumn
+        <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3 sm:gap-5">
+          {SECTIONS.map((section, index) => (
+            <div
               key={section.title}
-              title={t(section.title, section.en)}
-              links={section.links}
-            />
+              className={
+                index === SECTIONS.length - 1 ? 'col-span-2 min-w-0 sm:col-span-1' : 'min-w-0'
+              }
+            >
+              <FooterColumn
+                title={t(section.title, section.en)}
+                links={section.links}
+              />
+            </div>
           ))}
         </div>
 
