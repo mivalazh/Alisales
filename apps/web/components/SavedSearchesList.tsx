@@ -11,6 +11,7 @@ import {
 } from '@/lib/saved-search';
 import { useModalFocus } from '@/lib/useModalFocus';
 import type { SavedSearch } from '@/lib/data/saved-search-store';
+import type { SavedSearchPreview } from '@/lib/data/saved-search-matches';
 import { Icon } from './Icon';
 
 type ModalState =
@@ -20,7 +21,13 @@ type ModalState =
 type ActionResult = { ok: true } | { ok: false; message: string };
 
 /** The signed-in buyer's saved searches: open, rename, delete. */
-export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
+export function SavedSearchesList({
+  initial,
+  previews,
+}: {
+  initial: SavedSearch[];
+  previews: ReadonlyMap<string, SavedSearchPreview>;
+}) {
   const { t } = useI18n();
   const [searches, setSearches] = useState(initial);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -289,12 +296,11 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
         )}
         <ul className="space-y-2.5">
           {searches.map((search) => {
-            const rowBusy = busyId === search.id;
+            const preview = previews.get(search.id);
+            const isPending = preview === undefined;
             return (
-              <li
-                key={search.id}
-                className="rounded-card border border-line bg-card p-3.5 sm:p-4"
-              >
+
+              <li key={search.id} className="rounded-card border border-line bg-card p-3.5 sm:p-4">
                 <div className="flex flex-wrap items-start gap-2">
                   <div className="min-w-0 flex-1">
                     <Link
@@ -302,17 +308,33 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
                       className="inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1.5 text-sm font-extrabold text-ink hover:text-cta"
                     >
                       <Icon name="search" size={15} />
-                      <span className={`break-words ${rowBusy ? 'opacity-60' : ''}`}>{search.name}</span>
+                      <span className={`break-words ${busyId === search.id ? 'opacity-60' : ''}`}>
+                        {search.name}
+                      </span>
                     </Link>
                     <p dir="ltr" className="truncate text-[10px] font-bold text-faint">
                       {search.query}
+                    </p>
+                    <p
+                      data-saved-search-matches
+                      data-search-id={search.id}
+                      className="mt-0.5 text-[11px] font-bold text-muted"
+                    >
+                      {isPending
+                        ? t('در حال بارگذاری همگام‌های قدیمی…', 'Counting older matches…')
+                        : preview.total === 0
+                          ? t('همگام زنده‌ای فعلاً نیست', 'No live matches yet')
+                          : t(
+                              `${formatAmountLatin(preview.total)} آگهی فعال تطابق دارد`,
+                              `${formatAmountLatin(preview.total)} active matches`,
+                            )}
                     </p>
                     <label className="mt-1 flex min-h-11 flex-wrap items-center gap-1.5 text-[11px] font-bold text-muted">
                       <span>{t('اعلان آگهی تازه', 'New-listing alert')}</span>
                       <select
                         aria-label={t(`اعلان «${search.name}»`, `Alert for “${search.name}”`)}
                         value={search.alertChannel}
-                        disabled={busy}
+                        disabled={busyId !== null}
                         onChange={(event) =>
                           void persistAlertChannel(
                             search,
@@ -331,16 +353,16 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
                     <button
                       type="button"
                       aria-label={t(`نام «${search.name}» را تغییر بده`, `Rename “${search.name}”`)}
-                      disabled={busy}
+                      disabled={busyId !== null}
                       onClick={() => openRename(search)}
                       className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border border-line bg-page px-3 py-1 text-[11px] font-extrabold text-muted transition hover:border-line-strong hover:text-ink disabled:opacity-60"
                     >
-                      <Icon name={rowBusy ? 'spinner' : 'pencil'} size={14} />
-                      {rowBusy ? t('در حال ذخیره…', 'Saving…') : t('تغییر نام', 'Rename')}
+                      <Icon name={busyId === search.id ? 'spinner' : 'pencil'} size={14} />
+                      {busyId === search.id ? t('در حال ذخیره…', 'Saving…') : t('تغییر نام', 'Rename')}
                     </button>
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={busyId !== null}
                       onClick={() => openDelete(search)}
                       aria-label={t(`حذف «${search.name}»`, `Delete “${search.name}”`)}
                       className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-card text-muted transition hover:border-line-strong hover:text-[#B42318] disabled:opacity-60 dark:hover:text-[#FCA5A5]"
@@ -407,15 +429,15 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
                 <div className="flex gap-2">
                   <button
                     type="submit"
-                    disabled={busy}
+                    disabled={busyId !== null}
                     className="btn-cta min-h-11 flex-1 text-xs disabled:opacity-60"
                   >
-                    {busy ? t('در حال ذخیره…', 'Saving…') : t('ذخیره‌ی نام', 'Save name')}
+                    {busyId !== null ? t('در حال ذخیره…', 'Saving…') : t('ذخیره‌ی نام', 'Save name')}
                   </button>
                   <button
                     type="button"
                     onClick={closeModal}
-                    disabled={busy}
+                    disabled={busyId !== null}
                     className="btn-ghost min-h-11 px-3 text-xs disabled:opacity-60"
                   >
                     {t('انصراف', 'Cancel')}
@@ -442,7 +464,7 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
                     type="button"
                     data-autofocus
                     onClick={closeModal}
-                    disabled={busy}
+                    disabled={busyId !== null}
                     className="btn-ghost min-h-11 flex-1 text-xs disabled:opacity-60"
                   >
                     {t('انصراف', 'Cancel')}
@@ -450,10 +472,10 @@ export function SavedSearchesList({ initial }: { initial: SavedSearch[] }) {
                   <button
                     type="button"
                     onClick={confirmDelete}
-                    disabled={busy}
+                    disabled={busyId !== null}
                     className="min-h-11 flex-1 rounded-full bg-[#B42318] px-3 text-xs font-extrabold text-white transition hover:bg-[#912018] disabled:opacity-60"
                   >
-                    {busy ? t('در حال حذف…', 'Deleting…') : t('حذف', 'Delete')}
+                    {busyId !== null ? t('در حال حذف…', 'Deleting…') : t('حذف', 'Delete')}
                   </button>
                 </div>
               </div>

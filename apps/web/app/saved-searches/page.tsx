@@ -2,6 +2,8 @@ import { localizedMetadata } from '@/lib/i18n/metadata';
 import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth/session';
 import { listSavedSearches, type SavedSearch } from '@/lib/data/saved-search-store';
+import { previewSavedSearches } from '@/lib/data/saved-search-matches';
+import { featureFlags } from '@alisales/schemas';
 import { DataUnavailableNotice } from '@/components/DataUnavailableNotice';
 import { SavedSearchesList } from '@/components/SavedSearchesList';
 import { isDataUnavailable } from '@/lib/data/unavailable';
@@ -14,7 +16,8 @@ export const generateMetadata = localizedMetadata(
 
  /**
  * Saved searches: the buyer's named filter sets. Opening one reopens the
- * browser on the same filters.
+ * browser on the same filters, and each row shows how many live listings
+ * already match it.
  */
 
 export default async function SavedSearchesPage() {
@@ -35,9 +38,11 @@ export default async function SavedSearchesPage() {
     );
   }
 
+  const previews = await previewSavedSearches(searches, featureFlags.city_selection);
+
   return (
     <div className="mx-auto mt-3 w-full max-w-3xl space-y-4 sm:mt-4">
-      <SavedSearchesList initial={searches} />
+      <SavedSearchesList initial={searches} previews={previews} />
     </div>
   );
 }
