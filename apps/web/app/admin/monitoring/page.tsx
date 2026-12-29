@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import type { ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 import { adminGate } from '@/lib/admin/guard';
 import type { MonitorVitalSummary, VitalRating } from '@/lib/monitoring/events';
 import { monitorSnapshot } from '@/lib/monitoring/store';
 import { dailyEventCount } from '@/lib/data/daily-events';
 import { listSearchMisses } from '@/lib/data/search-misses';
-import { DeliveryRetryButton } from '@/components/DeliveryRetryButton';
+import { DeliveryRetryButton, type DeliveryRetryAction } from '@/components/DeliveryRetryButton';
 
 export const metadata: Metadata = {
   title: 'پایش و سلامت',
@@ -101,6 +102,91 @@ function MetricCard({ vital }: { vital: MonitorVitalSummary | undefined }) {
   );
 }
 
+function RetryMeta({ attempts, createdAt }: { attempts: number; createdAt: string }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
+      <span>·</span>
+      <span>{faNumber(attempts)} تلاش</span>
+      <span>·</span>
+      <span>{faDateTime(createdAt)}</span>
+    </span>
+  );
+}
+
+function FailureSection({
+  title,
+  count,
+  pendingLabel,
+  description,
+  children,
+}: {
+  title: string;
+  count: number;
+  pendingLabel: string;
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      className={`rounded-card border p-4 ${
+        count > 0 ? 'border-bad/40 bg-bad-soft' : 'border-line bg-card'
+      }`}
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-sm font-extrabold">{title}</h2>
+        <span className="text-xs font-bold text-muted">
+          {count > 0 ? `${faNumber(count)} ${pendingLabel}` : 'بدون مورد باز'}
+        </span>
+      </div>
+      <p className="mt-1 text-2xl font-extrabold">{faNumber(count)}</p>
+      <p className="mt-1 text-xs text-muted">{description}</p>
+      {count > 0 && (
+        <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
+          {children}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function FailureItem({
+  heading,
+  title,
+  meta,
+  error,
+  id,
+  action,
+  retryable,
+  retrying,
+}: {
+  heading: string;
+  title: ReactNode;
+  meta: ReactNode;
+  error: string | null;
+  id: string;
+  action: DeliveryRetryAction;
+  retryable: boolean;
+  retrying: boolean;
+}) {
+  return (
+    <li className="flex flex-col gap-3 px-3 py-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <p className="text-xs font-extrabold text-ink">{heading}</p>
+        <p className="break-words text-xs font-bold text-ink/80">{title}</p>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-faint">
+          {meta}
+        </p>
+        {error && (
+          <p className="break-words text-right text-[11px] text-bad" dir="ltr">
+            {error}
+          </p>
+        )}
+      </div>
+      <DeliveryRetryButton id={id} action={action} disabled={!retryable} retrying={retrying} />
+    </li>
+  );
+}
+
 export default async function MonitoringPage() {
   const { session, access } = await adminGate();
   if (access === 'guest') redirect('/login?next=/admin/monitoring');
@@ -171,125 +257,64 @@ export default async function MonitoringPage() {
         </p>
       </section>
 
-      <section
-        className={`rounded-card border p-4 ${
-          summary.bookingConfirmationFailures.length > 0
-            ? 'border-bad/40 bg-bad-soft'
-            : 'border-line bg-card'
-        }`}
+      <FailureSection
+        title="تأییدهای ناموفق نوبت مشتری"
+        count={summary.bookingConfirmationFailures.length}
+        pendingLabel="مورد در انتظار ارسال"
+        description="پیامک تأیید نوبت کارشناسی که به مشتری نرسیده است. تلاش دوباره فقط با شماره و داده ذخیره‌شده روی سرور پیامک را می‌فرستد."
       >
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-extrabold">تأییدهای ناموفق نوبت مشتری</h2>
-          <span className="text-xs font-bold text-muted">
-            {summary.bookingConfirmationFailures.length > 0
-              ? `${faNumber(summary.bookingConfirmationFailures.length)} مورد در انتظار ارسال`
-              : 'بدون مورد باز'}
-          </span>
-        </div>
-        <p className="mt-1 text-2xl font-extrabold">
-          {faNumber(summary.bookingConfirmationFailures.length)}
-        </p>
-        <p className="mt-1 text-xs text-muted">
-          پیامک تأیید نوبت کارشناسی که به مشتری نرسیده است. تلاش دوباره فقط با شماره و داده
-          ذخیره‌شده روی سرور پیامک را می‌فرستد.
-        </p>
-        {summary.bookingConfirmationFailures.length > 0 && (
-          <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
-            {summary.bookingConfirmationFailures.map((failure) => (
-              <li key={failure.id} className="flex flex-col gap-3 px-3 py-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <p className="text-xs font-extrabold text-ink">تأیید نوبت کارشناسی · پیامک</p>
-                  <p className="break-words text-xs font-bold text-ink/80">
-                    <span className="break-all" dir="ltr">{failure.referenceCode}</span>
-                    {' · '}
-                    {failure.workshop}
-                  </p>
-                  <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-faint">
-                    <span dir="ltr">{failure.date}</span>
-                    <span dir="ltr">{failure.time}</span>
-                    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <span>·</span>
-                      <span>{faNumber(failure.attempts)} تلاش</span>
-                      <span>·</span>
-                      <span>{faDateTime(failure.createdAt)}</span>
-                    </span>
-                  </p>
-                  {failure.lastError && (
-                    <p className="break-words text-right text-[11px] text-bad" dir="ltr">
-                      {failure.lastError}
-                    </p>
-                  )}
-                </div>
-                <DeliveryRetryButton
-                  id={failure.id}
-                  action="booking-confirmation-retry"
-                  disabled={!failure.retryable}
-                  retrying={failure.retrying}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        {summary.bookingConfirmationFailures.map((failure) => (
+          <FailureItem
+            key={failure.id}
+            heading="تأیید نوبت کارشناسی · پیامک"
+            title={
+              <>
+                <span className="break-all" dir="ltr">{failure.referenceCode}</span>
+                {' · '}
+                {failure.workshop}
+              </>
+            }
+            meta={
+              <>
+                <span dir="ltr">{failure.date}</span>
+                <span dir="ltr">{failure.time}</span>
+                <RetryMeta attempts={failure.attempts} createdAt={failure.createdAt} />
+              </>
+            }
+            error={failure.lastError}
+            id={failure.id}
+            action="booking-confirmation-retry"
+            retryable={failure.retryable}
+            retrying={failure.retrying}
+          />
+        ))}
+      </FailureSection>
 
-      <section
-        className={`rounded-card border p-4 ${
-          summary.ownerAlertFailures.length > 0
-            ? 'border-bad/40 bg-bad-soft'
-            : 'border-line bg-card'
-        }`}
+      <FailureSection
+        title="اعلان‌های ناموفق مالک"
+        count={summary.ownerAlertFailures.length}
+        pendingLabel="مورد در انتظار تلاش دوباره"
+        description="اعلان ایمیل یا پیامک تیکت یا نوبت کارشناسی که برای مالک ارسال نشده است. تلاش دوباره فقط همان کانال را با داده ذخیره‌شده روی سرور می‌فرستد."
       >
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-extrabold">اعلان‌های ناموفق مالک</h2>
-          <span className="text-xs font-bold text-muted">
-            {summary.ownerAlertFailures.length > 0
-              ? `${faNumber(summary.ownerAlertFailures.length)} مورد در انتظار تلاش دوباره`
-              : 'بدون مورد باز'}
-          </span>
-        </div>
-        <p className="mt-1 text-2xl font-extrabold">
-          {faNumber(summary.ownerAlertFailures.length)}
-        </p>
-        <p className="mt-1 text-xs text-muted">
-          اعلان ایمیل یا پیامک تیکت یا نوبت کارشناسی که برای مالک ارسال نشده است. تلاش دوباره
-          فقط همان کانال را با داده ذخیره‌شده روی سرور می‌فرستد.
-        </p>
-        {summary.ownerAlertFailures.length > 0 && (
-          <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
-            {summary.ownerAlertFailures.map((failure) => (
-              <li key={failure.id} className="flex flex-col gap-3 px-3 py-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <p className="text-xs font-extrabold text-ink">
-                    {failure.kind === 'ticket' ? 'تیکت پشتیبانی' : 'نوبت کارشناسی'} ·{' '}
-                    {failure.channel === 'email' ? 'ایمیل' : 'پیامک'}
-                  </p>
-                  <p className="break-words text-xs font-bold text-ink/80">{failure.title}</p>
-                  <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-faint">
-                    <span className="break-all" dir="ltr">{failure.notificationId}</span>
-                    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <span>·</span>
-                      <span>{faNumber(failure.attempts)} تلاش</span>
-                      <span>·</span>
-                      <span>{faDateTime(failure.createdAt)}</span>
-                    </span>
-                  </p>
-                  {failure.lastError && (
-                    <p className="break-words text-right text-[11px] text-bad" dir="ltr">
-                      {failure.lastError}
-                    </p>
-                  )}
-                </div>
-                <DeliveryRetryButton
-                  id={failure.id}
-                  action="owner-alert-retry"
-                  disabled={!failure.retryable}
-                  retrying={failure.retrying}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        {summary.ownerAlertFailures.map((failure) => (
+          <FailureItem
+            key={failure.id}
+            heading={`${failure.kind === 'ticket' ? 'تیکت پشتیبانی' : 'نوبت کارشناسی'} · ${failure.channel === 'email' ? 'ایمیل' : 'پیامک'}`}
+            title={failure.title}
+            meta={
+              <>
+                <span className="break-all" dir="ltr">{failure.notificationId}</span>
+                <RetryMeta attempts={failure.attempts} createdAt={failure.createdAt} />
+              </>
+            }
+            error={failure.lastError}
+            id={failure.id}
+            action="owner-alert-retry"
+            retryable={failure.retryable}
+            retrying={failure.retrying}
+          />
+        ))}
+      </FailureSection>
 
       <section className="space-y-3">
         <div className="flex items-baseline justify-between gap-2">
