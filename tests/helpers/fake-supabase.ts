@@ -34,6 +34,7 @@ interface FakeDatabase {
   push_subscriptions: Row[];
   monitor_events: Row[];
   owner_alert_failures: Row[];
+  booking_confirmation_failures: Row[];
   account_media_cleanup: Row[];
   account_deletion_audit: Row[];
 }
@@ -60,6 +61,7 @@ export const socialTables: FakeDatabase = {
   push_subscriptions: [],
   monitor_events: [],
   owner_alert_failures: [],
+  booking_confirmation_failures: [],
   account_media_cleanup: [],
   account_deletion_audit: [],
 };

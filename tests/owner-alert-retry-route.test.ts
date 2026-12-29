@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   adminSession: vi.fn(),
   retryOwnerAlert: vi.fn(),
+  retryBookingConfirmation: vi.fn(),
   actionReport: vi.fn(),
   bumpListing: vi.fn(),
   decideReport: vi.fn(),
@@ -29,6 +30,9 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/lib/admin/guard', () => ({ adminSession: mocks.adminSession }));
 vi.mock('@/lib/owner-alert-retry', () => ({ retryOwnerAlert: mocks.retryOwnerAlert }));
+vi.mock('@/lib/booking-confirmation-retry', () => ({
+  retryBookingConfirmation: mocks.retryBookingConfirmation,
+}));
 vi.mock('@/lib/data/moderation', () => ({
   actionReport: mocks.actionReport,
   bumpListing: mocks.bumpListing,
@@ -65,8 +69,10 @@ function request(body: unknown): Request {
 beforeEach(() => {
   mocks.adminSession.mockReset();
   mocks.retryOwnerAlert.mockReset();
+  mocks.retryBookingConfirmation.mockReset();
   mocks.adminSession.mockResolvedValue({ sub: 'admin-1' });
   mocks.retryOwnerAlert.mockResolvedValue({ ok: true, httpStatus: 200 });
+  mocks.retryBookingConfirmation.mockResolvedValue({ ok: true, httpStatus: 200 });
 });
 
 describe('POST /api/admin owner-alert-retry', () => {
@@ -107,5 +113,21 @@ describe('POST /api/admin owner-alert-retry', () => {
 
     expect(response.status).toBe(409);
     await expect(response.json()).resolves.toEqual({ error: 'این اعلان قبلاً ارسال شده است.' });
+  });
+
+  it('passes only the stored row id to the booking confirmation retry', async () => {
+    const response = await POST(
+      request({
+        action: 'booking-confirmation-retry',
+        id: 'confirmation-1',
+        phone: '09120000000',
+        payload: { date: '2026-12-29', referenceCode: 'INS-AB12-CD34' },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ ok: true });
+    expect(mocks.retryBookingConfirmation).toHaveBeenCalledTimes(1);
+    expect(mocks.retryBookingConfirmation).toHaveBeenCalledWith('confirmation-1');
   });
 });

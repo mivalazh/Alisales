@@ -1,5 +1,9 @@
 import { readJson, writeJson } from '../storage/demo-store';
 import { admin } from '../data/s2-store';
+import {
+  listBookingConfirmationFailures,
+  type BookingConfirmationFailureView,
+} from '../booking-confirmation-failures';
 import { listOwnerAlertFailures, type OwnerAlertFailureView } from '../owner-alert-store';
 import {
   MONITOR_MAX_EVENTS,
@@ -228,6 +232,8 @@ export interface MonitorConfig {
 }
 
 export interface MonitorSnapshot extends MonitorSummary {
+  /** Open customer booking-confirmation failures; no phone or payload. */
+  bookingConfirmationFailures: BookingConfirmationFailureView[];
   /** Open owner-alert failures available for retry; no contact payload. */
   ownerAlertFailures: OwnerAlertFailureView[];
   config: MonitorConfig;
@@ -253,9 +259,13 @@ export function monitorConfig(): MonitorConfig {
 export async function monitorSnapshot(windowHours?: number): Promise<MonitorSnapshot> {
   const sb = admin();
   const events = sb ? await loadHosted(sb) : load();
-  const ownerAlertFailures = await listOwnerAlertFailures(50).catch(() => []);
+  const [bookingConfirmationFailures, ownerAlertFailures] = await Promise.all([
+    listBookingConfirmationFailures(50).catch(() => []),
+    listOwnerAlertFailures(50).catch(() => []),
+  ]);
   return {
     ...summarizeMonitorEvents(events, windowHours ? { windowHours } : {}),
+    bookingConfirmationFailures,
     ownerAlertFailures,
     config: monitorConfig(),
   };

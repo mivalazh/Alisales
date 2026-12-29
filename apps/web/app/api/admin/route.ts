@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { adminSession } from '@/lib/admin/guard';
+import { retryBookingConfirmation } from '@/lib/booking-confirmation-retry';
 import { retryOwnerAlert } from '@/lib/owner-alert-retry';
 import {
   actionReport,
@@ -134,6 +135,13 @@ export async function POST(request: Request): Promise<NextResponse> {
     }
     case 'owner-alert-retry': {
       const retried = await retryOwnerAlert(id);
+      if (!retried.ok) {
+        return NextResponse.json({ error: retried.error ?? 'تلاش دوباره انجام نشد.' }, { status: retried.httpStatus });
+      }
+      return NextResponse.json({ ok: true });
+    }
+    case 'booking-confirmation-retry': {
+      const retried = await retryBookingConfirmation(id);
       if (!retried.ok) {
         return NextResponse.json({ error: retried.error ?? 'تلاش دوباره انجام نشد.' }, { status: retried.httpStatus });
       }

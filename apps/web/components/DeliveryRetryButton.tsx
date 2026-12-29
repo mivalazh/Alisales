@@ -3,13 +3,17 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-/** Admin-only retry button for one stored failed owner alert. */
-export function OwnerAlertRetryButton({
+export type DeliveryRetryAction = 'owner-alert-retry' | 'booking-confirmation-retry';
+
+/** Admin-only retry button for one stored failed delivery. */
+export function DeliveryRetryButton({
   id,
+  action,
   disabled = false,
   retrying = false,
 }: {
   id: string;
+  action: DeliveryRetryAction;
   disabled?: boolean;
   retrying?: boolean;
 }) {
@@ -27,7 +31,7 @@ export function OwnerAlertRetryButton({
       const res = await fetch('/api/admin', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ action: 'owner-alert-retry', id }),
+        body: JSON.stringify({ action, id }),
       });
       const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!res.ok || !body.ok) {
