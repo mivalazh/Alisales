@@ -41,6 +41,12 @@ export type OwnerNotification =
       note: string | null;
     };
 
+interface OwnerSummary {
+  subject: string;
+  lines: string[];
+  text: string;
+}
+
 interface ChannelOutcome {
   channel: OwnerAlertChannel;
   enabled: boolean;
@@ -64,11 +70,7 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;');
 }
 
-export function ownerNotificationSummary(notification: OwnerNotification): {
-  subject: string;
-  lines: string[];
-  text: string;
-} {
+export function ownerNotificationSummary(notification: OwnerNotification): OwnerSummary {
   if (notification.kind === 'ticket') {
     const subject = `تیکت جدید پشتیبانی — ${clip(notification.subject, 80)}`;
     const lines = [
@@ -101,11 +103,7 @@ export function ownerNotificationSummary(notification: OwnerNotification): {
   return { subject, lines, text: lines.join('\n') };
 }
 
-async function deliverOwnerEmail(summary: {
-  subject: string;
-  lines: string[];
-  text: string;
-}): Promise<ChannelOutcome> {
+async function deliverOwnerEmail(summary: OwnerSummary): Promise<ChannelOutcome> {
   const to = process.env.OWNER_NOTIFICATION_EMAIL?.trim() ?? '';
   if (!to) return { channel: 'email', enabled: false, delivered: false };
   const apiKey = process.env.RESEND_API_KEY?.trim();
@@ -141,11 +139,7 @@ async function deliverOwnerEmail(summary: {
   }
 }
 
-async function deliverOwnerSms(summary: {
-  subject: string;
-  lines: string[];
-  text: string;
-}): Promise<ChannelOutcome> {
+async function deliverOwnerSms(summary: OwnerSummary): Promise<ChannelOutcome> {
   const phoneRaw = process.env.OWNER_NOTIFICATION_PHONE?.trim() ?? '';
   if (!phoneRaw) return { channel: 'sms', enabled: false, delivered: false };
   const phone = normalizePhone(phoneRaw);
