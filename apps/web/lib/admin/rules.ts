@@ -1,5 +1,6 @@
 /**
- * Owner/admin access rules (`/admin` and `/api/admin`).
+ * Owner/admin access rules (shared by the standalone admin app and the
+ * storefront's server-side support/monitoring routes).
  *
  * The allow-list is an environment variable rather than a database column:
  *  - `ADMIN_PHONES` — comma/space separated mobile numbers, e.g.
@@ -63,9 +64,4 @@ export function adminAccess(
   if (canonical && adminPhones.includes(canonical)) return 'admin';
   if (fixture) return 'admin';
   return 'forbidden';
-}
-
-/** True when the hub should be linked in the header for this visitor. */
-export function canSeeAdminLink(access: AdminAccess): boolean {
-  return access === 'admin';
 }

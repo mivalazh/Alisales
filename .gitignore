@@ -14,8 +14,9 @@ blob-report/
 .DS_Store
 supabase/.temp/
 
-# local dev store (fixture mode)
+# local dev stores (fixture mode)
 apps/web/.dev-data/
+apps/admin/.dev-data/
 
 # local verification artefacts (screenshots, rendered covers)
 /artifacts/

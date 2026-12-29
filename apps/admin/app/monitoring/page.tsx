@@ -8,7 +8,7 @@ import type { MonitorVitalSummary, VitalRating } from '@/lib/monitoring/events';
 import { monitorSnapshot } from '@/lib/monitoring/store';
 import { dailyEventCount } from '@/lib/data/daily-events';
 import { listSearchMisses } from '@/lib/data/search-misses';
-import { DeliveryRetryButton, type DeliveryRetryAction } from '@/components/DeliveryRetryButton';
+import { DeliveryRetryButton, type DeliveryRetryAction } from '../../components/DeliveryRetryButton';
 
 export const metadata: Metadata = {
   title: 'پایش و سلامت',
@@ -189,7 +189,7 @@ function FailureItem({
 
 export default async function MonitoringPage() {
   const { session, access } = await adminGate();
-  if (access === 'guest') redirect('/login?next=/admin/monitoring');
+  if (access === 'guest') redirect('/login?next=/monitoring');
   if (access !== 'admin' || !session) notFound();
 
   const summary = await monitorSnapshot();
@@ -208,7 +208,7 @@ export default async function MonitoringPage() {
           </p>
         </div>
         <Link
-          href="/admin"
+          href="/"
           className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-bold text-muted transition hover:text-ink"
         >
           <Icon name="arrowLeft" size={16} />

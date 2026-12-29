@@ -53,9 +53,6 @@ const PAGES = [
   '/about',
   '/privacy',
   '/terms',
-  '/admin',
-  '/admin/settings',
-  '/admin/monitoring',
 ];
 
 const PHONE = '09120000099';

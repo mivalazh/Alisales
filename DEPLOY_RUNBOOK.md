@@ -253,6 +253,119 @@ before using the endpoint.
    15 minutes using the `MONITORING_TOKEN` repository secret. Set that secret
    before enabling it.
 
+## 3c. Standalone admin app — `admin.alisales.ir`
+
+The owner hub is a separate Next.js workspace (`apps/admin`), not a route on the
+storefront. Deploy it as its own Vercel project. Do not create a project from
+`apps/web` that serves `/admin`; those storefront routes were removed.
+
+### Removed from the storefront
+
+| Storefront path or file | Status |
+| --- | --- |
+| `apps/web/app/admin/page.tsx` (`/admin`) | Removed |
+| `apps/web/app/admin/settings/page.tsx` (`/admin/settings`) | Removed |
+| `apps/web/app/admin/monitoring/page.tsx` (`/admin/monitoring`) | Removed |
+| `apps/web/app/api/admin/route.ts` (`/api/admin`) | Removed |
+| `apps/web/app/api/admin/rate/route.ts` (`/api/admin/rate`) | Removed |
+| `apps/web/components/AdminDashboard.tsx` | Moved to `apps/admin/components` |
+| `apps/web/components/AdminSupportPanel.tsx` | Moved to `apps/admin/components` |
+| `apps/web/components/AdminRateForm.tsx` | Moved to `apps/admin/components` |
+| `apps/web/components/DeliveryRetryButton.tsx` | Moved to `apps/admin/components` |
+| `apps/web/lib/data/admin-center.ts` | Moved to `apps/admin/lib` |
+
+The storefront still uses `adminSession()` on the server for the existing
+`/api/support`, `/api/monitor` and `/api/account/media-cleanup` contracts. No
+admin component or `/api/admin` call ships in the storefront browser bundles.
+
+### Admin app routes
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Dashboard: moderation queues, listings, stories, inspections, tickets, rate |
+| `/settings` | AED reference rate |
+| `/monitoring` | Errors, Web Vitals, slow routes, notification retries |
+| `/login` | Admin-host OTP sign-in |
+| `/api/admin` | Moderation, support replies, ticket close, inspection status, retries |
+| `/api/admin/rate` | Read/update the AED rate |
+| `/api/auth/otp` | Re-export of the storefront OTP handler, issued on the admin host |
+| `/api/auth/verify` | Re-export of the storefront verify handler, cookie set on the admin host |
+
+### Vercel project steps
+
+1. Vercel → **Add New Project** → import the same Git repository.
+2. Set **Root Directory** to `apps/admin`. Framework Preset: **Next.js**.
+3. Enable **Include source files outside of the Root Directory in the Build
+   Step**. The admin app imports shared server modules from `apps/web/lib`.
+4. If the default install cannot find the workspace lockfile, set:
+   - Install Command: `npm --prefix ../.. ci`
+   - Build Command: `npm --prefix ../.. run build -w @alisales/admin`
+
+   Output Directory stays `.next`.
+5. Add the domain `admin.alisales.ir` to this project. Keep `alisales.ir` on the
+   storefront project. Old storefront `/admin` URLs now return 404; no admin
+   route remains on the public site.
+6. Add the production environment variables in the next table. Set them for
+   **Production** (and Preview if you test there). Redeploy after changes.
+7. Open `https://admin.alisales.ir/login`, request an SMS code for an allowlisted
+   owner phone, and verify sign-in. The session cookie is issued on
+   `admin.alisales.ir`; the storefront cookie is not reused.
+
+### Required server env vars for the admin project
+
+Set these in the admin Vercel project. Never prefix a secret with
+`NEXT_PUBLIC_`. Only `NEXT_PUBLIC_SUPABASE_URL` and
+`NEXT_PUBLIC_SUPABASE_ANON_KEY` are public values.
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `AUTH_SECRET` | Yes | Session signing, at least 16 characters. Use the same value as the storefront. `SESSION_SECRET` is accepted as a fallback. |
+| `ADMIN_PHONES` | Yes | Comma/space-separated owner mobiles. The admin app returns 404 to every other account. Set the same list on the storefront for its server-side support/monitor checks. |
+| `SUPABASE_URL` | Yes | Server-side Supabase project URL. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Yes | Server-only service-role key for admin reads and writes. |
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Public project URL; also allows Supabase media images. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Public anon key. |
+| `REQUIRE_HOSTED_SERVICES` | Yes | Set `true` in production. This prevents fixture-mode access. |
+| `SMS_IR_API_KEY`, `SMS_IR_TEMPLATE_ID` | For OTP login | Same SMS.ir configuration as the storefront so the owner receives a code. A generic `SMS_API_URL` + `SMS_API_KEY` pair also works. |
+| `INSTANT_OTP_ALLOWLIST` | Optional | Only for the controlled no-SMS fallback. Keep it minimal. |
+| `ALLOW_SANDBOX_OTP_FALLBACK` | Optional | Leave unset unless the SMS gateway requires the documented fallback. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | For retry actions | Sends owner-alert retries from `/monitoring`. |
+| `OWNER_NOTIFICATION_EMAIL`, `OWNER_NOTIFICATION_PHONE` | For retry actions | Recipients for stored owner alerts. |
+| `SMS_IR_OWNER_TEMPLATE_ID`, `SMS_IR_BOOKING_TEMPLATE_ID` | For SMS retries | Owner alert and booking-confirmation templates. |
+| `SMS_API_KEY`, `SMS_API_URL`, `SMS_SENDER` | If used | Generic SMS gateway for retries. |
+| `MONITORING_WEBHOOK_URL`, `MONITORING_UPTIME_URL` | Optional | Shown on the monitoring page. |
+
+`ADMIN_PHONES` is a server-side gate. Never add it to a client component, a
+`NEXT_PUBLIC_*` variable or the browser bundle.
+
+### Supabase tables used by the admin flows
+
+No schema or migration change is needed for this split. The existing tables are:
+
+| Flow | Table |
+| --- | --- |
+| Support tickets (envelope, status, contact) | `support_requests` |
+| Support replies and thread messages | `support_ticket_messages` |
+| Inspection bookings queue and status updates | `inspection_bookings` |
+| Story submission moderation | `story_submissions` |
+| Story paywall flag | `platform_settings` |
+| Report and verification moderation | Existing moderation tables (for example `abuse_reports`, `showrooms`, `listings`) through `apps/web/lib/data/moderation.ts` |
+
+The storefront keeps writing new tickets to `support_requests` /
+`support_ticket_messages` and new bookings to `inspection_bookings` through
+`/api/support` and `/api/inspections`. Owner email/SMS notifications stay
+non-blocking and server-side. The admin app reads and updates the same rows.
+
+### Verify the split
+
+- On `https://alisales.ir`, `GET /admin`, `/admin/settings`, `/admin/monitoring`,
+  `POST /api/admin` and `/api/admin/rate` must return 404.
+- On `https://admin.alisales.ir`, `/` must redirect to `/login` for a guest.
+- A signed-in non-allowlisted account must receive 404 from every admin page and
+  403 from `POST /api/admin`.
+- A support ticket submitted on the storefront must appear in the admin inbox,
+  and an inspection booking must appear in the admin queue.
+
 ## 4. Key rotation
 
 Rotate on a schedule, after any suspected exposure, or when someone with access

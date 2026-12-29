@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   adminAccess,
-  canSeeAdminLink,
   normalizeAdminPhone,
   parseAdminPhones,
 } from './rules';
@@ -73,9 +72,4 @@ describe('adminAccess', () => {
     expect(adminAccess('09129999999', [], true)).toBe('admin');
   });
 
-  it('only advertises the link to admins', () => {
-    expect(canSeeAdminLink('admin')).toBe(true);
-    expect(canSeeAdminLink('forbidden')).toBe(false);
-    expect(canSeeAdminLink('guest')).toBe(false);
-  });
 });

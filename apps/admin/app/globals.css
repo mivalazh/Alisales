@@ -1,0 +1,937 @@
+@import 'tailwindcss';
+@import '@studio/design/tokens.css';
+@source '../../web/components/support';
+@source '../../web/components/Icon.tsx';
+
+/* The theme toggle writes both `data-theme` and `.dark` on <html>, so the
+   `dark:` variant must follow that switch instead of the OS preference. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *, .dark, .dark *));
+
+/**
+ * Theme mapping: design tokens (single source of truth, parity-tested) exposed
+ * as Tailwind utility names. Names deliberately differ from the raw token
+ * names to avoid self-referential custom properties.
+ */
+@theme {
+  /* 60% · Surfaces */
+  --color-page: var(--color-surface-subtle);
+  --color-card: var(--color-surface);
+  --color-sunken: var(--color-surface-sunken);
+  --color-inverse: var(--color-surface-inverse);
+
+  /* 30% · Structure & typography */
+  --color-ink: var(--color-text-primary);
+  --color-muted: var(--color-text-secondary);
+  --color-faint: var(--color-text-tertiary);
+  --color-line: var(--color-border-subtle);
+  --color-line-strong: var(--color-border-strong);
+
+  /* 10% · Accent — CTAs only */
+  --color-cta: var(--color-accent);
+  --color-cta-hover: var(--color-accent-hover);
+  --color-cta-soft: var(--color-accent-soft);
+
+  /* Semantic status */
+  --color-ok: var(--color-success-fg);
+  --color-ok-soft: var(--color-success-bg);
+  --color-warn: var(--color-warning-fg);
+  --color-warn-soft: var(--color-warning-bg);
+  --color-bad: var(--color-danger-fg);
+  --color-bad-soft: var(--color-danger-bg);
+  --color-note: var(--color-info-fg);
+  --color-note-soft: var(--color-info-bg);
+
+  /* Type scale → design tokens */
+  --text-xs: var(--font-size-xs);
+  --text-sm: var(--font-size-sm);
+  --text-base: var(--font-size-base);
+  --text-md: var(--font-size-md);
+  --text-lg: var(--font-size-lg);
+  --text-xl: var(--font-size-xl);
+  --text-2xl: var(--font-size-2xl);
+  --text-3xl: var(--font-size-3xl);
+
+  /* Radii */
+  --radius-card: var(--radius-lg);
+  --radius-field: var(--radius-md);
+
+  /* Persian-first sans */
+  --font-sans:
+    'Vazirmatn Variable', 'Vazirmatn', Vazirmatn, Tahoma, 'Segoe UI', system-ui,
+    sans-serif;
+}
+
+@layer base {
+  /* Monogram colors — the header mark reads these, so the emblem flips
+     with the theme without duplicating SVG markup. */
+  :root {
+    --logo-bg: #f98513;
+    --logo-fg: #111144;
+    /* «A ALI SALES» lockup inks: the navy pillar flips to platinum in dark
+       mode, the accent stays Habañero in both. */
+    --logo-navy: #223382;
+    --logo-accent: #f98513;
+    --logo-sales: #f34405;
+    /* Price text ink: brand orange only reaches 2.5:1 on a white card, so the
+       light theme uses a deeper orange (5.25:1 on white, 4.66:1 on the cream
+       page). App-level, outside the design palette contract; the dark theme
+       keeps brand orange in the block below. */
+    --price-ink: #b05008;
+    /* Invalid-field label and caption ink: #b42318 clears 4.5:1 on the cream
+       page, while the dark theme uses habanero on its navy surfaces. */
+    --field-error-fg: #b42318;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-page);
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: var(--color-page);
+    color: var(--color-ink);
+    line-height: var(--line-height-normal);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--color-accent-soft);
+    color: var(--color-text-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+}
+
+
+@layer components {
+  /* Shared form control — RTL-safe, 44px touch target (design --touch-min). */
+  .field {
+    display: block;
+    width: 100%;
+    min-height: var(--touch-min);
+    padding: 10px 12px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-field);
+    background: var(--color-surface);
+    color: var(--color-text-primary);
+    /* Wide inputs must read from the RTL start edge, never centred. */
+    text-align: start;
+    /* 16px floor: iOS zooms any focused control below it. */
+    font-size: 16px;
+    line-height: 1.5;
+    transition: border-color 100ms var(--motion-ease-standard);
+  }
+
+  .field:hover {
+    border-color: var(--color-text-tertiary);
+  }
+
+  /* The inspection dialog sits on a dark card, where the default strong
+     border is too faint for its controls. */
+  [data-theme='dark'] .inspection-dialog,
+  html.dark .inspection-dialog {
+    --color-border-strong: #64708c;
+  }
+
+  .field:focus {
+    border-color: var(--color-accent);
+  }
+
+  .field::placeholder {
+    color: var(--color-text-tertiary);
+  }
+
+  .field[aria-invalid='true'] {
+    border-color: var(--color-danger-fg);
+  }
+
+  .label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  /* Publish form: the main column is one flat workspace, so controls sit as
+     soft tinted wells instead of boxed white bars. */
+  .listing-entry .field {
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, var(--color-surface) 82%, #f2ede6);
+  }
+
+  .dark .listing-entry .field {
+    background: rgb(255 255 255 / 0.05);
+  }
+
+  .listing-entry .field:focus {
+    background: var(--color-surface);
+  }
+
+  /* A field the seller still has to fix — a clear 2px red frame plus a red
+     wash on the control itself, so the error is visible at a glance and not
+     only in the caption underneath. */
+  .field-invalid .field {
+    border-width: 2px;
+    border-color: #ef4444;
+    background: rgb(239 68 68 / 0.07);
+  }
+
+  .field-invalid .label {
+    color: var(--field-error-fg);
+  }
+
+  .hint {
+    margin-top: 4px;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+  }
+
+  /* Error captions use a real red: the danger token is navy, which read as
+     ordinary helper text under an invalid field. */
+  .error-text {
+    margin-top: 4px;
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    color: var(--field-error-fg);
+  }
+
+  /* Primary CTA — accent background with navy label (WCAG AA, tested). */
+  .btn-cta {
+    display: inline-flex;
+    min-height: var(--touch-min);
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    color: var(--color-text-on-accent);
+    font-weight: 700;
+    transition:
+      background 100ms var(--motion-ease-standard),
+      transform 100ms var(--motion-ease-standard);
+  }
+
+  .btn-cta:hover {
+    background: var(--color-accent-hover);
+  }
+
+  .btn-cta:active {
+    background: var(--color-accent-pressed);
+    transform: translateY(1px);
+  }
+
+  .btn-cta:disabled {
+    background: var(--color-surface-sunken);
+    color: var(--color-text-tertiary);
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-ghost {
+    display: inline-flex;
+    min-height: var(--touch-min);
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-text-primary);
+    font-weight: 600;
+    transition:
+      border-color 100ms var(--motion-ease-standard),
+      background 100ms var(--motion-ease-standard);
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--color-text-tertiary);
+    background: var(--color-accent-soft);
+  }
+}
+
+/**
+ * Fitts's Law floor for touch layouts.
+ *
+ * Every button, select and text field is at least 44×44 on phones — the design
+ * system's `--touch-min` — including compact icon controls and chips declared
+ * with a smaller height. The floor only enlarges the hit target; colours, order
+ * and hierarchy are untouched. Checkboxes and radios stay at their native size
+ * inside a larger label.
+ */
+@media (max-width: 767px) {
+  button {
+    min-width: var(--touch-min);
+    min-height: var(--touch-min);
+  }
+
+  input:not([type='checkbox']):not([type='radio']),
+  select {
+    min-height: var(--touch-min);
+  }
+}
+
+/**
+ * Small round badge on the profile cover/avatar.
+ *
+ * The dot keeps its own 28/36px size (a 44px dot would swamp an 80px avatar),
+ * but an invisible 44px pseudo-element carries the phone tap target — the
+ * button floor above must not inflate the artwork itself.
+ */
+.media-badge {
+  min-width: 0;
+  min-height: 0;
+}
+
+/**
+ * Compact switch (48×28) inside the phone touch floor.
+ *
+ * The phone-wide `button` floor would inflate the track to 44px tall and push
+ * the knob off-centre, so the track keeps its own height and an invisible 44px
+ * pseudo-element carries the tap target instead.
+ */
+.switch-hit {
+  min-width: 0;
+  min-height: 0;
+}
+
+.switch-hit::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+}
+
+.media-badge::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+}
+
+/**
+ * Dark theme — the header toggle writes `data-theme` on <html> (and `.dark`,
+ * for the class-based convention). Overriding the semantic tokens here is all
+ * it takes: every component already reads those through the `@theme` mapping,
+ * so the whole surface, text and border scale flips at once.
+ */
+/* `:root[...]` outranks the `:root` aliases in tokens.css, so the dark
+   overrides win regardless of stylesheet order. The canonical palette
+   variables are re-declared too, so anything reading `--surface`/`--text`
+   directly flips with the same switch. */
+:root[data-theme='dark'],
+:root.dark,
+html[data-theme='dark'],
+html.dark {
+  color-scheme: dark;
+  --color-surface: #171b2c;
+  --color-surface-subtle: #0c0f1c;
+  --color-surface-sunken: #232940;
+  --color-surface-inverse: #f4f1ec;
+  --color-text-primary: #f6f3ee;
+  --color-text-secondary: #b8c0d0;
+  --color-text-tertiary: #8d95a6;
+  --color-border-subtle: #262c40;
+  --color-border-strong: #3b435a;
+  --color-accent: #f98513;
+  --color-accent-hover: #f4f1ec;
+  --color-accent-pressed: #f4f1ec;
+  --color-text-on-accent: #111144;
+  --color-accent-soft: #3d2c15;
+  --color-focus-ring: #f98513;
+  /* Semantic text on dark cards: the light navy status inks are unreadable
+     here, so success uses the pristine sky tone, warning uses habanero, and
+     info uses the light secondary ink. */
+  --color-success-fg: #9bacd8;
+  --color-success-bg: #232940;
+  --color-warning-fg: #f98513;
+  --color-warning-bg: #3d2c15;
+  --color-info-fg: #b8c0d0;
+  --color-info-bg: #232940;
+  --color-danger-fg: #f98513;
+  --color-danger-bg: #3d2c15;
+  --field-error-fg: #f98513;
+  --logo-fg: #f4f1ec;
+  --logo-navy: #ffffff;
+  --logo-sales: #f98513;
+  /* Canonical palette (tokens.css) — kept in step with the aliases above. */
+  --bg: #0c0f1c;
+  --surface: #171b2c;
+  --surface-muted: #0c0f1c;
+  --border: #262c40;
+  --border-control: #3b435a;
+  --text: #f6f3ee;
+  --text-muted: #b8c0d0;
+  --price: #f98513;
+  --price-ink: #f98513;
+  --nav-active: #f98513;
+  --nav-inactive: #b8c0d0;
+}
+
+/*
+ * Ultra-thin scrollbars everywhere (brand grids, filter strips, drawers).
+ * The track is invisible; the translucent thumb is 2px so horizontal strips
+ * never grow the thick OS scrollbar that used to sit under every carousel.
+ */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 2px;
+    height: 2px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.45);
+    border-radius: 9999px;
+  }
+  [data-theme='dark'] * {
+    scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+  }
+  [data-theme='dark'] *::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.22);
+  }
+}
+
+/*
+ * Shell insets — the room the fixed header and the phone tab bar take out of
+ * the viewport. The layout pads `main` by them and a full-height page (the
+ * open chat) subtracts the top inset for its height, so neither has to guess.
+ */
+:root {
+  --shell-top: calc(5rem + env(safe-area-inset-top));
+  --shell-bottom: calc(7rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 640px) {
+  :root {
+    --shell-bottom: 2rem;
+  }
+}
+
+/* A page with the marketing footer already clears the phone tab bar inside
+   the footer itself, so the main column does not need a second 7rem gap
+   between its last card and the footer. */
+@media (max-width: 639px) {
+  body:has(.site-footer) main {
+    --shell-bottom: 0px;
+  }
+}
+
+/* The listing contact dock sits directly on the tab bar. Keep the raised post
+   button inside the bar there so it cannot cover the dock's chat button. */
+body:has([data-mobile-contact-bar]) .app-bottom-nav .nav-post-fab {
+  margin-top: 0;
+}
+
+/* The header grows a destination row from the md breakpoint (see main's old
+   md:pt-36), so does the inset it reserves. */
+@media (min-width: 768px) {
+  :root {
+    --shell-top: 9rem;
+  }
+}
+
+/*
+ * The phone tab bar's own footprint: its 3.5rem item row (which already
+ * contains the 0.25rem top padding — `h-14` is a border-box height), the
+ * safe-area band it pads with (never under 14px) and its 1px top border. The
+ * nav pads with `--nav-safe` and every bar docked directly on top of it
+ * offsets by `--shell-nav`, so the two share one measurement and no seam can
+ * open between them. Zero from 640px, where the tab bar is gone.
+ */
+:root {
+  --nav-safe: max(14px, env(safe-area-inset-bottom));
+  --shell-nav: calc(3.5rem + var(--nav-safe) + 1px);
+}
+
+@media (min-width: 640px) {
+  :root {
+    --shell-nav: 0px;
+  }
+}
+
+/*
+ * A page that owns the viewport below the header renders [data-chat-thread].
+ * The phone tab bar hides itself there, so the shell stops reserving its
+ * height and the page can reach the home indicator.
+ */
+body:has([data-chat-thread]) main {
+  --shell-bottom: 0px;
+}
+
+/*
+ * Installed app mode (iOS home screen, Android WebAPK, desktop PWA).
+ * The browser website keeps its marketing footer; the app is a focused native
+ * shell with a frosted tab bar, no footer and contained overscroll.
+ */
+.app-bottom-nav {
+  background: rgb(255 255 255 / 0.78) !important;
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+}
+
+:root[data-theme='dark'] .app-bottom-nav,
+html.dark .app-bottom-nav {
+  background: rgb(23 27 44 / 0.82) !important;
+}
+
+html.app-standalone {
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html.app-standalone body {
+  overscroll-behavior-y: contain;
+}
+
+html.app-standalone::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: env(safe-area-inset-top);
+  background: #111144;
+  pointer-events: none;
+}
+
+html.app-standalone .site-footer {
+  display: none !important;
+}
+
+html.app-standalone .app-bottom-nav {
+  border-top-color: rgb(100 116 139 / 0.16);
+  box-shadow: 0 -10px 30px -18px rgb(17 17 68 / 0.55);
+}
+
+/* Native press feedback: a quiet, physical scale instead of a browser hover. */
+html.app-standalone a,
+html.app-standalone button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* AI assistant: cream medallion in dark mode, navy/orange mark on cream. */
+[data-theme='dark'] .ai-fab {
+  background-color: #f4f1ec;
+  color: #f98513;
+  border-color: #111144;
+}
+[data-theme='dark'] .ai-fab:hover {
+  background-color: #ffffff;
+}
+
+/* ── Living AI orb ─────────────────────────────────────────────────────── */
+.ai-orb {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 9999px;
+  background:
+    radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.92), transparent 24%),
+    radial-gradient(circle at 72% 76%, #223382 0%, transparent 58%),
+    radial-gradient(circle at 68% 26%, #0F7FC4 0%, transparent 56%),
+    linear-gradient(140deg, #F98513 0%, #F98513 38%, #0F7FC4 76%, #223382 100%);
+  box-shadow:
+    inset 0 -4px 9px rgba(10, 18, 58, 0.38),
+    inset 0 3px 7px rgba(255, 255, 255, 0.28),
+    0 4px 14px rgba(249, 133, 19, 0.32);
+  animation: ai-float 4.2s ease-in-out infinite;
+}
+.ai-orb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.36), transparent 42%);
+  pointer-events: none;
+}
+.ai-orb-sm {
+  width: 34px;
+  height: 34px;
+  gap: 4px;
+}
+.ai-orb-eye {
+  position: relative;
+  z-index: 1;
+  width: 6px;
+  height: 15px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.65);
+  transform-origin: center;
+  animation: ai-blink 4.8s ease-in-out infinite;
+}
+.ai-orb-sm .ai-orb-eye {
+  width: 4.5px;
+  height: 11px;
+}
+.ai-orb-eye:nth-child(2) {
+  animation-delay: 0.09s;
+}
+@keyframes ai-blink {
+  0%, 40%, 46%, 100% { transform: translateX(0) scaleY(1); }
+  42%, 44% { transform: translateX(0) scaleY(0.08); }
+  55%, 64% { transform: translateX(1.6px) scaleY(1); }
+  70%, 79% { transform: translateX(-1.6px) scaleY(1); }
+  83%, 85% { transform: translateX(0) scaleY(0.1); }
+  88% { transform: translateX(0) scaleY(1); }
+}
+@keyframes ai-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+/* Keep the floating support icon and card clear of bottom docks on phones. */
+@media (max-width: 767px) {
+  body:has([data-mobile-contact-bar]) .ai-fab {
+    bottom: calc(var(--shell-nav) + 9rem);
+  }
+  body:has([data-mobile-contact-bar]) [data-assistant-card] {
+    bottom: calc(var(--shell-nav) + 9.25rem);
+  }
+  body:has([data-chat-thread]) .ai-fab {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  }
+  body:has([data-chat-thread]) [data-assistant-card] {
+    bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* ── Tire loader ───────────────────────────────────────────────────────── */
+/* Explicit keyframes for `animate-[spin_1.1s_linear_infinite]`: the wheel
+   rotates on an HTML wrapper, which every desktop engine animates, unlike a
+   transformed SVG <g>. */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-orb, .ai-orb-eye { animation: none !important; }
+}
+
+/* ── Right-hand filter drawer (FilterDrawerShell) ──────────────────────── */
+.filter-drawer {
+  animation: filter-drawer-in 200ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+@keyframes filter-drawer-in {
+  from { transform: translateX(100%); opacity: 0.6; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .filter-drawer { animation: none; }
+}
+
+/* ── Publish form: one 4px-based control rhythm ───────────────────────────
+ * Labels 14px with an 8px gap to the control, 48px controls, 16px text (so
+ * iOS never zooms on focus) and 4px from a control to its message. Unlayered
+ * on purpose: these must beat the generic `.field` sizing utilities.
+ */
+.listing-entry .label {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.listing-entry .field {
+  min-height: 48px;
+  padding: 12px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.listing-entry textarea.field {
+  line-height: 26px;
+}
+
+.listing-entry .hint,
+.listing-entry .error-text {
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 18px;
+}
+
+.listing-entry .error-text {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  font-weight: 600;
+}
+
+/* ── Catalog results: CSS-first view ──────────────────────────────────────
+ * Browse pages are prerendered once and served to every visitor, so the
+ * document itself cannot know the viewport. The default layout is therefore
+ * decided here — a 2-column grid on a phone, 4 columns on desktop — and an
+ * explicit choice is applied through `<html data-catalog-view>`, which the head
+ * bootstrap script sets before the first paint (see lib/catalog-view.ts).
+ *
+ * Both views share one list markup, so the prerendered HTML is already correct
+ * for the breakpoint and hydration never sees a different tree: no mount
+ * effect, no layout jump. These rules are deliberately unlayered — they must
+ * win over the direction utilities on the same elements.
+ */
+.catalog-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.catalog-results > li {
+  min-width: 0;
+}
+
+/* The card as authored — also the layout of a lone card outside the results
+   list (the saved-ads grid, the published-listing confirmation). */
+.catalog-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.catalog-item-media {
+  position: relative;
+  flex: none;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 4;
+  overflow: hidden;
+}
+
+@media (min-width: 640px) {
+  .catalog-item-media {
+    aspect-ratio: var(--photo-aspect);
+  }
+}
+
+.catalog-item-body {
+  min-width: 0;
+  flex: 1 1 auto;
+  padding: 12px;
+}
+
+.catalog-item-slot,
+.catalog-dots {
+  display: flex;
+}
+
+.catalog-favorite {
+  position: absolute;
+  top: 8px;
+  inset-inline-start: 8px;
+}
+
+/* Results list: grid by default — 2 columns on a phone, 4 on desktop. The
+   compact row layout is still reachable through the view toggle
+   (data-catalog-view='row'). */
+.catalog-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.catalog-results > li {
+  min-width: 0;
+}
+
+.catalog-results .catalog-item {
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+}
+
+.catalog-results .catalog-item-media {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 4;
+  border-radius: 0;
+}
+
+.catalog-results .catalog-item .catalog-favorite {
+  top: 8px;
+  inset-inline-start: 8px;
+  inset-inline-end: auto;
+}
+
+.catalog-results .catalog-item-body {
+  padding: 12px;
+}
+
+.catalog-results .catalog-item-slot,
+.catalog-results .catalog-dots {
+  display: flex;
+}
+
+@media (min-width: 640px) {
+  .catalog-results .catalog-item-media {
+    aspect-ratio: var(--photo-aspect);
+  }
+}
+
+@media (min-width: 1024px) {
+  .catalog-results {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+/* Stored choice: force the grid at any width. */
+html[data-catalog-view='grid'] .catalog-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+html[data-catalog-view='grid'] .catalog-results .catalog-item {
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+}
+
+html[data-catalog-view='grid'] .catalog-results .catalog-item-media {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 4;
+  border-radius: 0;
+}
+
+html[data-catalog-view='grid'] .catalog-results .catalog-item .catalog-favorite {
+  top: 8px;
+  inset-inline-start: 8px;
+  inset-inline-end: auto;
+}
+
+html[data-catalog-view='grid'] .catalog-results .catalog-item-body {
+  padding: 12px;
+}
+
+html[data-catalog-view='grid'] .catalog-results .catalog-item-slot,
+html[data-catalog-view='grid'] .catalog-results .catalog-dots {
+  display: flex;
+}
+
+@media (min-width: 640px) {
+  html[data-catalog-view='grid'] .catalog-results .catalog-item-media {
+    aspect-ratio: var(--photo-aspect);
+  }
+}
+
+@media (min-width: 1024px) {
+  html[data-catalog-view='grid'] .catalog-results {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+/* Stored choice: force the list at any width. */
+html[data-catalog-view='row'] .catalog-results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+html[data-catalog-view='row'] .catalog-results .catalog-item {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+}
+
+html[data-catalog-view='row'] .catalog-results .catalog-item-media {
+  width: 96px;
+  height: 96px;
+  aspect-ratio: auto;
+  border-radius: 12px;
+}
+
+html[data-catalog-view='row'] .catalog-results .catalog-item .catalog-favorite {
+  top: 12px;
+  inset-inline-start: auto;
+  inset-inline-end: 12px;
+}
+
+html[data-catalog-view='row'] .catalog-results .catalog-item-body {
+  padding: 0;
+  padding-inline-end: 48px;
+}
+
+html[data-catalog-view='row'] .catalog-results .catalog-item-slot,
+html[data-catalog-view='row'] .catalog-results .catalog-dots {
+  display: none;
+}
+
+/* Footer doodle car: slow single-line glide along the bottom strip. */
+.doodle-car {
+  left: -160px;
+  animation: footer-car-drive 38s linear infinite;
+  will-change: transform;
+}
+
+@keyframes footer-car-drive {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(100vw + 320px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doodle-car {
+    animation: none !important;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
+/* ── Reduced motion ─────────────────────────────────────────────────────────
+ * One global rule: stop decorative animations and transitions, freeze
+ * auto-playing loaders and the footer car, and keep scrolling instant for
+ * visitors who ask the OS to reduce motion. Component-specific rules above
+ * still apply where they also reposition a moving element. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* theme tokens: navy #223382, price ink #b45309 (light) */

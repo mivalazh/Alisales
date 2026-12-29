@@ -1,4 +1,4 @@
-import { adminAccess, canSeeAdminLink, parseAdminPhones, ADMIN_PHONES_ENV } from './rules';
+import { adminAccess, parseAdminPhones, ADMIN_PHONES_ENV } from './rules';
 import { getSession, type SessionUser } from '../auth/session';
 import { fixtureMode } from '../config/mode';
 
@@ -27,12 +27,4 @@ export async function adminGate(): Promise<{
     fixtureMode(),
   );
   return { session, access };
-}
-
-/** Whether the header should offer the moderation link to this visitor. */
-export async function showAdminLink(): Promise<boolean> {
-  const session = await getSession();
-  return canSeeAdminLink(
-    adminAccess(session?.phone, parseAdminPhones(process.env[ADMIN_PHONES_ENV]), fixtureMode()),
-  );
 }

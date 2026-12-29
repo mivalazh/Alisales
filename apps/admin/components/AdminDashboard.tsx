@@ -5,11 +5,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { formatJalaliDate, toAsciiDigits } from '@alisales/schemas';
-import { Icon } from './Icon';
+import { Icon } from '@/components/Icon';
 import { AdminSupportPanel } from './AdminSupportPanel';
 import { AdminRateForm } from './AdminRateForm';
 import { isPreSizedSource } from '@/lib/images';
-import type { AdminCenterData, AdminListingRow } from '@/lib/data/admin-center';
+import type { AdminCenterData, AdminListingRow } from '../lib/admin-center';
 
 /**
  * Owner control centre.

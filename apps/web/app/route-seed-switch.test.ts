@@ -3,7 +3,6 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import HomePage from './page';
 import SellerPage, { generateMetadata as sellerMetadata } from './seller/[id]/page';
-import AdminPage from './admin/page';
 import { fixtureListings } from '../lib/data/fixtures';
 import { devListings } from '../lib/data/dev-store';
 
@@ -11,8 +10,8 @@ import { devListings } from '../lib/data/dev-store';
  * Route-level launch-switch coverage.
  *
  * These tests render the actual page modules with the flag on. Request and
- * presentation boundaries are mocked, but the seller, admin and story data
- * paths stay real, so a page cannot silently bypass `visibleCatalog`.
+ * presentation boundaries are mocked, but the seller and story data paths stay
+ * real, so a page cannot silently bypass `visibleCatalog`.
  */
 
 vi.mock('next/link', async () => {
@@ -69,24 +68,6 @@ vi.mock('@/components/Catalog', async () => {
   };
 });
 
-vi.mock('@/components/AdminDashboard', async () => {
-  const { createElement: h } = await import('react');
-  return {
-    AdminDashboard: ({
-      data,
-    }: {
-      data: { listings: Array<{ id: string; title: string }> };
-    }) =>
-      h(
-        'section',
-        { 'data-testid': 'admin-catalogue' },
-        ...data.listings.map((listing) =>
-          h('span', { key: listing.id, 'data-admin-listing': listing.id }, listing.title),
-        ),
-      ),
-  };
-});
-
 vi.mock('@/components/CategorySwitch', () => ({ CategorySwitch: () => null }));
 vi.mock('@/components/Icon', () => ({ Icon: () => null }));
 vi.mock('@/components/NativeBackHeader', () => ({ NativeBackHeader: () => null }));
@@ -101,19 +82,6 @@ vi.mock('@/components/SellerVerified', () => ({
 
 vi.mock('@/lib/auth/session', () => ({
   getSession: async () => null,
-}));
-
-vi.mock('@/lib/admin/guard', () => ({
-  adminGate: async () => ({
-    session: {
-      sub: 'route-admin',
-      phone: '09120000000',
-      displayName: 'Route Admin',
-      accountType: 'individual',
-      exp: Date.now() + 60_000,
-    },
-    access: 'admin' as const,
-  }),
 }));
 
 vi.mock('@/lib/i18n/server', () => ({
@@ -245,11 +213,4 @@ describe('flag-on routes', () => {
     expect(metadata.alternates).toEqual({ canonical: `/seller/${user.sellerId}` });
   });
 
-  it('admin page renders only the user-created catalogue row', async () => {
-    const html = renderToStaticMarkup(await AdminPage());
-
-    expect(html).toContain('data-admin-listing="user-created-listing"');
-    expect(html).not.toContain(sampleSeed.slug);
-    expect(html).not.toContain(sampleSeed.id);
-  });
 });

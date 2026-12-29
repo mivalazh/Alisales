@@ -56,7 +56,7 @@ vi.mock('@/lib/support-store', () => ({
   updateSupportStatus: mocks.updateSupportStatus,
 }));
 
-const { POST } = await import('../apps/web/app/api/admin/route');
+const { POST } = await import('../apps/admin/app/api/admin/route');
 
 function request(body: unknown): Request {
   return new Request('https://example.test/api/admin', {

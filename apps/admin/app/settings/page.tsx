@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { adminGate } from '@/lib/admin/guard';
 import { getAedRate } from '@/lib/data/rate-store';
-import { AdminRateForm } from '@/components/AdminRateForm';
+import { AdminRateForm } from '../../components/AdminRateForm';
 import { Icon } from '@/components/Icon';
 
 export const metadata: Metadata = { title: 'تنظیمات' };
@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: 'تنظیمات' };
  */
 export default async function AdminSettingsPage() {
   const { session, access } = await adminGate();
-  if (access === 'guest') redirect('/login?next=/admin/settings');
+  if (access === 'guest') redirect('/login?next=/settings');
   if (access !== 'admin' || !session) notFound();
 
   const rate = await getAedRate();
@@ -30,7 +30,7 @@ export default async function AdminSettingsPage() {
           <p className="mt-1 text-xs text-muted">مقادیر سراسری سایت.</p>
         </div>
         <Link
-          href="/admin"
+          href="/"
           className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-muted transition hover:text-ink"
         >
           <Icon name="arrowLeft" size={16} />
@@ -41,7 +41,7 @@ export default async function AdminSettingsPage() {
       <AdminRateForm initial={rate} />
 
       <Link
-        href="/admin/monitoring"
+        href="/monitoring"
         className="block rounded-card border border-line bg-card p-4 transition hover:border-line-strong"
       >
         <span className="flex items-center justify-between gap-3">

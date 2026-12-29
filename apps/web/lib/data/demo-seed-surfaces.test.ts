@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { fixtureListings } from './fixtures';
 import { visibleCatalog } from './demo-seed';
-import { adminCenterData } from './admin-center';
+import { adminCenterData } from '../../../admin/lib/admin-center';
 import { moderationQueues } from './moderation';
 import { loadSellerProfile } from './seller-profile';
 import { devListings } from './dev-store';

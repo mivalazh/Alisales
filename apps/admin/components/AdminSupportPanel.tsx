@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Icon } from './Icon';
-import { TicketThread } from './support/TicketThread';
-import { relativeAge, statusLabel, STATUS_PILL } from './support/status';
-import type { ThreadMessage, TicketStatus } from './support/types';
-import type { AdminSupportItem } from '@/lib/data/admin-center';
+import { Icon } from '@/components/Icon';
+import { TicketThread } from '@/components/support/TicketThread';
+import { relativeAge, statusLabel, STATUS_PILL } from '@/components/support/status';
+import type { ThreadMessage, TicketStatus } from '@/components/support/types';
+import type { AdminSupportItem } from '../lib/admin-center';
 import { useI18n } from '@/lib/i18n';
 
 interface PostResult {

@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { AdminDashboard } from '@/components/AdminDashboard';
+import { AdminDashboard } from '../components/AdminDashboard';
 import { adminGate } from '@/lib/admin/guard';
-import { adminCenterData } from '@/lib/data/admin-center';
+import { adminCenterData } from '../lib/admin-center';
 
 export const metadata: Metadata = { title: 'پنل مدیریت', robots: { index: false, follow: false } };
 
 /**
- * `/admin` — the owner control centre.
+ * `/` — the owner control centre (admin.alisales.ir).
  *
  * Guests are sent to login with a return path; a signed-in visitor who is not
  * the owner gets a plain 404 rather than a "forbidden" page, so the hub never
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: 'پنل مدیریت', robots: { inde
  */
 export default async function AdminPage() {
   const { session, access } = await adminGate();
-  if (access === 'guest') redirect('/login?next=/admin');
+  if (access === 'guest') redirect('/login?next=/');
   if (!session || access !== 'admin') notFound();
 
   const data = await adminCenterData();
