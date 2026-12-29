@@ -50,6 +50,7 @@ export interface DeliveryFailureStore<T extends DeliveryFailure> {
     id: string,
     send: (failure: T) => Promise<{ delivered: boolean; reason?: string }>,
     messages: FailureRetryMessages,
+    guard?: (failure: T) => DeliveryRetryResult | null,
   ): Promise<DeliveryRetryResult>;
 }
 
@@ -319,6 +320,7 @@ export function createFailureStore<T extends DeliveryFailure>(
     id: string,
     send: (failure: T) => Promise<{ delivered: boolean; reason?: string }>,
     messages: FailureRetryMessages,
+    guard?: (failure: T) => DeliveryRetryResult | null,
   ): Promise<DeliveryRetryResult> {
     if (!id) return { ok: false, httpStatus: 400, error: messages.invalidId };
 
@@ -330,6 +332,8 @@ export function createFailureStore<T extends DeliveryFailure>(
     if (failure.attempts >= config.maxAttempts) {
       return { ok: false, httpStatus: 409, error: messages.exhausted };
     }
+    const refused = guard?.(failure);
+    if (refused) return refused;
 
     const now = Date.now();
     if (isClaimActive(failure, now)) {

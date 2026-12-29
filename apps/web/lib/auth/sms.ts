@@ -418,6 +418,27 @@ export async function sendSavedSearchSms(
   );
 }
 
+type OwnerSmsProvider =
+  | { kind: 'generic' }
+  | { kind: 'sms_ir'; templateId: number };
+
+function ownerSmsProvider(): OwnerSmsProvider | null {
+  const genericUrl = process.env.SMS_API_URL?.trim();
+  const genericKey = process.env.SMS_API_KEY?.trim();
+  const genericSender = process.env.SMS_SENDER?.trim();
+  if (genericUrl && genericKey && genericSender) return { kind: 'generic' };
+
+  const key = smsIrKey();
+  const template = ownerTemplateId();
+  if (!key || !template) return null;
+  return { kind: 'sms_ir', templateId: template };
+}
+
+/** True when the owner alert SMS channel has a recipient provider and template. */
+export function ownerSmsConfigured(): boolean {
+  return ownerSmsProvider() !== null;
+}
+
 /**
  * Optional owner alert SMS for a new ticket or inspection booking.
  *
@@ -426,13 +447,8 @@ export async function sendSavedSearchSms(
  * configured provider/template the alert is skipped; it never blocks a submit.
  */
 export async function sendOwnerSms(phone: string, summary: string): Promise<SmsDelivery> {
-  const genericUrl = process.env.SMS_API_URL?.trim();
-  const genericKey = process.env.SMS_API_KEY?.trim();
-  const genericSender = process.env.SMS_SENDER?.trim();
-  if (genericUrl && genericKey && genericSender) return sendGeneric(phone, summary);
-
-  const key = smsIrKey();
-  const template = ownerTemplateId();
-  if (!key || !template) return { delivered: false, reason: 'not_configured' };
-  return sendSmsIr(phone, template, [{ name: 'SUMMARY', value: summary.slice(0, 240) }]);
+  const provider = ownerSmsProvider();
+  if (!provider) return { delivered: false, reason: 'not_configured' };
+  if (provider.kind === 'generic') return sendGeneric(phone, summary);
+  return sendSmsIr(phone, provider.templateId, [{ name: 'SUMMARY', value: summary.slice(0, 240) }]);
 }

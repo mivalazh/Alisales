@@ -1,6 +1,6 @@
 import type { DeliveryRetryResult, FailureRetryMessages } from './delivery-failures';
 import { ownerAlertFailureStore } from './owner-alert-store';
-import { sendOwnerAlertChannel } from './owner-notify';
+import { ownerAlertChannelConfigured, sendOwnerAlertChannel } from './owner-notify';
 
 const MESSAGES: FailureRetryMessages = {
   invalidId: 'شناسه اعلان نامعتبر است.',
@@ -18,5 +18,14 @@ export function retryOwnerAlert(id: string): Promise<DeliveryRetryResult> {
     id,
     (failure) => sendOwnerAlertChannel(failure.payload, failure.channel),
     MESSAGES,
+    (failure) => {
+      if (ownerAlertChannelConfigured(failure.channel)) return null;
+      const label = failure.channel === 'email' ? 'ایمیل' : 'پیامک';
+      return {
+        ok: false,
+        httpStatus: 503,
+        error: `کانال ${label} برای ارسال اعلان پیکربندی نشده است.`,
+      };
+    },
   );
 }

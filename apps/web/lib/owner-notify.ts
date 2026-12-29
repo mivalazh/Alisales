@@ -1,6 +1,6 @@
 import { normalizePhone } from '@alisales/schemas';
 import { afterResponse } from './after-response';
-import { sendOwnerSms } from './auth/sms';
+import { ownerSmsConfigured, sendOwnerSms } from './auth/sms';
 import { sellerText } from './listing-text';
 import {
   recordOwnerAlertFailure,
@@ -56,6 +56,18 @@ interface ChannelOutcome {
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 const DEFAULT_FROM = 'Alisales <support@alisales.ir>';
+
+/** True when the channel has both a recipient and a configured provider. */
+export function ownerAlertChannelConfigured(channel: OwnerAlertChannel): boolean {
+  if (channel === 'email') {
+    return Boolean(
+      process.env.OWNER_NOTIFICATION_EMAIL?.trim() && process.env.RESEND_API_KEY?.trim(),
+    );
+  }
+  const phoneRaw = process.env.OWNER_NOTIFICATION_PHONE?.trim() ?? '';
+  if (!phoneRaw || !ownerSmsConfigured()) return false;
+  return /^09\d{9}$/.test(normalizePhone(phoneRaw));
+}
 
 function clip(value: string, max = 240): string {
   const clean = sellerText((typeof value === 'string' ? value : '').replace(/[\r\n\t]+/g, ' ').trim());

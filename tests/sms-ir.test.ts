@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  ownerSmsConfigured,
   sendBookingConfirmationSms,
   sendOtpSms,
   sendSavedSearchSms,
@@ -13,6 +14,7 @@ const ENV_KEYS = [
   'SMS_IR_SAVED_SEARCH_TEMPLATE_ID',
   'SMS_IR_SAVED_SEARCH_PRICE_TEMPLATE_ID',
   'SMS_IR_BOOKING_TEMPLATE_ID',
+  'SMS_IR_OWNER_TEMPLATE_ID',
   'SMS_API_KEY',
   'SMS_SENDER',
   'SMS_API_URL',
@@ -272,6 +274,26 @@ describe('saved-search alert SMS', () => {
   });
 });
 
+
+describe('owner alert SMS readiness', () => {
+  it('requires the owner template on SMS.ir', () => {
+    expect(ownerSmsConfigured()).toBe(false);
+
+    process.env.SMS_IR_API_KEY = 'sms-ir-key';
+    expect(ownerSmsConfigured()).toBe(false);
+
+    process.env.SMS_IR_OWNER_TEMPLATE_ID = '400005';
+    expect(ownerSmsConfigured()).toBe(true);
+  });
+
+  it('accepts a complete generic gateway', () => {
+    process.env.SMS_API_KEY = 'generic-key';
+    process.env.SMS_SENDER = '1000';
+    process.env.SMS_API_URL = 'https://sms.example/send';
+
+    expect(ownerSmsConfigured()).toBe(true);
+  });
+});
 
 describe('inspection booking confirmation SMS', () => {
   const booking = {

@@ -1,15 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  ownerAlertChannelConfigured,
   ownerNotificationSummary,
   sendOwnerAlertChannel,
   sendOwnerNotification,
   type OwnerNotification,
 } from '../apps/web/lib/owner-notify';
 
-const sms = vi.hoisted(() => ({ sendOwnerSms: vi.fn() }));
+const sms = vi.hoisted(() => ({ sendOwnerSms: vi.fn(), ownerSmsConfigured: vi.fn() }));
 const store = vi.hoisted(() => ({ recordOwnerAlertFailure: vi.fn() }));
 
-vi.mock('@/lib/auth/sms', () => ({ sendOwnerSms: sms.sendOwnerSms }));
+vi.mock('@/lib/auth/sms', () => ({
+  sendOwnerSms: sms.sendOwnerSms,
+  ownerSmsConfigured: sms.ownerSmsConfigured,
+}));
 vi.mock('@/lib/owner-alert-store', () => ({
   recordOwnerAlertFailure: store.recordOwnerAlertFailure,
 }));
@@ -44,6 +48,8 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   sms.sendOwnerSms.mockReset();
   sms.sendOwnerSms.mockResolvedValue({ delivered: true });
+  sms.ownerSmsConfigured.mockReset();
+  sms.ownerSmsConfigured.mockReturnValue(true);
   store.recordOwnerAlertFailure.mockReset();
   store.recordOwnerAlertFailure.mockResolvedValue(undefined);
 });
@@ -70,6 +76,30 @@ describe('owner notification summary', () => {
     expect(summary.text).toContain('10:30');
     expect(summary.text).toContain('INS-AB12-CD34');
     expect(summary.text).toContain('کارشناسی شاسی و بدنه');
+  });
+});
+
+describe('ownerAlertChannelConfigured', () => {
+  it('requires both the owner email address and the Resend key', () => {
+    expect(ownerAlertChannelConfigured('email')).toBe(false);
+
+    vi.stubEnv('OWNER_NOTIFICATION_EMAIL', 'owner@alisales.ir');
+    expect(ownerAlertChannelConfigured('email')).toBe(false);
+
+    vi.stubEnv('RESEND_API_KEY', 're_owner_key');
+    expect(ownerAlertChannelConfigured('email')).toBe(true);
+  });
+
+  it('requires a valid owner phone and a configured SMS provider', () => {
+    vi.stubEnv('OWNER_NOTIFICATION_PHONE', 'not-a-phone');
+    expect(ownerAlertChannelConfigured('sms')).toBe(false);
+
+    vi.stubEnv('OWNER_NOTIFICATION_PHONE', '+98 912 000 0000');
+    sms.ownerSmsConfigured.mockReturnValue(false);
+    expect(ownerAlertChannelConfigured('sms')).toBe(false);
+
+    sms.ownerSmsConfigured.mockReturnValue(true);
+    expect(ownerAlertChannelConfigured('sms')).toBe(true);
   });
 });
 

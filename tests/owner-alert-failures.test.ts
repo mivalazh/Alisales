@@ -12,9 +12,13 @@ vi.mock('../apps/web/lib/data/s2-store', async () => {
   return { admin: fakeAdmin };
 });
 
-const alerts = vi.hoisted(() => ({ sendOwnerAlertChannel: vi.fn() }));
+const alerts = vi.hoisted(() => ({
+  sendOwnerAlertChannel: vi.fn(),
+  ownerAlertChannelConfigured: vi.fn(),
+}));
 vi.mock('@/lib/owner-notify', () => ({
   sendOwnerAlertChannel: alerts.sendOwnerAlertChannel,
+  ownerAlertChannelConfigured: alerts.ownerAlertChannelConfigured,
 }));
 
 import {
@@ -71,6 +75,8 @@ function storedFailure(overrides: Record<string, unknown> = {}): Record<string, 
 
 beforeEach(() => {
   resetSocialDb();
+  alerts.ownerAlertChannelConfigured.mockReset();
+  alerts.ownerAlertChannelConfigured.mockReturnValue(true);
   alerts.sendOwnerAlertChannel.mockReset();
   alerts.sendOwnerAlertChannel.mockResolvedValue({ delivered: true });
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -154,6 +160,30 @@ describe('owner alert retry', () => {
 
     await expect(retryOwnerAlert('alert-1')).resolves.toMatchObject({ ok: false, httpStatus: 409 });
     expect(alerts.sendOwnerAlertChannel).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { channel: 'email', label: 'ایمیل' },
+    { channel: 'sms', label: 'پیامک' },
+  ])('refuses an unconfigured $channel channel without claiming or using an attempt', async ({ channel, label }) => {
+    socialTables.owner_alert_failures.push(storedFailure({ channel }));
+    alerts.ownerAlertChannelConfigured.mockReturnValue(false);
+
+    await expect(retryOwnerAlert('alert-1')).resolves.toMatchObject({
+      ok: false,
+      httpStatus: 503,
+      error: expect.stringContaining(label),
+    });
+
+    expect(alerts.sendOwnerAlertChannel).not.toHaveBeenCalled();
+    expect(socialTables.owner_alert_failures[0]).toMatchObject({
+      status: 'open',
+      attempts: 1,
+      claim_id: '',
+      last_error: 'provider_error',
+      last_attempt_at: '2026-12-27T10:00:00.000Z',
+      resolved_at: null,
+    });
   });
 
   it('retries only the stored channel and marks the row resolved on success', async () => {
