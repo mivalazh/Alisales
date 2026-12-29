@@ -1,7 +1,8 @@
 import { localizedMetadata } from '@/lib/i18n/metadata';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { postingAgeLabel } from '@alisales/schemas';
+import { PLATE_TYPE_LABELS, postingAgeLabel } from '@alisales/schemas';
 import { getSession } from '@/lib/auth/session';
 import {
   conversationsForUser,
@@ -9,25 +10,49 @@ import {
   listingById,
   messagesForConversation,
 } from '@/lib/data/s2-store';
+import { getSellerPhone } from '@/lib/data/listings';
+import { markRead, readAt } from '@/lib/data/chat-presence';
 import { Icon } from '@/components/Icon';
 import { ListEmptyState } from '@/components/ListEmptyState';
 import { DataUnavailableNotice } from '@/components/DataUnavailableNotice';
+import { ChatWorkspace, type ChatInboxRow } from '@/components/ChatWorkspace';
+import type { ChatListingContext, ThreadMessage } from '@/components/ChatThread';
 import { isDataUnavailable } from '@/lib/data/unavailable';
 import { sellerText, vehicleTitle } from '@/lib/listing-text';
 import { getLanguage } from '@/lib/i18n/server';
 import { serverT } from '@/lib/i18n/server';
 import { postingAgeEnglish } from '@/lib/i18n/dictionary';
 import { translateListingContentToEn } from '@/lib/i18n/content';
+import { resolveSellerIdentity } from '@/lib/seller-identity';
 
 export const generateMetadata = localizedMetadata(
   { title: 'چت‌ها' },
   { title: 'Chats' },
 );
 
+const PLATE_EN: Record<string, string> = {
+  standard: 'National plate',
+  kish: 'Kish plate',
+  temporary_transit: 'Temporary transit',
+  unplated: 'No plate',
+};
+
+function latest(iso: (string | null | undefined)[]): string | null {
+  return (
+    iso
+      .filter((value): value is string => Boolean(value))
+      .sort()
+      .at(-1) ?? null
+  );
+}
+
 /**
- * Chats list — a messenger inbox, not a table of records: avatar, the other
- * participant's name, the last message preview, the listing it belongs to and
- * when it last moved. Every conversation the signed-in account takes part in.
+ * Chats inbox and desktop workspace.
+ *
+ * On `lg+` the newest conversation opens in the three-pane workspace (right
+ * listing card, center thread, left conversations list). Below `lg` this page
+ * remains the conversations list; opening a row renders only the center thread
+ * with its back button.
  */
 export default async function ChatsPage() {
   const [session, lang] = await Promise.all([getSession(), getLanguage()]);
@@ -57,18 +82,21 @@ export default async function ChatsPage() {
         getUser(otherId),
       ]);
       const last = messages.at(-1);
-      const rawName =
-        peer?.displayName?.trim() ||
-        listing?.showroomName ||
-        t('کاربر آلی‌سیلز', 'Ali Sales member');
-      const name =
-        lang === 'en' ? translateListingContentToEn(rawName) : rawName;
+      const identity = resolveSellerIdentity({
+        displayName: peer?.displayName,
+        showroomName: listing?.showroomName,
+        phone: peer?.phone,
+        fallback: t('کاربر آلی‌سیلز', 'Ali Sales member'),
+      });
+      const name = lang === 'en' ? translateListingContentToEn(identity.name) : identity.name;
       return {
         conversation,
         listing,
+        messages,
         last,
+        otherId,
         name,
-        initials: rawName.trim().charAt(0) || '؟',
+        initials: identity.initials,
       };
     }),
   ).catch((error: unknown) => {
@@ -90,8 +118,84 @@ export default async function ChatsPage() {
     return bt.localeCompare(at);
   });
 
-  return (
-    <div className="mx-auto max-w-2xl space-y-4 px-1 pb-4">
+  let workspace: ReactNode = null;
+  if (rows.length > 0) {
+    const active = rows[0]!;
+    const activeListing = active.listing;
+    markRead(active.conversation.id, session.sub);
+    const otherReadAt = readAt(active.conversation.id, active.otherId);
+    const listingPhone = activeListing
+      ? await getSellerPhone(activeListing.id).catch(() => null)
+      : null;
+    const rawListingTitle = activeListing
+      ? activeListing.part
+        ? activeListing.part.title
+        : vehicleTitle(activeListing)
+      : '';
+    const context: ChatListingContext | null = activeListing
+      ? {
+          slug: activeListing.slug,
+          title:
+            lang === 'en'
+              ? translateListingContentToEn(rawListingTitle)
+              : rawListingTitle,
+          priceIRR: activeListing.priceIRR,
+          coverUrl: activeListing.coverUrl,
+          sold: activeListing.state === 'sold',
+        }
+      : null;
+    const listingPlate =
+      activeListing && !activeListing.part
+        ? lang === 'en'
+          ? (PLATE_EN[activeListing.plateType] ?? null)
+          : PLATE_TYPE_LABELS[activeListing.plateType]
+        : null;
+    const activePeerMessage = active.messages
+      .filter((message) => message.senderId === active.otherId)
+      .at(-1);
+    const inboxRows: ChatInboxRow[] = rows.map((row) => ({
+      id: row.conversation.id,
+      name: row.name,
+      preview:
+        row.last?.body ?? t('بدون پیام — اولین پیام را بفرستید.', 'No messages yet — send the first one.'),
+      last: row.last?.createdAt ?? row.conversation.createdAt,
+    }));
+    const threadMessages: ThreadMessage[] = active.messages.map((m) => ({
+      id: m.id,
+      senderId: m.senderId,
+      body: m.body,
+      createdAt: m.createdAt,
+      kind: m.kind,
+      visit: m.visit,
+    }));
+
+    workspace = (
+      <ChatWorkspace
+        conversationId={active.conversation.id}
+        currentUserId={session.sub}
+        lang={lang}
+        peer={{
+          name: active.name,
+          initials: active.initials,
+          lastActiveAt: latest([activePeerMessage?.createdAt, otherReadAt]),
+        }}
+        listing={context}
+        listingPlate={listingPlate}
+        listingPhone={listingPhone}
+        listingRevealable={Boolean(activeListing?.allowPhoneReveal)}
+        initialMessages={threadMessages}
+        initialOtherReadAt={otherReadAt}
+        inboxRows={inboxRows}
+      />
+    );
+  }
+
+  const list = (
+    <div
+      className={`mx-auto max-w-2xl space-y-4 px-1 pb-4 ${
+        rows.length > 0 ? 'lg:hidden' : ''
+      }`}
+    >
       <h1 className="text-xl font-extrabold text-ink">{t('چت‌ها')}</h1>
 
       {rows.length === 0 ? (
@@ -152,5 +256,12 @@ export default async function ChatsPage() {
         </ul>
       )}
     </div>
+  );
+
+  return (
+    <>
+      {workspace && <div className="hidden lg:block">{workspace}</div>}
+      {list}
+    </>
   );
 }

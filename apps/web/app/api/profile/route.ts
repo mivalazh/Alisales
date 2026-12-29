@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
-import { businessTypes, profileModes } from '@alisales/schemas';
-import { getSession } from '@/lib/auth/session';
+import { businessTypes, displayNameSchema, profileModes } from '@alisales/schemas';
+import {
+  createSessionToken,
+  getSession,
+  setSessionCookie,
+} from '@/lib/auth/session';
+import { updateUserDisplayName } from '@/lib/data/s2-store';
 import { CURATED_AVATARS } from '@/lib/avatars';
 import { deleteMediaUrl } from '@/lib/data/media-store';
 import {
@@ -62,12 +67,27 @@ export async function PUT(request: Request): Promise<NextResponse> {
   }
 
   const body = (raw ?? {}) as {
+    displayName?: unknown;
     bio?: unknown;
     avatarUrl?: unknown;
     coverUrl?: unknown;
     profileMode?: unknown;
     businessType?: unknown;
   };
+  let nextDisplayName: string | undefined;
+  if (body.displayName !== undefined) {
+    const parsedName = displayNameSchema.safeParse(body.displayName);
+    if (!parsedName.success) {
+      return NextResponse.json(
+        {
+          error:
+            parsedName.error.issues[0]?.message ?? 'نام نمایشی باید دست‌کم 2 نویسه باشد.',
+        },
+        { status: 400 },
+      );
+    }
+    nextDisplayName = parsedName.data;
+  }
   if (body.bio !== undefined && typeof body.bio !== 'string') {
     return NextResponse.json({ error: 'متن بایو باید متن باشد.' }, { status: 400 });
   }
@@ -105,6 +125,20 @@ export async function PUT(request: Request): Promise<NextResponse> {
   let saved: Awaited<ReturnType<typeof saveProfileCustomization>>;
   try {
     previous = await profileCustomization(session.sub);
+    if (nextDisplayName !== undefined && nextDisplayName !== session.displayName) {
+      const updated = await updateUserDisplayName(session.sub, nextDisplayName);
+      if (!updated) {
+        return NextResponse.json({ error: 'حساب کاربری پیدا نشد.' }, { status: 404 });
+      }
+      await setSessionCookie(
+        await createSessionToken({
+          sub: session.sub,
+          phone: session.phone,
+          displayName: updated.displayName,
+          accountType: session.accountType,
+        }),
+      );
+    }
     saved = await saveProfileCustomization(session.sub, {
     bio: typeof body.bio === 'string' ? body.bio : undefined,
     avatarUrl: avatarUrl as string | null | undefined,

@@ -238,6 +238,41 @@ export async function getUser(id: string): Promise<Account | null> {
   }
 }
 
+/** Update the public display name of one account. */
+export async function updateUserDisplayName(
+  id: string,
+  displayName: string,
+): Promise<Account | null> {
+  const sb = admin();
+  if (!sb) {
+    const data = readData();
+    const account = data.users.find((u) => u.id === id);
+    if (!account) return null;
+    account.displayName = displayName;
+    writeData(data);
+    return account;
+  }
+  try {
+    const { data, error } = await sb
+      .from('users')
+      .update({ display_name: displayName })
+      .eq('id', id)
+      .select('id, phone, display_name, created_at')
+      .maybeSingle();
+    if (error) throw dataUnavailable('users', error);
+    if (!data) return null;
+    return {
+      id: String(data.id),
+      phone: String(data.phone),
+      displayName: String(data.display_name),
+      accountType: 'individual',
+      createdAt: String(data.created_at),
+    };
+  } catch (error) {
+    throw dataUnavailable('users', error);
+  }
+}
+
 /** Every account — the moderation hub's verification queue reads this. */
 export async function allUsers(): Promise<Account[]> {
   const sb = admin();

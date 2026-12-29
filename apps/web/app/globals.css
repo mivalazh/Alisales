@@ -612,6 +612,22 @@ html.app-standalone button {
   50% { transform: translateY(-3px); }
 }
 
+/* Keep the floating support icon and card clear of bottom docks on phones. */
+@media (max-width: 767px) {
+  body:has([data-mobile-contact-bar]) .ai-fab {
+    bottom: calc(var(--shell-nav) + 9rem);
+  }
+  body:has([data-mobile-contact-bar]) [data-assistant-card] {
+    bottom: calc(var(--shell-nav) + 9.25rem);
+  }
+  body:has([data-chat-thread]) .ai-fab {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  }
+  body:has([data-chat-thread]) [data-assistant-card] {
+    bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+}
+
 /* ── Tire loader ───────────────────────────────────────────────────────── */
 /* Explicit keyframes for `animate-[spin_1.1s_linear_infinite]`: the wheel
    rotates on an HTML wrapper, which every desktop engine animates, unlike a

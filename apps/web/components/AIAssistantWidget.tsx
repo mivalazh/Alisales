@@ -2,14 +2,12 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/lib/i18n';
 import { scrollBehavior } from '@/lib/motion';
 import { Icon } from './Icon';
 import { useDelayedBusy } from '@/lib/useDelayedBusy';
 import { useModalFocus } from '@/lib/useModalFocus';
-import { ASSISTANT_OPEN_EVENT, consumeAssistantOpenRequest } from '@/lib/assistant-event';
 
 interface MessageListing {
   slug: string;
@@ -40,23 +38,23 @@ function tidyBubble(text: string): string {
 }
 
 const SMART_CHIPS = [
-  'راهنمای خرید خودرو مناسب بودجه من',
-  'مقایسه پلاک منطقه آزاد کیش و گذر موقت',
-  'بهترین اسکوتر برقی برای تردد در کیش',
-  'نکات مهم کارشناسی و سلامت شاسی',
+  { fa: 'چطور آگهی ثبت کنم؟', en: 'How do I post an ad?' },
+  { fa: 'وضعیت کارشناسی و پرداخت', en: 'Inspection and payment' },
+  { fa: 'ویرایش یا حذف آگهی', en: 'Edit or delete an ad' },
+  { fa: 'مشکل ورود و حساب کاربری', en: 'Sign-in and account help' },
 ];
 
 /**
- * Floating catalog assistant.
+ * Floating Ali Sales support widget.
  *
- * Bottom-right circle that opens an RTL chat. Answers come from
- * `/api/assistant`, which searches the live catalogue — so every listing card
- * inside a bubble is a real ad with its real Toman price. There is deliberately
- * no «transfer to support» button: the widget answers, it does not open tickets.
+ * It opens only from its bottom floating icon — there is no header trigger or
+ * automatic open. The compact card has an avatar, title, online status, a
+ * greeting, the message list, an input with send, and a close button. Answers
+ * still come from the live catalogue/support endpoint, so support copy never
+ * invents a listing or a price.
  */
 export function AIAssistantWidget() {
   const { t, lang } = useI18n();
-  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -68,8 +66,8 @@ export function AIAssistantWidget() {
     {
       role: 'assistant',
       text: t(
-        'سلام 👋🏻\nمن دستیار هوش مصنوعی Ali Sales هستم، چطور می‌توانم کمکتان کنم؟',
-        'Hi 👋🏻\nI am the Ali Sales AI assistant — how can I help you?',
+        'سلام 👋🏻\nپشتیبانی Ali Sales هستم؛ درباره آگهی‌ها، کارشناسی، پرداخت یا حساب کاربری چطور کمکتان کنم؟',
+        'Hi 👋🏻\nI am Ali Sales support — how can I help with ads, inspections, payments or your account?',
       ),
     },
   ]);
@@ -86,36 +84,6 @@ export function AIAssistantWidget() {
     if (!open) return;
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: scrollBehavior() });
   }, [messages, open, busy]);
-
-  // On phones the floating orb is replaced by a header control so it never
-  // covers listing photos or card actions; both routes open this same sheet.
-  useEffect(() => {
-    const onOpenRequest = () => {
-      consumeAssistantOpenRequest();
-      setOpen(true);
-    };
-    if (consumeAssistantOpenRequest()) setOpen(true);
-    window.addEventListener(ASSISTANT_OPEN_EVENT, onOpenRequest);
-    return () => window.removeEventListener(ASSISTANT_OPEN_EVENT, onOpenRequest);
-  }, []);
-
-  // A focused conversation owns the composer edge; the catalogue assistant
-  // would otherwise float over the message input on a phone. `/support` is the
-  // help surface itself: its two-column guide grid runs under the orb's corner,
-  // so the fixed orb sat on top of the first card's «خواندن راهنما» action at
-  // 375px. No fixed corner is free there, so the orb stands down on that page.
-  // The publish flow and a listing detail are form/reading surfaces: a floating
-  // orb sat over the price row, the spec tiles and the phone keyboard. The
-  // assistant stands down on both (the chat list keeps it).
-  if (
-    /^\/chats\/[^/]+/.test(pathname ?? '') ||
-    pathname === '/support' ||
-    pathname === '/new' ||
-    pathname?.startsWith('/edit/') ||
-    /^\/listing\/[^/]+/.test(pathname ?? '')
-  ) {
-    return null;
-  }
 
   const ask = async (question: string) => {
     const q = question.trim();
@@ -186,25 +154,32 @@ export function AIAssistantWidget() {
           }}
           className="fixed inset-0 z-50 bg-[#111144]/20 backdrop-blur-sm"
         >
-          <div className="absolute bottom-24 right-4 flex h-[390px] max-h-[60dvh] w-[calc(100vw-2rem)] max-w-[340px] flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl sm:bottom-6 sm:right-6 sm:h-[460px] sm:max-h-[72dvh] sm:max-w-[380px]">
+          <div
+            data-assistant-card
+            className="absolute bottom-[calc(var(--shell-nav)+5.5rem)] right-3 flex h-[390px] max-h-[60dvh] w-[calc(100vw-1.5rem)] max-w-[340px] flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-2xl sm:bottom-6 sm:right-6 sm:h-[460px] sm:max-h-[72dvh] sm:max-w-[380px]"
+          >
             <div className="flex items-center gap-2 bg-[#111144] px-3 py-2.5 text-white">
-              <span className="ai-orb ai-orb-sm shrink-0" aria-hidden="true">
-                <span className="ai-orb-eye" />
-                <span className="ai-orb-eye" />
-              </span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/assets/support-avatar.svg"
+                alt=""
+                width={38}
+                height={38}
+                className="h-[38px] w-[38px] shrink-0 rounded-full bg-[#223382] ring-2 ring-white/20"
+              />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-extrabold">
-                  {t('دستیار هوشمند Ali Sales')}
+                  {t('پشتیبانی Ali Sales', 'Ali Sales Support')}
                 </p>
                 <p className="mt-0.5 flex items-center gap-1 text-[10px] font-bold text-white/70">
                   <span aria-hidden className="inline-block h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
-                  {t('آنلاین — پاسخ فوری', 'Online — instant replies')}
+                  {t('آنلاین — آماده پاسخ‌گویی', 'Online — ready to help')}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                aria-label={t('بستن دستیار')}
+                aria-label={t('بستن گفتگوی پشتیبانی', 'Close support chat')}
                 className="media-badge flex h-11 w-11 items-center justify-center rounded-full text-white/80 hover:bg-white/10"
               >
                 <Icon name="close" size={15} />
@@ -303,12 +278,12 @@ export function AIAssistantWidget() {
                 >
                   {SMART_CHIPS.map((chip) => (
                     <button
-                      key={chip}
+                      key={chip.fa}
                       type="button"
-                      onClick={() => void ask(chip)}
+                      onClick={() => void ask(t(chip.fa, chip.en))}
                       className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius-pill)] border border-line bg-page px-2.5 py-1.5 text-[10px] font-bold text-muted transition hover:border-cta hover:text-ink"
                     >
-                      {t(chip)}
+                      {t(chip.fa, chip.en)}
                     </button>
                   ))}
                 </div>
@@ -329,10 +304,10 @@ export function AIAssistantWidget() {
                 inputMode="text"
                 enterKeyHint="send"
                 autoComplete="off"
-                placeholder={t('سؤال‌تان را بنویسید…')}
+                placeholder={t('پیام خود را بنویسید…', 'Write your message…')}
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
-                aria-label={t('سؤال از دستیار')}
+                aria-label={t('پیام به پشتیبانی', 'Message to support')}
               />
               {/* High-contrast circular send. The old pale chevron read as a
                   «previous» control, not as the action that submits the question;
@@ -356,8 +331,8 @@ export function AIAssistantWidget() {
           onClick={() => setOpen(true)}
           aria-expanded={false}
           data-assistant-trigger=""
-          aria-label={t('باز کردن دستیار هوشمند')}
-          className="ai-fab fixed bottom-6 right-6 z-40 hidden h-12 w-12 items-center justify-center rounded-full border-2 border-[#F98513]/70 bg-[#111144] shadow-[0_8px_20px_-6px_rgba(17,17,68,0.55)] ring-2 ring-[#F98513]/70 transition-all duration-200 hover:-translate-y-1 sm:flex"
+          aria-label={t('باز کردن گفتگوی پشتیبانی', 'Open support chat')}
+          className="ai-fab fixed bottom-[calc(var(--shell-nav)+0.75rem)] right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#F98513]/70 bg-[#111144] shadow-[0_8px_20px_-6px_rgba(17,17,68,0.55)] ring-2 ring-[#F98513]/70 transition-all duration-200 hover:-translate-y-1 sm:bottom-6 sm:right-6"
         >
           <span className="ai-orb" aria-hidden="true">
             <span className="ai-orb-eye" />

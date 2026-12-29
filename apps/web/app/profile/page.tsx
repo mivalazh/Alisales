@@ -24,6 +24,8 @@ import { isDataUnavailable } from '@/lib/data/unavailable';
 import { ProfileMediaButton } from '@/components/ProfileMediaButton';
 import { ProfileCoverPosition } from '@/components/ProfileCoverPosition';
 import { ProfileAvatarAdjuster } from '@/components/ProfileAvatarAdjuster';
+import { ProfileCustomizer } from '@/components/ProfileCustomizer';
+import { realSellerName, resolveSellerIdentity } from '@/lib/seller-identity';
 import { SubscriptionPlans } from '@/components/SubscriptionPlans';
 import { PlanLimitDialog } from '@/components/PlanLimitDialog';
 import { getLanguage } from '@/lib/i18n/server';
@@ -88,7 +90,12 @@ export default async function ProfilePage() {
   } catch {
     // Stories are an enhancement; the profile still renders without them.
   }
-  const initial = (session.displayName ?? '?').trim().charAt(0) || '?';
+  const profileIdentity = resolveSellerIdentity({
+    displayName: account?.displayName ?? session.displayName,
+    phone: account?.phone ?? session.phone,
+    fallback: t('کاربر آلی‌سیلز', 'Ali Sales member'),
+  });
+  const initial = profileIdentity.initials;
 
   let savedSearchCount = 0;
   try {
@@ -224,7 +231,7 @@ export default async function ProfilePage() {
             </div>
             <div className={`min-w-0 flex-1 sm:pt-2.5 ${custom?.coverUrl ? 'pt-1' : 'pt-2'}`}>
               <h1 className="truncate text-lg font-extrabold leading-7 sm:text-xl">
-                {session.displayName}
+                {profileIdentity.name}
               </h1>
               <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 text-muted sm:text-sm">
                 <span dir="ltr" className="shrink-0 tabular-nums">
@@ -251,6 +258,16 @@ export default async function ProfilePage() {
               {custom.bio}
             </p>
           ) : null}
+
+          <ProfileCustomizer
+            embedded
+            initial={{
+              displayName:
+                realSellerName(account?.displayName ?? session.displayName) ?? '',
+              bio: custom?.bio ?? '',
+              avatarUrl: custom?.avatarUrl ?? null,
+            }}
+          />
         </div>
 
         {isBusiness && (

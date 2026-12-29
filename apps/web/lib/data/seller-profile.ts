@@ -1,4 +1,5 @@
 import type { ListingCardData } from './listings';
+import { resolveSellerIdentity } from '../seller-identity';
 import { accountPhone, getUser, listingsBySeller, type Account } from './s2-store';
 import { averageRating, reviewsFor, type SellerReview } from './reviews';
 import { fixtureListings } from './fixtures';
@@ -47,7 +48,7 @@ export interface SellerProfile {
 
 /** The profile of one seller, or null when the account does not exist. */
 /** Demo showrooms that exist only as seeded inventory (no account row). */
-const DEMO_SELLERS: Readonly<Record<string, { name: string; verified: boolean }>> = {
+export const DEMO_SELLERS: Readonly<Record<string, { name: string; verified: boolean }>> = {
   '00000000-0000-0000-0000-00000000000d': { name: 'گالری خودرو کیش', verified: true },
   '00000000-0000-0000-0000-00000000000c': { name: 'نمایشگاه آلی سیلز', verified: true },
 };
@@ -76,11 +77,13 @@ export async function loadSellerProfile(sellerId: string): Promise<SellerProfile
   // seed directory instead of a generic placeholder — that placeholder was why
   // demo showroom pages looked like unnamed, broken profiles.
   const demo = DEMO_SELLERS[sellerId];
-  const name =
-    account?.displayName?.trim() ||
-    listings[0]?.showroomName?.trim() ||
-    demo?.name ||
-    'فروشنده آلی‌سیلز';
+  const identity = resolveSellerIdentity({
+    displayName: account?.displayName,
+    showroomName: listings[0]?.showroomName ?? demo?.name,
+    phone: phone ?? account?.phone,
+    fallback: 'کاربر آلی‌سیلز',
+  });
+  const name = identity.name;
   // The seller's own rail: only stories they submitted, never their listings.
   const stories: StoryItem[] = storyRows.map((story) => ({
     id: story.id,
@@ -103,7 +106,7 @@ export async function loadSellerProfile(sellerId: string): Promise<SellerProfile
     id: sellerId,
     profileMode,
     name,
-    initials: name.trim().charAt(0) || '؟',
+    initials: identity.initials,
     // A star is a team decision: only inventory explicitly marked verified (or
     // a demo showroom the team endorsed) earns it. Merely having a showroom
     // name no longer implies verification.

@@ -321,8 +321,13 @@ export function LoginForm() {
       );
       return;
     }
-    if (needsProfile && !displayName.trim()) {
-      setError(t('نام نمایشی را وارد کنید.', 'Please enter a display name.'));
+    if (needsProfile && displayName.trim().length < 2) {
+      setError(
+        t(
+          'نام نمایشی باید دست‌کم 2 نویسه باشد.',
+          'Display name must be at least 2 characters.',
+        ),
+      );
       return;
     }
     setBusy(true);
@@ -642,10 +647,12 @@ export function LoginForm() {
                 </label>
                 <input
                   id="displayName"
-                  className="field"
+                  className="field text-[16px]"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder={t('نام شما یا نام نمایشگاه', 'Your name or showroom name')}
+                  minLength={2}
+                  maxLength={60}
                   required
                 />
               </div>

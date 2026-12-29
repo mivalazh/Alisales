@@ -8,6 +8,7 @@ import { AppFooter } from '@/components/AppFooter';
 import { BottomNav } from '@/components/BottomNav';
 import { DeferredAssistant } from '@/components/DeferredAssistant';
 import { AppRuntime } from '@/components/AppRuntime';
+import { LaunchSplash } from '@/components/LaunchSplash';
 import { WebVitalsReporter } from '@/components/WebVitalsReporter';
 import { BackToTop } from '@/components/BackToTop';
 import { themeBootstrapScript } from '@/components/ThemeToggle';
@@ -165,33 +166,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <style dangerouslySetInnerHTML={{ __html: INITIAL_SPLASH_CSS }} />
       </head>
       <body className="flex min-h-dvh flex-col bg-page font-sans text-ink antialiased">
-        {/* Frame-1 brand paint: server HTML + inline CSS, no JS and no
-            hydration. It covers the first ~0.8s and fades over the shell. */}
-        <div id="ali-initial-splash" aria-hidden="true">
-          <span className="ali-splash-mark" dir="ltr">
-            <svg viewBox="80 90 352 320" width={352} height={320} aria-hidden="true" focusable="false">
-              <path d="M 234 114 H 278 L 366 303 C 345 294 323 289 301 287 L 255 186 L 209 287 C 185 290 163 296 144 304 L 234 114 Z" fill="#223382" />
-              <path d="M 142 311 C 198 287 284 285 369 309 C 287 296 196 306 123 352 L 142 311 Z" fill="#F98513" />
-              <path d="M 107 386 C 165 328 258 296 370 318 C 339 316 311 319 288 326 C 303 331 314 340 322 356 L 336 386 H 404 L 377 328 C 352 321 319 321 288 326 C 234 335 194 358 168 386 H 107 Z" fill="#F98513" />
-            </svg>
-            {/* ALI then SALES, one letter at a time (55ms apart). */}
-            <span className="ali-splash-word">
-              {'ALI'.split('').map((letter, index) => (
-                <span key={`ali-${index}`} className="ali-splash-letter">
-                  {letter}
-                </span>
-              ))}
-              <span className="ali-splash-space" aria-hidden="true" />
-              {'SALES'.split('').map((letter, index) => (
-                <span key={`sales-${index}`} className="ali-splash-letter ali-splash-letter--sales">
-                  {letter}
-                </span>
-              ))}
-            </span>
-            {/* Orange light sweep across the lockup. */}
-            <span className="ali-splash-sweep" aria-hidden="true" />
-          </span>
-        </div>
+        {/* Frame-1 brand paint: server HTML + inline CSS, no sessionStorage
+            skip. It plays on every session load and reveals the shell in 3s. */}
+        <LaunchSplash />
         <LocaleProvider>
         <AppRuntime />
         {/* Field Web Vitals → /api/monitor; renders nothing. */}

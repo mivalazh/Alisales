@@ -131,46 +131,61 @@ export function ContactButtons({
 
   if (variant === 'bar') {
     return (
-      <div className="flex shrink-0 flex-col items-end gap-1">
+      <div className="flex w-full flex-col gap-1.5">
         {error && (
-          <p className="max-w-[15rem] text-end text-[11px] font-bold text-bad" role="alert">
+          <p className="text-end text-[11px] font-bold text-bad" role="alert">
             {error}
           </p>
         )}
-        <p className="max-w-[15rem] text-end text-[11px] font-bold leading-4 text-muted" role="note">
-          {t('پیش از دیدن خودرو، بیعانه پرداخت نکنید.', 'Never pay a deposit before you have seen the car.')}
-        </p>
         {sold ? (
-          <span className="inline-flex h-11 items-center rounded-[var(--radius-pill)] bg-page px-4 text-xs font-extrabold text-muted">
+          <span className="inline-flex h-11 w-full items-center justify-center rounded-[var(--radius-pill)] bg-page px-4 text-xs font-extrabold text-muted">
             {t('فروخته شده', 'Sold')}
           </span>
         ) : (
-          <div className="flex items-center gap-2">
+          <div className="grid w-full grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => void startChat()}
               disabled={busy}
-              className={BAR_PRIMARY}
+              className={`${BAR_PRIMARY} w-full min-w-0 justify-center px-2 text-[11px] sm:text-xs`}
             >
-              <Icon name="message" size={16} />
-              {busy ? t('در حال باز کردن…', 'Opening…') : t('چت', 'Chat')}
+              <Icon name="message" size={16} className="shrink-0" />
+              <span className="truncate">
+                {busy ? t('در حال باز کردن…', 'Opening…') : t('چت با آگهی‌دهنده', 'Chat with seller')}
+              </span>
             </button>
             {shownPhone ? (
-              <a href={`tel:${shownPhone}`} onClick={recordCall} className={BAR_SECONDARY}>
-                <Icon name="phone" size={16} />
-                {t('تماس', 'Call')}
+              <a
+                href={`tel:${shownPhone}`}
+                onClick={recordCall}
+                className={`${BAR_SECONDARY} w-full min-w-0 justify-center px-2 text-[11px] sm:text-xs`}
+              >
+                <Icon name="phone" size={16} className="shrink-0" />
+                <span className="truncate">{t('تماس با فروشنده', 'Call seller')}</span>
               </a>
             ) : revealable ? (
               <button
                 type="button"
                 onClick={() => void showPhone()}
                 disabled={busy}
-                className={BAR_SECONDARY}
+                className={`${BAR_SECONDARY} w-full min-w-0 justify-center px-2 text-[11px] sm:text-xs`}
               >
-                <Icon name="phone" size={16} />
-                {busy ? t('در حال نمایش…', 'Showing…') : t('تماس', 'Call')}
+                <Icon name="phone" size={16} className="shrink-0" />
+                <span className="truncate">
+                  {busy
+                    ? t('در حال نمایش…', 'Showing…')
+                    : t('تماس با فروشنده', 'Call seller')}
+                </span>
               </button>
-            ) : null}
+            ) : (
+              <span
+                aria-disabled="true"
+                className={`${BAR_SECONDARY} w-full min-w-0 justify-center px-2 text-[11px] opacity-60 sm:text-xs`}
+              >
+                <Icon name="phone" size={16} className="shrink-0" />
+                <span className="truncate">{t('تماس با فروشنده', 'Call seller')}</span>
+              </span>
+            )}
           </div>
         )}
       </div>

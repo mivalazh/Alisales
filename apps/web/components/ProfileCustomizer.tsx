@@ -17,13 +17,14 @@ export function ProfileCustomizer({
   initial,
   embedded = false,
 }: {
-  initial: { bio: string; avatarUrl: string | null };
+  initial: { displayName: string; bio: string; avatarUrl: string | null };
   /** Renders inside the profile hero instead of a separate card. */
   embedded?: boolean;
 }) {
   const router = useRouter();
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  const [displayName, setDisplayName] = useState(initial.displayName);
   const [bio, setBio] = useState(initial.bio);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -31,6 +32,10 @@ export function ProfileCustomizer({
 
   async function save(): Promise<void> {
     if (busy) return;
+    if (displayName.trim().length < 2) {
+      setNote(t('نام نمایشی باید دست‌کم 2 نویسه باشد.', 'Display name must be at least 2 characters.'));
+      return;
+    }
     setBusy(true);
     setNote(null);
     setSaved(false);
@@ -38,7 +43,7 @@ export function ProfileCustomizer({
       const res = await fetch('/api/profile', {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ bio }),
+        body: JSON.stringify({ displayName: displayName.trim(), bio }),
       });
       const body = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
@@ -68,7 +73,7 @@ export function ProfileCustomizer({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className={embedded ? 'text-xs font-extrabold text-muted' : 'text-sm font-extrabold'}>
-          {t('بایو و آواتار', 'Bio and avatar')}
+          {t('نام نمایشی، بایو و آواتار', 'Display name, bio and avatar')}
         </h2>
         <button
           type="button"
@@ -82,6 +87,24 @@ export function ProfileCustomizer({
 
       {open && (
         <div className="mt-3 space-y-3">
+          <div>
+            <label htmlFor="profile-display-name" className="text-xs font-extrabold text-ink">
+              {t('نام نمایشی', 'Display name')}
+            </label>
+            <input
+              id="profile-display-name"
+              className="field mt-1 text-[16px]"
+              value={displayName}
+              onChange={(event) => setDisplayName(event.target.value)}
+              placeholder={t('نام شما یا نام نمایشگاه', 'Your name or showroom name')}
+              minLength={2}
+              maxLength={60}
+              required
+            />
+            <p className="mt-1 text-[11px] font-bold text-faint">
+              {t('این نام در آگهی‌ها و گفتگوها نمایش داده می‌شود.', 'This name appears on your ads and chats.')}
+            </p>
+          </div>
           <AvatarPicker currentUrl={initial.avatarUrl} />
           <div>
             <label htmlFor="bio" className="text-xs font-extrabold text-ink">
@@ -114,7 +137,7 @@ export function ProfileCustomizer({
               disabled={busy}
               className="btn-cta min-h-11 px-4 text-sm disabled:opacity-60"
             >
-              {busy ? t('در حال ذخیره…', 'Saving...') : t('ذخیره بایو', 'Save bio')}
+              {busy ? t('در حال ذخیره…', 'Saving...') : t('ذخیره پروفایل', 'Save profile')}
             </button>
           )}
           {saved && (

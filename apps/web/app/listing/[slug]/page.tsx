@@ -14,7 +14,6 @@ import {
   PART_ORIGIN_LABELS,
   colorLabel,
   compatibilityLabel,
-  maskPhone,
 } from '@alisales/schemas';
 import { ContactButtons } from '@/components/ContactButtons';
 import { InspectionOffer } from '@/components/InspectionOffer';
@@ -28,14 +27,16 @@ import { ReportListingButton } from '@/components/ReportListingButton';
 import { DeleteListingButton } from '@/components/DeleteListingButton';
 import { PriceText } from '@/components/PriceText';
 import { RateLine } from '@/components/RateLine';
-import { VerifiedStar, sellerDisplayName } from '@/components/SellerVerified';
+import { VerifiedStar } from '@/components/SellerVerified';
 import { SoldBadge } from '@/components/SoldBadge';
 import { getListing, getSellerPhone } from '@/lib/data/listings';
 import { profileCustomization } from '@/lib/data/social-store';
 import { mediaFrameStyle } from '@/lib/data/profile-cover';
 import { getUser } from '@/lib/data/s2-store';
+import { DEMO_SELLERS } from '@/lib/data/seller-profile';
 import { isPublicSellerProfile, resolveSellerProfileMode } from '@/lib/seller-visibility';
 import { brandLatinFor, sellerText, vehicleTitle } from '@/lib/listing-text';
+import { resolveSellerIdentity } from '@/lib/seller-identity';
 import { translateListingContentToEn } from '@/lib/i18n/content';
 import { absoluteUrl } from '@/lib/seo';
 import { getSession } from '@/lib/auth/session';
@@ -220,18 +221,16 @@ export default async function ListingDetailPage({
     await safeRecordView(listing.id, session.sub);
   }
   const isOwner = session?.sub === listing.sellerId;
-  // The seller card names the seller: a badge alone loses the showroom's brand.
-  // A seller always has a name: the profile's display name, else the business
-  // name, and for a legacy record with no name the masked phone — never the
-  // anonymous «فروشنده» placeholder.
-  const maskedSellerPhone = sellerAccount?.phone ? maskPhone(sellerAccount.phone) : null;
-  const sellerName = sellerIsBusiness
-    ? sellerDisplayName(displaySeller) ??
-      (sellerAccount?.displayName?.trim() || maskedSellerPhone) ??
-      t(part ? 'تعمیرگاه' : 'فروشنده', part ? 'Workshop' : 'Seller')
-    : sellerAccount?.displayName?.trim() ||
-      maskedSellerPhone ||
-      t('فروشنده حقیقی', 'Private seller');
+  // Real display name → showroom name → masked phone only for legacy missing
+  // names. The seller card never shows the anonymous «فروشنده» placeholder or
+  // a bare «ف» avatar.
+  const sellerIdentity = resolveSellerIdentity({
+    displayName: sellerAccount?.displayName,
+    showroomName: displaySeller ?? DEMO_SELLERS[listing.sellerId]?.name,
+    phone: sellerAccount?.phone,
+    fallback: t('کاربر آلی‌سیلز', 'Ali Sales member'),
+  });
+  const sellerName = sellerIdentity.name;
 
   const badges: BadgeKey[] = [];
   if (listing.state !== 'active' && listing.state !== 'sold') {
@@ -463,9 +462,9 @@ export default async function ListingDetailPage({
   );
 
   return (
-    // `pb-9` on phones clears the pinned contact dock; the shell's own bottom
-    // inset already sits underneath it, so the two never stack on desktop.
-    <article className="mx-auto max-w-6xl space-y-4 pb-16 sm:pb-24 lg:pb-0">
+    // Bottom padding clears the pinned contact dock below `md`; from `md` the
+    // desktop decision column owns the actions and the extra inset is dropped.
+    <article className="mx-auto max-w-6xl space-y-4 pb-[calc(9rem+var(--shell-nav))] sm:pb-36 md:pb-0">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -509,7 +508,7 @@ export default async function ListingDetailPage({
                     ? {
                         seller: {
                           '@type': 'Organization',
-                          name: displaySeller ?? 'Ali Sales',
+                          name: sellerName,
                         },
                       }
                     : {}),
@@ -671,7 +670,7 @@ export default async function ListingDetailPage({
                     />
                   ) : (
                     <span aria-hidden="true">
-                      {sellerName.trim().charAt(0) || '?'}
+                      {sellerIdentity.initials}
                     </span>
                   )}
                 </Link>
