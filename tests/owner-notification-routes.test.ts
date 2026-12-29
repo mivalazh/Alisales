@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => {
     getSession: vi.fn(),
     createSupportRequest: vi.fn(),
     addInspection: vi.fn(),
+    recordBookingConfirmationFailure: vi.fn(),
   };
 });
 
@@ -32,6 +33,9 @@ vi.mock('@/lib/support-store', () => ({
   claimSupportRequest: vi.fn(),
 }));
 vi.mock('@/lib/data/platform-store', () => ({ addInspection: mocks.addInspection }));
+vi.mock('@/lib/booking-confirmation-failures', () => ({
+  recordBookingConfirmationFailure: mocks.recordBookingConfirmationFailure,
+}));
 
 const { POST: createTicket } = await import('../apps/web/app/api/support/route');
 const { POST: createBooking } = await import('../apps/web/app/api/inspections/route');
@@ -79,6 +83,8 @@ beforeEach(() => {
   mocks.getSession.mockReset();
   mocks.createSupportRequest.mockReset();
   mocks.addInspection.mockReset();
+  mocks.recordBookingConfirmationFailure.mockReset();
+  mocks.recordBookingConfirmationFailure.mockResolvedValue(undefined);
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
 
@@ -188,6 +194,7 @@ describe('owner notification route wiring', () => {
     expect(email.text).toContain('09120000000');
     expect(email.text).toContain('2026-12-29');
     expect(email.text).toContain('10:30');
+    expect(email.text).toContain('INS-AB12-CD34');
     expect(email.text).toContain('Land Cruiser VXR');
     expect(email.text).toContain('لندکروزر 2022');
     expect(email.text).toContain('بررسی شاسی و بدنه');
@@ -205,6 +212,7 @@ describe('owner notification route wiring', () => {
     expect(sms.text).toContain('تعمیرگاه شمس‌اله، کیش');
     expect(sms.text).toContain('INS-AB12-CD34');
     expect(sms.text).toContain('حاضر شوید');
+    expect(mocks.recordBookingConfirmationFailure).not.toHaveBeenCalled();
   });
 
   it('queues booking confirmations and returns 201 when email and SMS are unconfigured', async () => {
@@ -229,6 +237,13 @@ describe('owner notification route wiring', () => {
       delivered: false,
       reason: 'not_configured',
     });
+    expect(mocks.recordBookingConfirmationFailure).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bookingId: 'booking-1',
+        phone: '09120000000',
+        reason: 'not_configured',
+      }),
+    );
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

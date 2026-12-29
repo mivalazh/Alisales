@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  sendBookingConfirmationSms,
   sendOtpSms,
   sendSavedSearchSms,
   smsConfigured,
@@ -11,6 +12,7 @@ const ENV_KEYS = [
   'SMS_IR_TEMPLATE_ID',
   'SMS_IR_SAVED_SEARCH_TEMPLATE_ID',
   'SMS_IR_SAVED_SEARCH_PRICE_TEMPLATE_ID',
+  'SMS_IR_BOOKING_TEMPLATE_ID',
   'SMS_API_KEY',
   'SMS_SENDER',
   'SMS_API_URL',
@@ -267,5 +269,71 @@ describe('saved-search alert SMS', () => {
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(JSON.parse(String(init.body)).text).toContain('Land Cruiser');
     expect(JSON.parse(String(init.body)).text).toContain('https://alisales.ir/listing/car-abc');
+  });
+});
+
+
+describe('inspection booking confirmation SMS', () => {
+  const booking = {
+    date: '2026-12-29',
+    time: '10:30',
+    workshop: 'تعمیرگاه شمس‌اله، کیش',
+    referenceCode: 'INS-AB12-CD34',
+  };
+
+  it('uses its dedicated SMS.ir template with date, time, workshop and code', async () => {
+    process.env.SMS_IR_API_KEY = 'sms-ir-key';
+    process.env.SMS_IR_TEMPLATE_ID = '100001';
+    process.env.SMS_IR_BOOKING_TEMPLATE_ID = '400004';
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ status: 1, data: { messageId: 60 } }), { status: 200 }),
+    );
+
+    await expect(sendBookingConfirmationSms('09120000000', booking)).resolves.toEqual({
+      delivered: true,
+    });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({
+      mobile: '09120000000',
+      templateId: 400004,
+      parameters: [
+        { name: 'DATE', value: '2026-12-29' },
+        { name: 'TIME', value: '10:30' },
+        { name: 'WORKSHOP', value: 'تعمیرگاه شمس‌اله، کیش' },
+        { name: 'CODE', value: 'INS-AB12-CD34' },
+      ],
+    });
+  });
+
+  it('does not reuse the login template when the booking template is missing', async () => {
+    process.env.SMS_IR_API_KEY = 'sms-ir-key';
+    process.env.SMS_IR_TEMPLATE_ID = '100001';
+
+    await expect(sendBookingConfirmationSms('09120000000', booking)).resolves.toEqual({
+      delivered: false,
+      reason: 'not_configured',
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('sends the full confirmation text through a generic gateway', async () => {
+    process.env.SMS_API_KEY = 'generic-key';
+    process.env.SMS_SENDER = '1000';
+    process.env.SMS_API_URL = 'https://sms.example/send';
+    fetchMock.mockResolvedValue(new Response('ok', { status: 200 }));
+
+    await expect(sendBookingConfirmationSms('09120000000', booking)).resolves.toEqual({
+      delivered: true,
+    });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(init.body)) as { to: string; text: string };
+    expect(body.to).toBe('09120000000');
+    expect(body.text).toContain('2026-12-29');
+    expect(body.text).toContain('10:30');
+    expect(body.text).toContain('تعمیرگاه شمس‌اله، کیش');
+    expect(body.text).toContain('INS-AB12-CD34');
+    expect(body.text).toContain('حاضر شوید');
   });
 });

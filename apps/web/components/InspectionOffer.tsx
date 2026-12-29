@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { useI18n } from '@/lib/i18n';
 import { useModalFocus } from '@/lib/useModalFocus';
+import { INSPECTION_WORKSHOP, INSPECTION_WORKSHOP_EN } from '@/lib/inspection-booking';
 
 /**
  * Pre-purchase inspection booking. The workshop name is shown only where the
@@ -140,7 +141,7 @@ function BookingModal({
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
+  const [result, setResult] = useState<{ referenceCode: string; workshop: string } | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useModalFocus({ active: true, containerRef: dialogRef, onClose, initialFocus: '[data-autofocus]' });
@@ -167,12 +168,20 @@ function BookingModal({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ ...form, listingSlug, listingTitle }),
       });
-      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      const body = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        referenceCode?: string;
+        workshop?: string;
+      };
       if (!res.ok) {
         setError(body.error ?? t('ثبت نوبت انجام نشد.', 'Could not book the appointment.'));
         return;
       }
-      setDone(true);
+      setResult({
+        referenceCode: body.referenceCode ?? '',
+        workshop: body.workshop ?? t(INSPECTION_WORKSHOP, INSPECTION_WORKSHOP_EN),
+      });
     } catch {
       setError(t('ارتباط با سرور برقرار نشد.', 'Could not connect to the server.'));
     } finally {
@@ -191,7 +200,7 @@ function BookingModal({
         aria-modal="true"
         aria-label={t('رزرو نوبت کارشناسی', 'Book an inspection')}
         tabIndex={-1}
-        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-card border border-line bg-card p-5 shadow-2xl focus:outline-none"
+        className="inspection-dialog max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-card border border-line bg-card p-5 shadow-2xl focus:outline-none"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center gap-2">
@@ -223,18 +232,36 @@ function BookingModal({
               )}
         </p>
 
-        {done ? (
-          <div className="mt-4 space-y-2 text-sm">
+        {result ? (
+          <div className="mt-4 space-y-3 text-sm">
             <p role="status" className="rounded-field border border-ok/40 bg-ok/10 px-3 py-2 font-bold text-ok">
               {t(
                 'نوبت شما ثبت شد؛ کارشناس برای تأیید ساعت با شما تماس می‌گیرد.',
                 'Your appointment is booked; the specialist will call you to confirm the time.',
               )}
             </p>
+            <dl className="space-y-1.5 rounded-field border border-line bg-page px-3 py-3 text-xs text-ink">
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-muted">{t('تاریخ نوبت', 'Appointment date')}</dt>
+                <dd className="font-extrabold" dir="ltr">{form.date}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-muted">{t('ساعت نوبت', 'Time slot')}</dt>
+                <dd className="font-extrabold" dir="ltr">{form.time}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="shrink-0 text-muted">{t('محل بازرسی', 'Workshop')}</dt>
+                <dd className="text-end font-extrabold">{result.workshop}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 border-t border-line pt-2">
+                <dt className="text-muted">{t('کد پیگیری', 'Reference code')}</dt>
+                <dd className="font-black tracking-wide" dir="ltr">{result.referenceCode || '—'}</dd>
+              </div>
+            </dl>
             <p className="text-xs leading-6 text-muted">
               {t(
-                'آفر 20% تخفیف روی همین نوبت اعمال می‌شود. برگه‌ی ضمانت کارشناسی پس از بازدید صادر می‌شود.',
-                'The 20% discount applies to this appointment. The inspection warranty sheet is issued after the visit.',
+                'جزئیات نوبت و کد پیگیری در همین صفحه آمده است؛ آن را نگه دارید. لطفاً در زمان رزروشده در تعمیرگاه حاضر شوید. آفر 20% تخفیف روی همین نوبت اعمال می‌شود.',
+                'The appointment details and reference code are shown here; keep them for follow-up. Please arrive at the workshop at the booked time. The 20% discount applies to this appointment.',
               )}
             </p>
             <button type="button" onClick={onClose} className="btn-cta w-full text-sm">

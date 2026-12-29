@@ -117,6 +117,8 @@ describe('platform flows hosted path', () => {
       note: null,
     });
     expect(booking.status).toBe('pending');
+    expect(booking.referenceCode).toMatch(/^INS-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/);
+    expect(socialTables.inspection_bookings[0]?.reference_code).toBe(booking.referenceCode);
     expect(await listInspections()).toHaveLength(1);
 
     const updated = await updateInspection(booking.id, 'confirmed');
@@ -125,6 +127,7 @@ describe('platform flows hosted path', () => {
       id: booking.id,
       status: 'confirmed',
       phone: '09120000000',
+      referenceCode: booking.referenceCode,
     });
     expect(await updateInspection('missing', 'done')).toBeNull();
   });

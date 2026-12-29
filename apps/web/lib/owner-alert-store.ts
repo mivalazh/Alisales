@@ -81,13 +81,15 @@ function isOwnerNotification(value: unknown): value is OwnerNotification {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const input = value as Record<string, unknown>;
   const text = (key: string) => typeof input[key] === 'string';
-  const optionalText = (key: string) => input[key] === null || typeof input[key] === 'string';
+  const optionalText = (key: string) =>
+    input[key] === undefined || input[key] === null || typeof input[key] === 'string';
   if (input.kind === 'ticket') {
     return ['id', 'subject', 'topic', 'name', 'contact', 'message'].every(text);
   }
   if (input.kind === 'booking') {
     return (
       ['id', 'name', 'phone', 'date', 'time', 'vehicle'].every(text) &&
+      optionalText('referenceCode') &&
       optionalText('listingTitle') &&
       optionalText('note')
     );

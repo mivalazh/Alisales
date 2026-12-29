@@ -1,6 +1,7 @@
 import { readJson, writeJson } from '../storage/demo-store';
 import { admin } from './s2-store';
 import { deleteMediaUrl } from './media-store';
+import { legacyBookingReference, newBookingReference } from '../inspection-booking';
 
 /**
  * Platform flows: user story submissions, workshop inspection bookings, the
@@ -37,6 +38,8 @@ export interface InspectionBooking {
   listingSlug: string | null;
   listingTitle: string | null;
   note: string | null;
+  /** Customer-facing reference code, e.g. INS-7K3M-9Q2X. */
+  referenceCode: string;
   createdAt: string;
   status: 'pending' | 'confirmed' | 'done' | 'cancelled';
 }
@@ -57,7 +60,7 @@ const FILE = 'platform.json';
 const STORY_COLUMNS =
   'id, title, media_url, media_kind, author_id, author_name, listing_slug, created_at, status';
 const INSPECTION_COLUMNS =
-  'id, name, phone, date, time, vehicle, listing_slug, listing_title, note, created_at, status';
+  'id, name, phone, date, time, vehicle, listing_slug, listing_title, note, reference_code, created_at, status';
 
 const DEFAULTS: PlatformData = {
   stories: [],
@@ -71,6 +74,10 @@ function read(): PlatformData {
   return {
     ...DEFAULTS,
     ...raw,
+    inspections: (raw.inspections ?? []).map((booking) => ({
+      ...booking,
+      referenceCode: booking.referenceCode || legacyBookingReference(booking.id),
+    })),
     settings: { ...DEFAULTS.settings, ...(raw.settings ?? {}) },
     faqs: { ...(raw.faqs ?? {}) },
   };
@@ -116,6 +123,7 @@ interface InspectionRow {
   listing_slug: string | null;
   listing_title: string | null;
   note: string | null;
+  reference_code?: string | null;
   created_at: string;
   status: InspectionBooking['status'];
 }
@@ -131,6 +139,7 @@ function mapInspection(row: InspectionRow): InspectionBooking {
     listingSlug: row.listing_slug,
     listingTitle: row.listing_title,
     note: row.note,
+    referenceCode: row.reference_code || legacyBookingReference(row.id),
     createdAt: row.created_at,
     status: row.status,
   };
@@ -323,7 +332,7 @@ export async function listInspections(): Promise<InspectionBooking[]> {
 }
 
 export async function addInspection(
-  input: Omit<InspectionBooking, 'id' | 'createdAt' | 'status'>,
+  input: Omit<InspectionBooking, 'id' | 'createdAt' | 'status' | 'referenceCode'>,
 ): Promise<InspectionBooking> {
   const sb = admin();
   if (!sb) {
@@ -331,6 +340,7 @@ export async function addInspection(
     const booking: InspectionBooking = {
       ...input,
       id: crypto.randomUUID(),
+      referenceCode: newBookingReference(),
       createdAt: new Date().toISOString(),
       status: 'pending',
     };
@@ -338,25 +348,29 @@ export async function addInspection(
     write(data);
     return booking;
   }
-  const { data, error } = await sb
-    .from('inspection_bookings')
-    .insert({
-      name: input.name,
-      phone: input.phone,
-      date: input.date,
-      time: input.time,
-      vehicle: input.vehicle,
-      listing_slug: input.listingSlug,
-      listing_title: input.listingTitle,
-      note: input.note,
-      status: 'pending',
-    })
-    .select(INSPECTION_COLUMNS)
-    .single();
-  if (error || !data) {
-    throw new Error(`create inspection failed: ${error?.message ?? 'no row returned'}`);
+  let lastError: { message?: string } | null = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const { data, error } = await sb
+      .from('inspection_bookings')
+      .insert({
+        name: input.name,
+        phone: input.phone,
+        date: input.date,
+        time: input.time,
+        vehicle: input.vehicle,
+        listing_slug: input.listingSlug,
+        listing_title: input.listingTitle,
+        note: input.note,
+        reference_code: newBookingReference(),
+        status: 'pending',
+      })
+      .select(INSPECTION_COLUMNS)
+      .single();
+    if (!error && data) return mapInspection(data as InspectionRow);
+    lastError = error;
+    if (error?.code !== '23505') break;
   }
-  return mapInspection(data as InspectionRow);
+  throw new Error(`create inspection failed: ${lastError?.message ?? 'no row returned'}`);
 }
 
 export async function updateInspection(

@@ -418,6 +418,10 @@ export function AdminDashboard({ data }: { data: AdminCenterData }) {
                     <p className="text-sm font-extrabold">
                       {booking.name} · <span dir="ltr">{booking.phone}</span>
                     </p>
+                    <p className="mt-1 text-[11px] font-extrabold text-ink">
+                      کد پیگیری:{' '}
+                      <span className="tracking-wide" dir="ltr">{booking.referenceCode}</span>
+                    </p>
                     <p className="mt-1 text-[11px] text-muted">
                       {booking.vehicle} · {booking.date} {booking.time}
                       {booking.listingTitle && ` · آگهی: ${booking.listingTitle}`}

@@ -36,6 +36,7 @@ export type OwnerNotification =
       date: string;
       time: string;
       vehicle: string;
+      referenceCode?: string;
       listingTitle: string | null;
       note: string | null;
     };
@@ -91,6 +92,9 @@ export function ownerNotificationSummary(notification: OwnerNotification): {
     `تاریخ: ${clip(notification.date, 30)}`,
     `ساعت: ${clip(notification.time, 30)}`,
     `خودرو: ${clip(notification.vehicle, 120)}`,
+    notification.referenceCode
+      ? `کد پیگیری: ${clip(notification.referenceCode, 40)}`
+      : '',
     notification.listingTitle ? `آگهی: ${clip(notification.listingTitle, 120)}` : '',
     notification.note ? `توضیح: ${clip(notification.note, 280)}` : '',
   ].filter(Boolean);

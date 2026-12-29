@@ -55,6 +55,8 @@ export const MIGRATION_FILES = [
   '0042_saved_search_alerts.sql',
   '0043_saved_search_price_drop_alerts.sql',
   '0044_owner_alert_failures.sql',
+  '0045_inspection_booking_reference.sql',
+  '0046_booking_confirmation_failures.sql',
 ];
 
 /** Rows in `public` that the app reads or writes directly. */
@@ -92,6 +94,7 @@ export const TABLES = [
   { name: 'health_probes', migration: '0013_health_probes.sql' },
   { name: 'monitor_events', migration: '0032_monitor_events.sql' },
   { name: 'owner_alert_failures', migration: '0044_owner_alert_failures.sql' },
+  { name: 'booking_confirmation_failures', migration: '0046_booking_confirmation_failures.sql' },
   { name: 'account_media_cleanup', migration: '0034_account_media_cleanup.sql' },
   { name: 'account_deletion_audit', migration: '0036_account_deletion_audit.sql' },
   { name: 'push_subscriptions', migration: '0025_push_subscriptions.sql' },
@@ -164,4 +167,5 @@ export const COLUMNS = [
   { table: 'saved_search_matches', column: 'listing_event_id', migration: '0043_saved_search_price_drop_alerts.sql' },
   { table: 'saved_search_matches', column: 'previous_price_irr', migration: '0043_saved_search_price_drop_alerts.sql' },
   { table: 'saved_search_matches', column: 'price_irr', migration: '0043_saved_search_price_drop_alerts.sql' },
+  { table: 'inspection_bookings', column: 'reference_code', migration: '0045_inspection_booking_reference.sql' },
 ];

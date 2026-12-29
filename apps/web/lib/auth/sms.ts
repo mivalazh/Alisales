@@ -7,6 +7,8 @@
  *   SMS_IR_API_KEY                    SMS.ir panel API key
  *   SMS_IR_TEMPLATE_ID                approved Fast Verification template (login)
  *   SMS_IR_SUPPORT_TEMPLATE_ID        approved template for ticket tracking codes
+ *   SMS_IR_BOOKING_TEMPLATE_ID        approved template for inspection booking
+ *                                      confirmations (DATE, TIME, WORKSHOP, CODE)
  *   SMS_IR_SAVED_SEARCH_TEMPLATE_ID   approved template for saved-search alerts
  *                                      (variables: SEARCH, TITLE, LINK)
  *   SMS_IR_SAVED_SEARCH_PRICE_TEMPLATE_ID
@@ -70,6 +72,11 @@ function configuredTemplateId(): number | null {
  * own approved template; reusing the login template would mislabel the SMS. */
 function supportTemplateId(): number | null {
   return templateId('SMS_IR_SUPPORT_TEMPLATE_ID');
+}
+
+/** Booking confirmations are transactional and need their own approved template. */
+function bookingTemplateId(): number | null {
+  return templateId('SMS_IR_BOOKING_TEMPLATE_ID');
 }
 
 /** Saved-search alerts have their own approved template; no login/support reuse. */
@@ -320,6 +327,48 @@ export async function sendSupportCodeSms(phone: string, code: string): Promise<S
     return sendSmsIr(phone, supportTemplateId(), codeParameters(code));
   }
   return sendGeneric(phone, `کد پیگیری تیکت پشتیبانی Alisales: ${code}`);
+}
+
+/**
+ * Customer confirmation for a booked pre-purchase inspection.
+ *
+ * The customer already sees the reference code on screen; this SMS gives them
+ * the same date, time, workshop and code to keep. Uses the dedicated booking
+ * template on SMS.ir, or the full text through a generic gateway. Never throws
+ * and never blocks the booking.
+ */
+export async function sendBookingConfirmationSms(
+  phone: string,
+  input: {
+    date: string;
+    time: string;
+    workshop: string;
+    referenceCode: string;
+  },
+): Promise<SmsDelivery> {
+  const readiness = smsReadiness();
+  if (!readiness.configured) return { delivered: false, reason: 'not_configured' };
+
+  if (readiness.provider === 'sms_ir') {
+    return sendSmsIr(phone, bookingTemplateId(), [
+      { name: 'DATE', value: input.date },
+      { name: 'TIME', value: input.time },
+      { name: 'WORKSHOP', value: input.workshop },
+      { name: 'CODE', value: input.referenceCode },
+    ]);
+  }
+
+  return sendGeneric(
+    phone,
+    [
+      'نوبت کارشناسی خودرو در علی‌سیلز ثبت شد.',
+      `تاریخ: ${input.date}`,
+      `ساعت: ${input.time}`,
+      `تعمیرگاه: ${input.workshop}`,
+      `کد پیگیری: ${input.referenceCode}`,
+      'لطفاً در زمان رزروشده در تعمیرگاه حاضر شوید. کارشناس برای تأیید ساعت با شما تماس می‌گیرد.',
+    ].join('\n'),
+  );
 }
 
 /**

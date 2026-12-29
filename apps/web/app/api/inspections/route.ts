@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth/session';
 import { addInspection } from '@/lib/data/platform-store';
+import { afterResponse } from '@/lib/after-response';
+import { recordBookingConfirmationFailure } from '@/lib/booking-confirmation-failures';
+import { sendBookingConfirmationSms } from '@/lib/auth/sms';
+import { INSPECTION_WORKSHOP } from '@/lib/inspection-booking';
 import { normalizePhone } from '@alisales/schemas';
 import { notifyOwnerAfterResponse } from '@/lib/owner-notify';
 
@@ -72,9 +76,42 @@ export async function POST(request: Request): Promise<NextResponse> {
     date: booking.date,
     time: booking.time,
     vehicle: booking.vehicle,
+    referenceCode: booking.referenceCode,
     listingTitle: booking.listingTitle,
     note: booking.note,
   });
 
-  return NextResponse.json({ ok: true, id: booking.id, status: booking.status }, { status: 201 });
+  // Customer confirmation with the date, time, workshop and reference code.
+  // It is queued after the response; the success screen shows the same details
+  // even when SMS is not configured or the provider fails. Undelivered SMS is
+  // stored on the server so an admin can see and retry it safely.
+  afterResponse(async () => {
+    const confirmation = {
+      date: booking.date,
+      time: booking.time,
+      workshop: INSPECTION_WORKSHOP,
+      referenceCode: booking.referenceCode,
+    };
+    const result = await sendBookingConfirmationSms(booking.phone, confirmation);
+    if (!result.delivered) {
+      await recordBookingConfirmationFailure({
+        bookingId: booking.id,
+        phone: booking.phone,
+        payload: confirmation,
+        reason: result.reason ?? 'provider_error',
+      });
+    }
+    return result;
+  });
+
+  return NextResponse.json(
+    {
+      ok: true,
+      id: booking.id,
+      referenceCode: booking.referenceCode,
+      workshop: INSPECTION_WORKSHOP,
+      status: booking.status,
+    },
+    { status: 201 },
+  );
 }

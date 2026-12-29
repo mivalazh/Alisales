@@ -34,6 +34,7 @@ const booking: OwnerNotification = {
   date: '2026-12-29',
   time: '10:30',
   vehicle: 'Land Cruiser VXR',
+  referenceCode: 'INS-AB12-CD34',
   listingTitle: 'لندکروزر 2022',
   note: 'کارشناسی شاسی و بدنه',
 };
@@ -62,11 +63,12 @@ describe('owner notification summary', () => {
     expect(summary.lines.find((line) => line.startsWith('خلاصه پیام:'))?.length).toBeLessThan(320);
   });
 
-  it('summarises an inspection booking with date, time and vehicle', () => {
+  it('summarises an inspection booking with date, time, vehicle and reference code', () => {
     const summary = ownerNotificationSummary(booking);
     expect(summary.subject).toContain('Land Cruiser VXR');
     expect(summary.text).toContain('2026-12-29');
     expect(summary.text).toContain('10:30');
+    expect(summary.text).toContain('INS-AB12-CD34');
     expect(summary.text).toContain('کارشناسی شاسی و بدنه');
   });
 });
@@ -102,6 +104,7 @@ describe('sendOwnerNotification', () => {
     expect(body.from).toBe('Alisales <support@alisales.ir>');
     expect(body.html).toContain('dir="rtl"');
     expect(body.text).toContain('booking-1');
+    expect(body.text).toContain('INS-AB12-CD34');
     expect(body.text).toContain('مهدی رضایی');
     expect(store.recordOwnerAlertFailure).not.toHaveBeenCalled();
   });
