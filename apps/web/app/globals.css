@@ -137,6 +137,23 @@
     border-color: var(--color-text-tertiary);
   }
 
+  /* The inspection dialog sits on a dark card, so its control outlines need
+     at least 3:1 against the card surface to stay findable. */
+  [data-theme='dark'] .inspection-dialog .field,
+  html.dark .inspection-dialog .field {
+    border-color: #64708c;
+  }
+
+  [data-theme='dark'] .inspection-dialog .field:hover,
+  html.dark .inspection-dialog .field:hover {
+    border-color: var(--color-text-tertiary);
+  }
+
+  [data-theme='dark'] .inspection-dialog .field:focus,
+  html.dark .inspection-dialog .field:focus {
+    border-color: var(--color-accent);
+  }
+
   .field:focus {
     border-color: var(--color-accent);
   }
@@ -353,8 +370,15 @@ html.dark {
   --color-text-on-accent: #111144;
   --color-accent-soft: #3d2c15;
   --color-focus-ring: #f98513;
-  /* Danger text and alert surface: navy is unreadable on dark cards, so the
-     dark theme uses the palette's habanero on the accent-soft surface. */
+  /* Semantic text on dark cards: the light navy status inks are unreadable
+     here, so success uses the pristine sky tone, warning uses habanero, and
+     info uses the light secondary ink. */
+  --color-success-fg: #9bacd8;
+  --color-success-bg: #232940;
+  --color-warning-fg: #f98513;
+  --color-warning-bg: #3d2c15;
+  --color-info-fg: #b8c0d0;
+  --color-info-bg: #232940;
   --color-danger-fg: #f98513;
   --color-danger-bg: #3d2c15;
   --field-error-fg: #f98513;
