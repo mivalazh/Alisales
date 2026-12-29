@@ -6,9 +6,10 @@ import { useI18n } from '@/lib/i18n';
 import { useMediaFrame, useMediaFrameSurface } from './useMediaFrame';
 
 /**
- * Cover framing with direct manipulation: drag the photo to pan and scroll to
- * zoom. The photo itself is the control, and the crop keeps the banner aspect
- * ratio of its frame.
+ * Cover framing with direct manipulation: drag the photo to pan and scroll,
+ * pinch or use the +/- buttons to zoom. The photo itself is the control, and
+ * the crop keeps the wide banner aspect ratio of its frame. There are no
+ * separate zoom/position sliders.
  */
 export function ProfileCoverPosition({ coverUrl }: { coverUrl: string | null }) {
   const { t } = useI18n();
@@ -43,12 +44,38 @@ export function ProfileCoverPosition({ coverUrl }: { coverUrl: string | null }) 
           }}
         />
       </div>
-      <p className="mt-2 text-[11px] font-semibold text-faint">
-        {t(
-          'برای جابه‌جایی بکشید و با اسکرول زوم کنید؛ برش خودکار ذخیره می‌شود.',
-          'Drag to pan and scroll to zoom; the crop saves itself.',
-        )}
-      </p>
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <p className="min-w-0 flex-1 text-[11px] font-semibold text-faint">
+          {t(
+            'برای جابه‌جایی بکشید و برای زوم اسکرول یا دو انگشت را به کار ببرید؛ برش خودکار ذخیره می‌شود.',
+            'Drag to pan and scroll or pinch to zoom; the crop saves itself.',
+          )}
+        </p>
+        <div
+          className="flex shrink-0 items-center gap-1"
+          role="group"
+          aria-label={t('زوم کاور', 'Cover zoom')}
+        >
+          <button
+            type="button"
+            onClick={() => surface.zoomBy(-0.2)}
+            disabled={frame.zoom <= 1}
+            aria-label={t('زوم کمتر کاور', 'Zoom cover out')}
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-card text-base font-extrabold text-ink transition hover:border-line-strong disabled:opacity-40"
+          >
+            −
+          </button>
+          <button
+            type="button"
+            onClick={() => surface.zoomBy(0.2)}
+            disabled={frame.zoom >= 4}
+            aria-label={t('زوم بیشتر کاور', 'Zoom cover in')}
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-card text-base font-extrabold text-ink transition hover:border-line-strong disabled:opacity-40"
+          >
+            +
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

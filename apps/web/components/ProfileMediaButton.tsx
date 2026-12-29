@@ -4,9 +4,9 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { notifyAccountChanged } from '@/lib/auth/account-events';
 import { useI18n } from '@/lib/i18n';
+import { uploadProfileImage } from '@/lib/profile-media-client';
 import { Icon } from './Icon';
 import { GalleryPermissionDialog, useGalleryPicker } from './GalleryPermission';
-import { AVATAR_EDGE_PX, COVER_EDGE_PX, profileImageBlob } from '@/lib/profile-image';
 
 /** Compact camera control that sits directly on the cover or avatar. */
 export function ProfileMediaButton({
@@ -27,62 +27,13 @@ export function ProfileMediaButton({
     if (!file) return;
     setBusy(true);
     setError(null);
-    let uploadedUrl: string | null = null;
     try {
-      const image = await profileImageBlob(
-        file,
-        kind === 'avatar' ? AVATAR_EDGE_PX : COVER_EDGE_PX,
-      );
-      const form = new FormData();
-      form.append('file', new File([image.blob], 'profile.webp', { type: 'image/webp' }));
-      form.append('kind', kind);
-      form.append('width', String(image.width));
-      form.append('height', String(image.height));
-
-      const upload = await fetch('/api/media/profile', { method: 'POST', body: form });
-      const uploaded = (await upload.json().catch(() => ({}))) as {
-        url?: string;
-        error?: string;
-      };
-      if (!upload.ok || !uploaded.url) {
-        setError(uploaded.error ?? t('بارگذاری تصویر ناموفق بود.', 'Could not upload the image.'));
-        return;
-      }
-      uploadedUrl = uploaded.url;
-      // A fresh key per upload: the object path is unique anyway, and this also
-      // busts any CDN/browser cache holding the previous artwork.
-      const versionedUrl = `${uploaded.url}${uploaded.url.includes('?') ? '&' : '?'}v=${Date.now()}`;
-
-      const res = await fetch('/api/profile', {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(
-          kind === 'avatar' ? { avatarUrl: versionedUrl } : { coverUrl: versionedUrl },
-        ),
-      });
-      const body = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) {
-        // The upload succeeded but the profile row did not; do not leave an orphan.
-        void fetch('/api/media', {
-          method: 'DELETE',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ url: uploaded.url }),
-        });
-        setError(body.error ?? t('ذخیره تصویر ناموفق بود.', 'Could not save the image.'));
-        return;
-      }
+      await uploadProfileImage(kind, file);
       // The header and every avatar read this event, so the new picture lands
       // in React state immediately — no manual reload.
       notifyAccountChanged();
       router.refresh();
     } catch (err) {
-      if (uploadedUrl) {
-        void fetch('/api/media', {
-          method: 'DELETE',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ url: uploadedUrl }),
-        });
-      }
       setError(
         err instanceof Error
           ? err.message
@@ -114,7 +65,7 @@ export function ProfileMediaButton({
       <input
         ref={input}
         type="file"
-        accept="image/*"
+        accept="image/*,image/heic,image/heif,.heic,.heif"
         hidden
         onChange={(event) => void picked(event.target.files?.[0])}
       />

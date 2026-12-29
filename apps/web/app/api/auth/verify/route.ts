@@ -27,13 +27,7 @@ import { smsReadinessGate } from '@/lib/auth/sms';
 import { createUser, findUserByPhone } from '@/lib/data/s2-store';
 import { profileCustomization, saveProfileCustomization } from '@/lib/data/social-store';
 import { dataUnavailableResponse } from '@/lib/http/data-unavailable';
-import { CURATED_AVATARS } from '@/lib/avatars';
-
-/** One illustrated preset, picked at random for a brand-new account. */
-function randomCuratedAvatar(): string {
-  const index = Math.floor(Math.random() * CURATED_AVATARS.length);
-  return CURATED_AVATARS[index]?.url ?? CURATED_AVATARS[0]!.url;
-}
+import { randomCuratedAvatarUrl } from '@/lib/avatars';
 
 /**
  * POST /api/auth/verify — { phone, code, displayName?, accountType? }
@@ -173,7 +167,7 @@ async function handlePost(request: Request): Promise<NextResponse> {
     await saveProfileCustomization(account.id, {
       profileMode: profileModeFor(account.accountType),
       businessType: requestedBusiness,
-      ...(freshAccount ? { avatarUrl: randomCuratedAvatar() } : {}),
+      ...(freshAccount ? { avatarUrl: randomCuratedAvatarUrl() } : {}),
     });
   } else if (customization.profileMode === 'business' && account.accountType !== 'showroom') {
     // Hosted `users` rows carry no account type, so a returning business account

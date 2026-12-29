@@ -147,6 +147,12 @@ export default async function ProfilePage() {
     hint: t(`${myStories.length} استوری منتشرشده`),
     icon: 'camera',
   };
+  const plansShortcut: Shortcut = {
+    href: '#profile-plans',
+    label: t('پلن‌های اشتراک'),
+    hint: t('پلن رایگان فعال · ارتقا به‌زودی'),
+    icon: 'sparkle',
+  };
 
   // Personal accounts have no public seller URL, so their hub never links to
   // one. Business accounts keep the public page and story/review shortcuts.
@@ -169,9 +175,10 @@ export default async function ProfilePage() {
               : t(`${rating} از 5 · ${reviews.length} نظر`),
           icon: 'sparkle',
         },
+        plansShortcut,
         settingsShortcut,
       ]
-    : [...coreShortcuts, settingsShortcut];
+    : [...coreShortcuts, plansShortcut, settingsShortcut];
 
   return (
     <div className="mx-auto mt-3 max-w-4xl space-y-4 sm:mt-4">

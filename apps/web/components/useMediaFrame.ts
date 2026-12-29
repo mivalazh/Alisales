@@ -152,8 +152,20 @@ export function useMediaFrameSurface({
     }
   }
 
+  /** Step zoom from the visible +/- buttons, sharing the same commit path. */
+  function zoomBy(delta: number): void {
+    const next = Math.min(
+      MAX_MEDIA_ZOOM,
+      Math.max(1, Math.round((frame.zoom + delta) * 10) / 10),
+    );
+    if (next === frame.zoom) return;
+    onChange({ ...frame, zoom: next });
+    onCommit();
+  }
+
   return {
     ref: surface,
+    zoomBy,
     handlers: {
       onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
         drag.current = { x: event.clientX, y: event.clientY, frameX: frame.x, frameY: frame.y };

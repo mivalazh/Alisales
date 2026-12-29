@@ -8,7 +8,8 @@ import { useMediaFrame, useMediaFrameSurface } from './useMediaFrame';
 
 /**
  * Avatar framing with direct manipulation: drag inside the circle to pan and
- * scroll to zoom. The round photo is the control and keeps its circle aspect.
+ * scroll, pinch or use the +/- buttons to zoom. The round photo is the control
+ * and keeps its circle aspect ratio.
  */
 export function ProfileAvatarAdjuster({ avatarUrl }: { avatarUrl: string | null }) {
   const { t } = useI18n();
@@ -49,12 +50,38 @@ export function ProfileAvatarAdjuster({ avatarUrl }: { avatarUrl: string | null 
             }}
           />
         </div>
-        <p className="min-w-0 flex-1 text-[11px] font-semibold leading-5 text-faint">
-          {t(
-            'برای جابه‌جایی روی عکس بکشید و با اسکرول زوم کنید.',
-            'Drag the photo to pan and scroll to zoom.',
-          )}
-        </p>
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] font-semibold leading-5 text-faint">
+            {t(
+              'برای جابه‌جایی روی عکس بکشید و برای زوم اسکرول کنید یا دو انگشت را به کار ببرید.',
+              'Drag the photo to pan and scroll or pinch to zoom.',
+            )}
+          </p>
+          <div
+            className="mt-1.5 flex items-center gap-1"
+            role="group"
+            aria-label={t('زوم آواتار', 'Avatar zoom')}
+          >
+            <button
+              type="button"
+              onClick={() => surface.zoomBy(-0.2)}
+              disabled={frame.zoom <= 1}
+              aria-label={t('زوم کمتر آواتار', 'Zoom avatar out')}
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-card text-base font-extrabold text-ink transition hover:border-line-strong disabled:opacity-40"
+            >
+              −
+            </button>
+            <button
+              type="button"
+              onClick={() => surface.zoomBy(0.2)}
+              disabled={frame.zoom >= 4}
+              aria-label={t('زوم بیشتر آواتار', 'Zoom avatar in')}
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-card text-base font-extrabold text-ink transition hover:border-line-strong disabled:opacity-40"
+            >
+              +
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

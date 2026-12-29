@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CURATED_AVATARS } from '../apps/web/lib/avatars';
 
 /**
  * Business signup through `/api/auth/verify`.
@@ -126,6 +127,9 @@ describe('POST /api/auth/verify — new business signup', () => {
         businessType: 'workshop',
       }),
     );
+    const saved = saveProfileCustomization.mock.calls[0]?.[1] as { avatarUrl?: string };
+    expect(saved.avatarUrl).toBeTruthy();
+    expect(CURATED_AVATARS.some((avatar) => avatar.url === saved.avatarUrl)).toBe(true);
     expect(jar.get(SESSION_COOKIE)).toBeTruthy();
   });
 
