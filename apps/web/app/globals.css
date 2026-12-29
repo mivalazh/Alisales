@@ -137,21 +137,11 @@
     border-color: var(--color-text-tertiary);
   }
 
-  /* The inspection dialog sits on a dark card, so its control outlines need
-     at least 3:1 against the card surface to stay findable. */
-  [data-theme='dark'] .inspection-dialog .field,
-  html.dark .inspection-dialog .field {
-    border-color: #64708c;
-  }
-
-  [data-theme='dark'] .inspection-dialog .field:hover,
-  html.dark .inspection-dialog .field:hover {
-    border-color: var(--color-text-tertiary);
-  }
-
-  [data-theme='dark'] .inspection-dialog .field:focus,
-  html.dark .inspection-dialog .field:focus {
-    border-color: var(--color-accent);
+  /* The inspection dialog sits on a dark card, where the default strong
+     border is too faint for its controls. */
+  [data-theme='dark'] .inspection-dialog,
+  html.dark .inspection-dialog {
+    --color-border-strong: #64708c;
   }
 
   .field:focus {
