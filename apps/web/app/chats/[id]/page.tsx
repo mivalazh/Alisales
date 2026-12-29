@@ -185,6 +185,7 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
       initialMessages={threadMessages}
       initialOtherReadAt={otherReadAt}
       inboxRows={inboxRows}
+      backHref="/chats?list=1"
     />
   );
 }

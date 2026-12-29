@@ -22,7 +22,8 @@ export interface ChatInboxRow {
  *   left   — the conversations list
  *
  * Below `lg` only the active center thread renders; both side panes are
- * `hidden lg:flex`, and the thread header carries the back button to `/chats`.
+ * `hidden lg:flex`, and the thread header carries the back button to the
+ * conversations list (`/chats?list=1`).
  */
 export function ChatWorkspace({
   conversationId,
@@ -36,6 +37,7 @@ export function ChatWorkspace({
   initialMessages,
   initialOtherReadAt,
   inboxRows,
+  backHref = '/chats?list=1',
 }: {
   conversationId: string;
   currentUserId: string;
@@ -48,6 +50,7 @@ export function ChatWorkspace({
   initialMessages: ThreadMessage[];
   initialOtherReadAt: string | null;
   inboxRows: ChatInboxRow[];
+  backHref?: string;
 }) {
   const t = (fa: string, en?: string) => serverT(lang, fa, en);
 
@@ -150,6 +153,7 @@ export function ChatWorkspace({
             listing={listing}
             initialOtherReadAt={initialOtherReadAt}
             initialMessages={initialMessages}
+            backHref={backHref}
           />
         </div>
 

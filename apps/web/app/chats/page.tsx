@@ -50,11 +50,18 @@ function latest(iso: (string | null | undefined)[]): string | null {
  * Chats inbox and desktop workspace.
  *
  * On `lg+` the newest conversation opens in the three-pane workspace (right
- * listing card, center thread, left conversations list). Below `lg` this page
- * remains the conversations list; opening a row renders only the center thread
- * with its back button.
+ * listing card, center thread, left conversations list). Below `lg` the
+ * active thread renders alone by default; its back button goes to the
+ * conversations list at `/chats?list=1`. The desktop workspace never changes.
  */
-export default async function ChatsPage() {
+export default async function ChatsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const query = searchParams ? await searchParams : {};
+  const listParam = query.list;
+  const showList = (Array.isArray(listParam) ? listParam[0] : listParam) === '1';
   const [session, lang] = await Promise.all([getSession(), getLanguage()]);
   if (!session) redirect('/login?next=/chats');
   const t = (fa: string, en?: string) => serverT(lang, fa, en);
@@ -193,8 +200,9 @@ export default async function ChatsPage() {
   const list = (
     <div
       className={`mx-auto max-w-2xl space-y-4 px-1 pb-4 ${
-        rows.length > 0 ? 'lg:hidden' : ''
+        rows.length > 0 ? (showList ? 'lg:hidden' : 'hidden') : ''
       }`}
+      data-chats-list={rows.length > 0 ? 'true' : 'empty'}
     >
       <h1 className="text-xl font-extrabold text-ink">{t('چت‌ها')}</h1>
 
@@ -260,7 +268,9 @@ export default async function ChatsPage() {
 
   return (
     <>
-      {workspace && <div className="hidden lg:block">{workspace}</div>}
+      {workspace && (
+        <div className={showList && rows.length > 0 ? 'hidden lg:block' : ''}>{workspace}</div>
+      )}
       {list}
     </>
   );
