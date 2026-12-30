@@ -38,7 +38,17 @@ export interface ProfileImage {
   mime: ProfileImageMime;
 }
 
-export class ProfileImageError extends Error {}
+export type ProfileImageErrorCode = 'heic_decode_failed';
+
+export class ProfileImageError extends Error {
+  readonly code?: ProfileImageErrorCode;
+
+  constructor(message: string, code?: ProfileImageErrorCode) {
+    super(message);
+    this.name = 'ProfileImageError';
+    this.code = code;
+  }
+}
 
 const HEIC_TYPES = new Set([
   'image/heic',
@@ -72,6 +82,7 @@ async function loadImageElement(file: File): Promise<HTMLImageElement> {
   } catch {
     throw new ProfileImageError(
       'تبدیل HEIC/HEIF در این مرورگر ممکن نیست؛ در آیفون از Safari استفاده کنید یا عکس را به JPG تبدیل کنید.',
+      isHeicFile(file) ? 'heic_decode_failed' : undefined,
     );
   } finally {
     URL.revokeObjectURL(url);

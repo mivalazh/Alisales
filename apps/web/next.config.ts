@@ -91,6 +91,9 @@ const contentSecurityPolicy = [
 const config: NextConfig = {
   reactStrictMode: true,
   images: storageImageHost(),
+  // Native sharp and the bundled libheif WASM must load from node_modules on
+  // the Node.js runtime instead of being inlined into the server bundle.
+  serverExternalPackages: ['sharp', 'heic-decode', 'libheif-js'],
   async headers() {
     return [
       {

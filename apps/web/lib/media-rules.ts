@@ -18,6 +18,8 @@ export const LICENSE_BUCKET = SHOWROOM_LICENSE_BUCKET;
 export type ProfileMediaKind = 'avatar' | 'cover';
 
 export const MAX_PROFILE_MEDIA_BYTES = 2 * 1024 * 1024;
+/** Raw HEIC/HEIF input for the server fallback (fits the host request limit). */
+export const MAX_PROFILE_HEIC_BYTES = 4 * 1024 * 1024;
 export const MAX_STORY_IMAGE_BYTES = 8 * 1024 * 1024;
 export const MAX_STORY_VIDEO_BYTES = 40 * 1024 * 1024;
 export const MAX_MEDIA_URL_CHARS = 2048;
