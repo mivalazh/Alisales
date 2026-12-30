@@ -8,6 +8,7 @@ import type { MonitorVitalSummary, VitalRating } from '@/lib/monitoring/events';
 import { monitorSnapshot } from '@/lib/monitoring/store';
 import { dailyEventCount } from '@/lib/data/daily-events';
 import { listSearchMisses } from '@/lib/data/search-misses';
+import { storefrontEndpoints } from '../../lib/storefront-endpoints';
 import { DeliveryRetryButton, type DeliveryRetryAction } from '../../components/DeliveryRetryButton';
 
 export const metadata: Metadata = {
@@ -193,6 +194,7 @@ export default async function MonitoringPage() {
   if (access !== 'admin' || !session) notFound();
 
   const summary = await monitorSnapshot();
+  const endpoints = storefrontEndpoints();
   const todayEvents = await dailyEventCount();
   const searchMisses = listSearchMisses();
   const vitalBy = new Map(summary.vitals.map((vital) => [vital.metric, vital]));
@@ -434,16 +436,27 @@ export default async function MonitoringPage() {
         <h2 className="mb-1 text-sm font-extrabold text-ink">مقصد داده‌ها و بررسی در دسترس بودن</h2>
         <ul className="list-inside list-disc space-y-1">
           <li>
-            نقطهٔ پایانی سالم‌بودن:{' '}
-            <span className="font-bold text-ink" dir="ltr">
-              /api/health
-            </span>{' '}
-            — پاسخ 200 یعنی کلید نشست، مسیر ورود و مسیر داده (یک ردیف رفت‌وبرگشت در Supabase و
-            یک شیء در باکت عکس‌ها) آماده‌اند؛ 503 یعنی کاربردپذیری ناقص است.
+            نقطهٔ پایانی سالم‌بودن روی میزبان فروشگاه:{' '}
+            <a
+              href={endpoints.health}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-ink underline underline-offset-4"
+              dir="ltr"
+            >
+              {endpoints.health}
+            </a>{' '}
+            — این مسیر روی میزبان فروشگاه است، نه admin.alisales.ir. پاسخ 200 یعنی کلید نشست،
+            مسیر ورود و مسیر داده (یک ردیف رفت‌وبرگشت در Supabase و یک شیء در باکت عکس‌ها)
+            آماده‌اند؛ 503 یعنی کاربردپذیری ناقص است.
           </li>
           <li>
-            گردش کار «Uptime» در GitHub Actions هر 10 دقیقه همین مسیر را می‌سنجد و در صورت
-            خطا، اجرای ناموفق (و اعلان پیش‌فرض GitHub) ثبت می‌کند.
+            گردش کار «Uptime» در GitHub Actions هر 10 دقیقه مسیر{' '}
+            <span className="font-bold text-ink" dir="ltr">
+              {endpoints.health}
+            </span>{' '}
+            روی میزبان فروشگاه را می‌سنجد و در صورت خطا، اجرای ناموفق (و اعلان پیش‌فرض GitHub)
+            ثبت می‌کند.
           </li>
           <li>
             وب‌هوک پایش:{' '}
@@ -472,8 +485,20 @@ export default async function MonitoringPage() {
           </li>
           <li>
             برای خواندن همین داده به‌صورت JSON، با هدر{' '}
-            <span dir="ltr">Authorization: Bearer …</span> به{' '}
-            <span dir="ltr">/api/monitor</span> مراجعه کنید (نشست مدیر هم پذیرفته می‌شود).
+            <span dir="ltr">Authorization: Bearer …</span> (توکن{' '}
+            <span dir="ltr">MONITORING_TOKEN</span>) به{' '}
+            <a
+              href={endpoints.monitor}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-ink underline underline-offset-4"
+              dir="ltr"
+            >
+              {endpoints.monitor}
+            </a>{' '}
+            روی میزبان فروشگاه مراجعه کنید. این مسیر روی میزبان فروشگاه است، نه
+            admin.alisales.ir؛ بدون توکن پاسخ 404 می‌دهد. نشست مدیر این دامنه برای آن میزبان کوکی
+            جداگانه دارد، بنابراین همین داده بدون توکن در همین صفحه نمایش داده می‌شود.
           </li>
         </ul>
       </section>
