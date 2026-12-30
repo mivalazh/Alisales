@@ -37,6 +37,7 @@ interface FakeDatabase {
   booking_confirmation_failures: Row[];
   account_media_cleanup: Row[];
   account_deletion_audit: Row[];
+  admin_audit_log: Row[];
 }
 
 export const socialTables: FakeDatabase = {
@@ -64,6 +65,7 @@ export const socialTables: FakeDatabase = {
   booking_confirmation_failures: [],
   account_media_cleanup: [],
   account_deletion_audit: [],
+  admin_audit_log: [],
 };
 
 /** In-memory object storage keyed by bucket then object path. */
@@ -78,12 +80,14 @@ export const fakeFailures: {
   listStorage: { bucket?: string; message: string } | null;
   removeStorage: { bucket?: string; message: string } | null;
   selectTable: { table: keyof FakeDatabase; message: string } | null;
+  insertTable: { table: keyof FakeDatabase; message: string } | null;
   deleteTable: { table: keyof FakeDatabase; message: string } | null;
   deleteUser: { message: string } | null;
 } = {
   listStorage: null,
   removeStorage: null,
   selectTable: null,
+  insertTable: null,
   deleteTable: null,
   deleteUser: null,
 };
@@ -96,6 +100,7 @@ export function resetSocialDb(): void {
   fakeFailures.listStorage = null;
   fakeFailures.removeStorage = null;
   fakeFailures.selectTable = null;
+  fakeFailures.insertTable = null;
   fakeFailures.deleteTable = null;
   fakeFailures.deleteUser = null;
 }
@@ -236,7 +241,9 @@ class FakeQuery {
         ? fakeFailures.deleteTable
         : this.operation === 'select'
           ? fakeFailures.selectTable
-          : null;
+          : this.operation === 'insert' || this.operation === 'upsert'
+            ? fakeFailures.insertTable
+            : null;
     if (failing && failing.table === this.table) {
       return { data: null, error: { message: failing.message }, count: null };
     }
