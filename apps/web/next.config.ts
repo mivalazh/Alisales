@@ -1,5 +1,6 @@
 import { networkInterfaces } from 'node:os';
 import type { NextConfig } from 'next';
+import { installStorefrontBoundaryExitCheck } from '../../scripts/check-storefront-boundary.mjs';
 import {
   demoListingsHiddenValue,
   productionCatalogueIssue,
@@ -202,6 +203,7 @@ const config: NextConfig = {
 /** The function form is what lets Next hand us the phase it is running in. */
 export default function nextConfig(phase: string): NextConfig {
   assertCatalogueBuild(phase);
+  installStorefrontBoundaryExitCheck({ phase });
   if (phase !== 'phase-development-server') return config;
 
   // A phone opening http://<lan-ip>:3000 sends that address as its Origin, and
