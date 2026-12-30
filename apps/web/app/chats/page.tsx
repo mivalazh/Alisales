@@ -269,7 +269,7 @@ export default async function ChatsPage({
   return (
     <>
       {workspace && (
-        <div className={showList && rows.length > 0 ? 'hidden lg:block' : ''}>{workspace}</div>
+        <div className={showList ? 'hidden lg:block' : ''}>{workspace}</div>
       )}
       {list}
     </>

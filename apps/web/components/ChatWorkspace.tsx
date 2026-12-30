@@ -37,7 +37,6 @@ export function ChatWorkspace({
   initialMessages,
   initialOtherReadAt,
   inboxRows,
-  backHref = '/chats?list=1',
 }: {
   conversationId: string;
   currentUserId: string;
@@ -50,7 +49,6 @@ export function ChatWorkspace({
   initialMessages: ThreadMessage[];
   initialOtherReadAt: string | null;
   inboxRows: ChatInboxRow[];
-  backHref?: string;
 }) {
   const t = (fa: string, en?: string) => serverT(lang, fa, en);
 
@@ -153,7 +151,6 @@ export function ChatWorkspace({
             listing={listing}
             initialOtherReadAt={initialOtherReadAt}
             initialMessages={initialMessages}
-            backHref={backHref}
           />
         </div>
 

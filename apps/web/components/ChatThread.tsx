@@ -111,7 +111,6 @@ export function ChatThread({
   listing,
   initialMessages,
   initialOtherReadAt,
-  backHref = '/chats?list=1',
 }: {
   conversationId: string;
   currentUserId: string;
@@ -119,8 +118,6 @@ export function ChatThread({
   listing: ChatListingContext | null;
   initialMessages: ThreadMessage[];
   initialOtherReadAt: string | null;
-  /** Mobile header back link; points to the conversations list. */
-  backHref?: string;
 }) {
   const { t, lang } = useI18n();
   const [messages, setMessages] = useState<ThreadMessage[]>(initialMessages);
@@ -344,7 +341,7 @@ export function ChatThread({
       {/* Messenger header: back, peer identity, presence. Nothing else. */}
       <header className="mx-3 mt-3 flex shrink-0 items-center gap-1.5 rounded-2xl border border-line bg-card px-2 py-2 shadow-sm">
         <Link
-          href={backHref}
+          href="/chats?list=1"
           aria-label={t('بازگشت به چت‌ها', 'Back to chats')}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-cta-soft hover:text-ink active:scale-95"
         >
