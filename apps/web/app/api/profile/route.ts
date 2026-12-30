@@ -13,7 +13,13 @@ import {
   profileCustomization,
   saveProfileCustomization,
 } from '@/lib/data/social-store';
-import { MAX_MEDIA_URL_CHARS, isProfileMediaUrl, ownsMediaUrl } from '@/lib/media-rules';
+import {
+  MAX_MEDIA_URL_CHARS,
+  PROFILE_MEDIA_BUCKET,
+  isProfileMediaUrl,
+  ownsMediaUrl,
+  parseMediaUrl,
+} from '@/lib/media-rules';
 import { dataUnavailableResponse } from '@/lib/http/data-unavailable';
 
 const CURATED_AVATAR_URLS = new Set(CURATED_AVATARS.map((avatar) => avatar.url));
@@ -25,6 +31,22 @@ const CURATED_AVATAR_URLS = new Set(CURATED_AVATARS.map((avatar) => avatar.url))
  */
 function unauthorized(): NextResponse {
   return NextResponse.json({ error: 'برای ویرایش پروفایل وارد حساب خود شوید.' }, { status: 401 });
+}
+
+/** Owned profile object key, ignoring the version and framing query string. */
+function ownedProfileObjectKey(
+  url: string | null | undefined,
+  userId: string,
+): string | null {
+  const parsed = parseMediaUrl(url);
+  if (
+    !parsed ||
+    parsed.bucket !== PROFILE_MEDIA_BUCKET ||
+    !parsed.path.startsWith(`${userId}/`)
+  ) {
+    return null;
+  }
+  return `${parsed.bucket}/${parsed.path}`;
 }
 
 function cleanImage(
@@ -158,10 +180,20 @@ export async function PUT(request: Request): Promise<NextResponse> {
 
   // Replace-or-remove cleanup: old uploaded artwork is deleted only after the
   // row has been saved, so a failed save can never break the current profile.
-  if (saved.avatarUrl !== previous?.avatarUrl) {
+  // Compare the stored object, not the full URL: a framing-only save keeps the
+  // same object with different query parameters and must not delete it.
+  const previousAvatarKey = ownedProfileObjectKey(previous?.avatarUrl, session.sub);
+  if (
+    previousAvatarKey &&
+    previousAvatarKey !== ownedProfileObjectKey(saved.avatarUrl, session.sub)
+  ) {
     await deleteMediaUrl(previous?.avatarUrl);
   }
-  if (saved.coverUrl !== previous?.coverUrl) {
+  const previousCoverKey = ownedProfileObjectKey(previous?.coverUrl, session.sub);
+  if (
+    previousCoverKey &&
+    previousCoverKey !== ownedProfileObjectKey(saved.coverUrl, session.sub)
+  ) {
     await deleteMediaUrl(previous?.coverUrl);
   }
 
