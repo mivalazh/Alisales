@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { adminGate } from '@/lib/admin/guard';
+import { adminGate } from '../../lib/admin-guard';
 import { getAedRate } from '@/lib/data/rate-store';
 import { AdminRateForm } from '../../components/AdminRateForm';
 import { Icon } from '@/components/Icon';

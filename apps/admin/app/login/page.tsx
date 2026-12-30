@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { adminGate } from '@/lib/admin/guard';
+import { adminGate } from '../../lib/admin-guard';
 import { AdminLoginForm } from '../../components/AdminLoginForm';
 
 export const metadata: Metadata = {

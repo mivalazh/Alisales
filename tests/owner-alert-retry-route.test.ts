@@ -26,9 +26,10 @@ const mocks = vi.hoisted(() => ({
   addSupportMessage: vi.fn(),
   findSupportById: vi.fn(),
   updateSupportStatus: vi.fn(),
+  recordAdminAudit: vi.fn(),
 }));
 
-vi.mock('@/lib/admin/guard', () => ({ adminSession: mocks.adminSession }));
+vi.mock('../apps/admin/lib/admin-guard', () => ({ adminSession: mocks.adminSession }));
 vi.mock('@/lib/owner-alert-retry', () => ({ retryOwnerAlert: mocks.retryOwnerAlert }));
 vi.mock('@/lib/booking-confirmation-retry', () => ({
   retryBookingConfirmation: mocks.retryBookingConfirmation,
@@ -55,13 +56,20 @@ vi.mock('@/lib/support-store', () => ({
   findSupportById: mocks.findSupportById,
   updateSupportStatus: mocks.updateSupportStatus,
 }));
+vi.mock('@/lib/data/admin-audit', () => ({
+  recordAdminAudit: mocks.recordAdminAudit,
+}));
 
 const { POST } = await import('../apps/admin/app/api/admin/route');
 
 function request(body: unknown): Request {
   return new Request('https://example.test/api/admin', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      origin: 'https://example.test',
+      'sec-fetch-site': 'same-origin',
+    },
     body: JSON.stringify(body),
   });
 }
@@ -70,7 +78,8 @@ beforeEach(() => {
   mocks.adminSession.mockReset();
   mocks.retryOwnerAlert.mockReset();
   mocks.retryBookingConfirmation.mockReset();
-  mocks.adminSession.mockResolvedValue({ sub: 'admin-1' });
+  mocks.recordAdminAudit.mockReset();
+  mocks.adminSession.mockResolvedValue({ sub: 'admin-1', phone: '09120000001' });
   mocks.retryOwnerAlert.mockResolvedValue({ ok: true, httpStatus: 200 });
   mocks.retryBookingConfirmation.mockResolvedValue({ ok: true, httpStatus: 200 });
 });
@@ -83,6 +92,7 @@ describe('POST /api/admin owner-alert-retry', () => {
 
     expect(response.status).toBe(403);
     expect(mocks.retryOwnerAlert).not.toHaveBeenCalled();
+    expect(mocks.recordAdminAudit).not.toHaveBeenCalled();
   });
 
   it('passes only the stored row id and ignores browser recipient or payload fields', async () => {
@@ -100,6 +110,14 @@ describe('POST /api/admin owner-alert-retry', () => {
     await expect(response.json()).resolves.toEqual({ ok: true });
     expect(mocks.retryOwnerAlert).toHaveBeenCalledTimes(1);
     expect(mocks.retryOwnerAlert).toHaveBeenCalledWith('alert-1');
+    expect(mocks.recordAdminAudit).toHaveBeenCalledWith({
+      actor: { id: 'admin-1', phone: '09120000001' },
+      action: 'owner-alert-retry',
+      targetType: 'owner_alert_failure',
+      targetId: 'alert-1',
+      before: null,
+      after: { retried: true },
+    });
   });
 
   it('returns the helper conflict status and error without sending again', async () => {
@@ -113,6 +131,7 @@ describe('POST /api/admin owner-alert-retry', () => {
 
     expect(response.status).toBe(409);
     await expect(response.json()).resolves.toEqual({ error: 'این اعلان قبلاً ارسال شده است.' });
+    expect(mocks.recordAdminAudit).not.toHaveBeenCalled();
   });
 
   it('passes only the stored row id to the booking confirmation retry', async () => {
@@ -129,5 +148,13 @@ describe('POST /api/admin owner-alert-retry', () => {
     await expect(response.json()).resolves.toEqual({ ok: true });
     expect(mocks.retryBookingConfirmation).toHaveBeenCalledTimes(1);
     expect(mocks.retryBookingConfirmation).toHaveBeenCalledWith('confirmation-1');
+    expect(mocks.recordAdminAudit).toHaveBeenCalledWith({
+      actor: { id: 'admin-1', phone: '09120000001' },
+      action: 'booking-confirmation-retry',
+      targetType: 'booking_confirmation_failure',
+      targetId: 'confirmation-1',
+      before: null,
+      after: { retried: true },
+    });
   });
 });

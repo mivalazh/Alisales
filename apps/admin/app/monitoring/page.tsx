@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
-import { adminGate } from '@/lib/admin/guard';
+import { adminGate } from '../../lib/admin-guard';
 import type { MonitorVitalSummary, VitalRating } from '@/lib/monitoring/events';
 import { monitorSnapshot } from '@/lib/monitoring/store';
 import { dailyEventCount } from '@/lib/data/daily-events';

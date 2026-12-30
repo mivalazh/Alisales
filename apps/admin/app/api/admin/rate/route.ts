@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { tomanRateToIrr } from '@alisales/schemas';
-import { adminSession } from '@/lib/admin/guard';
+import { adminSession } from '../../../../lib/admin-guard';
+import { checkAdminMutation } from '../../../../lib/mutation-guard';
 import { getAedRate, refreshAedRate, setAedRate } from '@/lib/data/rate-store';
 
 /** GET — the current stored rate (admin only). */
@@ -19,9 +20,12 @@ export async function GET(): Promise<NextResponse> {
  * the site.
  */
 export async function POST(request: Request): Promise<NextResponse> {
-  if (!(await adminSession())) {
+  const session = await adminSession();
+  if (!session) {
     return NextResponse.json({ error: 'دسترسی ندارید.' }, { status: 403 });
   }
+  const mutation = checkAdminMutation(request, session);
+  if (!mutation.ok) return mutation.response;
 
   let body: { toman?: unknown; refresh?: unknown };
   try {

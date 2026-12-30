@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { AdminDashboard } from '../components/AdminDashboard';
-import { adminGate } from '@/lib/admin/guard';
+import { adminGate } from '../lib/admin-guard';
 import { adminCenterData } from '../lib/admin-center';
 
 export const metadata: Metadata = { title: 'پنل مدیریت', robots: { index: false, follow: false } };
