@@ -140,6 +140,43 @@ mutations fail closed because the shared rate limit is unavailable.
    additive: counters only increment; a reset happens only when the window
    expires (`reset_at` past now).
 
+   Verify the function exists with the right signature and grants
+   (read-only):
+
+   ```sql
+   select p.proname,
+          pg_get_function_identity_arguments(p.oid) as args,
+          p.prosecdef as security_definer,
+          has_function_privilege('anon', p.oid, 'execute') as anon_execute,
+          has_function_privilege('authenticated', p.oid, 'execute') as authenticated_execute,
+          has_function_privilege('service_role', p.oid, 'execute') as service_role_execute
+     from pg_proc p
+     join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname = 'check_admin_mutation_rate_limit';
+   ```
+
+   Expect one row with `args = 'text, text, integer, integer'`,
+   `security_definer = true`, `anon_execute = false`,
+   `authenticated_execute = false`, and `service_role_execute = true`.
+   No other roles should hold execute.
+
+   Sample call expectation. This is a write-check, not a read-only query: the
+   RPC inserts or updates a counter row. Run it inside a rolled-back
+   transaction so the temporary row is discarded:
+
+   ```sql
+   begin;
+   select * from public.check_admin_mutation_rate_limit('verify-0049', 'check-1', 2, 60000);
+   select * from public.check_admin_mutation_rate_limit('verify-0049', 'check-1', 2, 60000);
+   select * from public.check_admin_mutation_rate_limit('verify-0049', 'check-1', 2, 60000);
+   rollback;
+   ```
+
+   Expect the first two calls to return `allowed = true`,
+   `retry_after_seconds = 0`; the third call returns `allowed = false` and
+   `retry_after_seconds` >= 1. The rollback removes the temporary counter row.
+
 ## 2. Storage buckets
 
 Migrations create the buckets (`0004_storage.sql`: `listing-photos`,
