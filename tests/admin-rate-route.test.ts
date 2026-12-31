@@ -29,13 +29,15 @@ const ADMIN = {
   accountType: 'individual',
 };
 
+const SAME_ORIGIN_HEADERS = {
+  'content-type': 'application/json',
+  origin: 'https://admin.alisales.ir',
+  'sec-fetch-site': 'same-origin',
+};
+
 function rateRequest(
-  headers: Record<string, string> = {
-    'content-type': 'application/json',
-    origin: 'https://admin.alisales.ir',
-    'sec-fetch-site': 'same-origin',
-  },
   body: unknown = { toman: 27200 },
+  headers: Record<string, string> = SAME_ORIGIN_HEADERS,
 ): Request {
   return new Request('https://admin.alisales.ir/api/admin/rate', {
     method: 'POST',
@@ -58,11 +60,14 @@ beforeEach(() => {
 describe('POST /api/admin/rate', () => {
   it('rejects a cross-origin request even with a valid admin session', async () => {
     const response = await POST(
-      rateRequest({
-        'content-type': 'application/json',
-        origin: 'https://evil.example',
-        'sec-fetch-site': 'cross-site',
-      }),
+      rateRequest(
+        { toman: 27200 },
+        {
+          'content-type': 'application/json',
+          origin: 'https://evil.example',
+          'sec-fetch-site': 'cross-site',
+        },
+      ),
     );
 
     expect(response.status).toBe(403);
@@ -85,7 +90,7 @@ describe('POST /api/admin/rate', () => {
 
   it('rejects invalid input before saving the rate', async () => {
     for (const body of [{ toman: 'abc' }, { toman: 1000 }, { toman: 100000 }, {}]) {
-      const response = await POST(rateRequest(undefined, body));
+      const response = await POST(rateRequest(body));
       expect(response.status).toBe(400);
       await expect(response.json()).resolves.toHaveProperty('error');
     }
@@ -101,16 +106,20 @@ describe('POST /api/admin/rate', () => {
       const response = await POST(rateRequest());
       expect(response.status).toBe(200);
     }
+    expect(mocks.setAedRate).toHaveBeenCalledTimes(ADMIN_MUTATION_LIMIT);
 
     const blocked = await POST(rateRequest());
     expect(blocked.status).toBe(429);
     expect(blocked.headers.get('Retry-After')).toBeTruthy();
     await expect(blocked.json()).resolves.toMatchObject({
       error: expect.stringContaining('تعداد درخواست‌های مدیریتی زیاد بود'),
+      retryAfterSeconds: expect.any(Number),
     });
+    expect(mocks.setAedRate).toHaveBeenCalledTimes(ADMIN_MUTATION_LIMIT);
 
     mocks.adminSession.mockResolvedValue({ ...ADMIN, sub: `${account}-other` });
     const other = await POST(rateRequest());
     expect(other.status).toBe(200);
+    expect(mocks.setAedRate).toHaveBeenCalledTimes(ADMIN_MUTATION_LIMIT + 1);
   });
 });

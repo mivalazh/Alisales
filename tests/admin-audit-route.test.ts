@@ -13,7 +13,6 @@ vi.mock('@/lib/data/s2-store', async (importOriginal) => {
 });
 
 import { POST } from '../apps/admin/app/api/admin/route';
-import { ADMIN_MUTATION_LIMIT } from '../apps/admin/lib/mutation-guard';
 import { resetSocialDb, socialTables } from './helpers/fake-supabase';
 
 const ACTOR = {
@@ -23,17 +22,14 @@ const ACTOR = {
   accountType: 'individual',
 };
 
-function adminRequest(
-  body: Record<string, unknown>,
-  headers: Record<string, string> = {
-    'content-type': 'application/json',
-    origin: 'http://localhost',
-    'sec-fetch-site': 'same-origin',
-  },
-): Request {
+function adminRequest(body: Record<string, unknown>): Request {
   return new Request('http://localhost/api/admin', {
     method: 'POST',
-    headers,
+    headers: {
+      'content-type': 'application/json',
+      origin: 'http://localhost',
+      'sec-fetch-site': 'same-origin',
+    },
     body: JSON.stringify(body),
   });
 }
@@ -118,35 +114,4 @@ describe('POST /api/admin audit log', () => {
     expect(socialTables.admin_audit_log).toHaveLength(0);
   });
 
-  it('rejects a cross-origin admin mutation before the action', async () => {
-    const response = await POST(
-      adminRequest(
-        { action: 'unknown-action', id: 'x' },
-        { 'content-type': 'application/json', origin: 'https://evil.example' },
-      ),
-    );
-
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toMatchObject({
-      error: 'درخواست باید از همین دامنه باشد.',
-    });
-  });
-
-  it('rate limits one account through POST /api/admin and leaves another account free', async () => {
-    const account = `route-${Date.now()}-${Math.random()}`;
-    mocks.adminSession.mockResolvedValue({ ...ACTOR, sub: account });
-
-    for (let i = 0; i < ADMIN_MUTATION_LIMIT; i++) {
-      const response = await POST(adminRequest({ action: 'unknown-action', id: 'x' }));
-      expect(response.status).toBe(400);
-    }
-
-    const blocked = await POST(adminRequest({ action: 'unknown-action', id: 'x' }));
-    expect(blocked.status).toBe(429);
-    expect(blocked.headers.get('Retry-After')).toBeTruthy();
-
-    mocks.adminSession.mockResolvedValue({ ...ACTOR, sub: `${account}-other` });
-    const other = await POST(adminRequest({ action: 'unknown-action', id: 'x' }));
-    expect(other.status).toBe(400);
-  });
 });

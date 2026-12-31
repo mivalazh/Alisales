@@ -23,11 +23,15 @@ read-only — no rows or objects are written.
 ## 1. Apply migrations
 
 ```bash
-git pull                      # the release commit
-supabase migration list       # see local vs remote versions
-supabase db push              # apply pending migrations to the linked project
-supabase migration list       # confirm: no local version is missing remotely
+git pull                              # the release commit
+supabase migration list --remote      # see local vs remote versions
+supabase db push --remote --dry-run   # show pending migrations first
+supabase db push --remote             # apply pending migrations to the linked project
+supabase migration list --remote      # confirm: no local version is missing remotely
 ```
+
+CLI 3.8 needs `--remote` to target the linked hosted project. Without it, the
+commands run against the local database only.
 
 Rules:
 
@@ -50,7 +54,7 @@ available on the project:
    Dashboard → Database → Extensions → `pg_cron` → Enable.
    (The migration also runs `create extension pg_cron;`, but hosted projects
    may require the dashboard step.)
-2. Apply the migration (`supabase db push`).
+2. Apply the migration (`supabase db push --remote`).
 3. Confirm the job is registered:
 
    ```sql
@@ -62,8 +66,63 @@ available on the project:
    Expect one row with `schedule = '5 * * * *'` and
    `command = 'select public.expire_stale_listings()'`.
    If the query returns no rows, the extension was unavailable when the
-   migration ran: enable it, then re-run `supabase db push` (the migration is
-   idempotent and re-registers the job).
+   migration ran: enable it, then re-run `supabase db push --remote` (the
+   migration is idempotent and re-registers the job).
+
+## 1b. Admin audit log and access state migrations (0047 and 0048)
+
+`0047_admin_audit_log.sql` creates `public.admin_audit_log` for admin action
+audit rows. `0048_admin_access_state.sql` creates `public.admin_access_state`
+for the admin allow-list generation. Both are additive and service-role only.
+Apply them before deploying the admin app. Without `0048`, admin login fails
+closed because the access state cannot be read.
+
+1. Check whether they are applied:
+
+   ```bash
+   supabase migration list --remote
+   ```
+
+   `0047` and `0048` must appear in both the Local and Remote columns. If either
+   is only in Local, continue with the next step. If both are already in
+   Remote, skip the push and go to verification.
+2. Apply only pending migrations, after reviewing the dry run:
+
+   ```bash
+   supabase db push --remote --dry-run
+   supabase db push --remote
+   supabase migration list --remote
+   ```
+
+   Confirm `0047` and `0048` are now in Remote. Do not edit an applied migration
+   or run the file by hand outside the migration history.
+3. Verify the tables, RLS and grants in the Supabase SQL editor. These queries
+   are read-only and use no new secrets:
+
+   ```sql
+   select column_name
+     from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'admin_access_state'
+    order by ordinal_position;
+
+   select relname, relrowsecurity
+     from pg_class
+    where relnamespace = 'public'::regnamespace
+      and relname in ('admin_audit_log', 'admin_access_state')
+    order by relname;
+
+   select table_name, grantee, privilege_type
+     from information_schema.role_table_grants
+    where table_schema = 'public'
+      and table_name in ('admin_audit_log', 'admin_access_state')
+    order by table_name, grantee, privilege_type;
+   ```
+
+   Expect `admin_access_state` columns `singleton`, `fingerprint`, and
+   `generation`; RLS `true` on both tables; only `service_role` grants; and no
+   rows for `anon` or `authenticated`. `admin_audit_log` has `INSERT` and
+   `SELECT`; `admin_access_state` has `INSERT`, `SELECT`, and `UPDATE`.
 
 ## 2. Storage buckets
 
@@ -225,7 +284,7 @@ Migration `0034_account_media_cleanup.sql` creates the pending cleanup table and
 RPCs used by `/api/account/media-cleanup`. Apply it with the other migrations
 before using the endpoint.
 
-1. Apply migration `0034` (and `0035` if present) with `supabase db push`.
+1. Apply migration `0034` (and `0035` if present) with `supabase db push --remote`.
 2. Set `MONITORING_TOKEN` in the app host secret store. The endpoint rejects
    requests without a matching Bearer token.
 3. Run a dry sweep first and check the counts:
@@ -420,7 +479,7 @@ schema:
 **Schema** — only if a migration itself is wrong and you cannot wait for a
 forward fix:
 
-- Preferred: write a new corrective migration, `supabase db push` it, redeploy.
+- Preferred: write a new corrective migration, `supabase db push --remote` it, redeploy.
 - Emergency: `supabase db reset` against the **local** database only. Never
   reset a production project: it drops data.
 - Restoring production data is a Supabase backup/PITR operation, not a CLI
@@ -431,7 +490,7 @@ forward fix:
 
 - [ ] Is `/api/health` failing? Its `checks` name the broken dependency
       (`database`, `storage`, `authSecret`, `login`, `sms`).
-- [ ] Did the migration apply? `supabase migration list`.
+- [ ] Did the migration apply? `supabase migration list --remote`.
 - [ ] Are buckets present with the right flag? `npm run preflight`.
 - [ ] Did keys change? Re-run preflight and a real login.
 - [ ] Rolled back? Re-run preflight and `auth:e2e` on the rolled-back build.
