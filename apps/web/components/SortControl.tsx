@@ -53,7 +53,7 @@ export function SortControl({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex min-h-11 items-center gap-1 whitespace-nowrap rounded-[var(--radius-pill)] border border-[#111144]/12 bg-transparent px-2.5 py-1.5 text-[11px] font-extrabold text-ink transition hover:border-[#111144]/25 dark:border-white/10 dark:hover:border-white/20 sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs"
+        className="flex min-h-11 items-center gap-1 whitespace-nowrap rounded-[var(--radius-pill)] border border-[#111144]/10 bg-transparent px-2.5 py-1.5 text-[11px] font-extrabold text-ink transition duration-200 hover:border-[#111144]/25 dark:border-white/10 dark:hover:border-white/20 sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs"
       >
         <span className="hidden text-muted sm:inline">{t('مرتب‌سازی:', 'Sort:')}</span>
         <span>{t(SORT_LABELS[value], EN_SORT[value] ?? SORT_LABELS[value])}</span>
@@ -116,7 +116,7 @@ export function ViewModeToggle({
     <div
       role="group"
       aria-label={t('نحوه نمایش')}
-      className="flex shrink-0 items-center rounded-[var(--radius-pill)] border border-[#111144]/12 bg-transparent p-0.5 dark:border-white/10 sm:p-1"
+      className="flex shrink-0 items-center rounded-[var(--radius-pill)] border border-[#111144]/10 bg-transparent p-0.5 dark:border-white/10 sm:p-1"
     >
       {(
         [
@@ -131,7 +131,7 @@ export function ViewModeToggle({
           aria-pressed={value === mode}
           aria-label={label}
           title={label}
-          className={`flex h-11 w-11 items-center justify-center rounded-full transition ${
+          className={`flex h-11 w-11 items-center justify-center rounded-full transition duration-200 ${
             value === mode ? 'bg-cta-soft text-ink' : 'text-faint hover:text-ink'
           }`}
         >

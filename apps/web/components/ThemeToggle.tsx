@@ -77,7 +77,7 @@ export function ThemeToggle() {
       aria-label={theme === 'dark' ? 'حالت روشن' : 'حالت تاریک'}
       aria-pressed={theme === 'dark'}
       title={theme === 'dark' ? 'حالت روشن' : 'حالت تاریک'}
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-card text-muted transition hover:border-line-strong hover:text-ink"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#111144]/10 bg-transparent text-muted transition duration-200 hover:border-[#111144]/25 hover:text-ink dark:border-white/10 dark:hover:border-white/20"
     >
       <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={20} />
     </button>

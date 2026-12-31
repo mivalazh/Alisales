@@ -332,12 +332,9 @@ export function AIAssistantWidget() {
           aria-expanded={false}
           data-assistant-trigger=""
           aria-label={t('باز کردن گفتگوی پشتیبانی', 'Open support chat')}
-          className="ai-fab fixed bottom-[calc(var(--shell-nav)+0.75rem)] right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#F98513]/70 bg-[#111144] shadow-[0_8px_20px_-6px_rgba(17,17,68,0.55)] ring-2 ring-[#F98513]/70 transition-all duration-200 hover:-translate-y-1 sm:bottom-6 sm:right-6"
+          className="ai-fab fixed bottom-[calc(var(--shell-nav)+0.75rem)] right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-[#111144]/10 bg-card text-ink shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#111144]/25 sm:bottom-6 sm:right-6 dark:border-white/10 dark:hover:border-white/20"
         >
-          <span className="ai-orb" aria-hidden="true">
-            <span className="ai-orb-eye" />
-            <span className="ai-orb-eye" />
-          </span>
+          <Icon name="message" size={20} />
         </button>
       )}
     </>

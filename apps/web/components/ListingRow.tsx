@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { badgeFor, type BadgeKey } from '@studio/design';
-import { CITY_LABELS, postingAgeLabel } from '@alisales/schemas';
+import { postingAgeLabel } from '@alisales/schemas';
 import type { ReactNode } from 'react';
 import type { ListingCardData } from '@/lib/data/listings';
 import { brandLatinFor, vehicleTitle } from '@/lib/listing-text';
@@ -49,11 +49,11 @@ export function ListingRow({
       : null;
 
   return (
-    <li className="relative min-w-0 overflow-hidden rounded-card border border-line bg-card transition hover:border-line-strong hover:shadow-lg">
+    <li className="relative min-w-0 overflow-hidden rounded-card border border-[#111144]/10 bg-card transition duration-200 hover:border-[#111144]/25 hover:shadow-sm dark:border-white/10 dark:hover:border-white/20">
       <Link href={`/listing/${listing.slug}`} className="relative flex items-center gap-3 p-3 sm:gap-4 sm:p-4">
         {/* Strict square frame: the photo fills the whole slot edge to edge,
             so no grey strip can appear under a short or stretched image. */}
-        <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-sunken">
+        <div className="relative h-24 w-24 shrink-0 self-center overflow-hidden rounded-xl bg-sunken">
           {cover ? (
             <Image
               src={cover}
@@ -74,65 +74,63 @@ export function ListingRow({
         </div>
 
         {/* Reserve the end gutter for the bookmark button. */}
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5 pe-16">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {sold && <SoldBadge />}
-            {stateBadge && (
-              <span
-                className="rounded-[var(--radius-pill)] border px-2 py-0.5 text-xs font-bold"
-                style={{
-                  background: stateBadge.background,
-                  color: stateBadge.foreground,
-                  borderColor: stateBadge.border,
-                }}
-              >
-                {t(stateBadge.label)}
-              </span>
-            )}
-            {listing.showroomVerified && (
-              <VerifiedPill label={t(part ? 'تعمیرگاه معتبر' : 'نمایشگاه معتبر')} />
-            )}
-          </div>
-
-          {!part && latin && (
-            <p className="max-w-full truncate text-[10px] font-extrabold uppercase tracking-[0.08em] text-muted">
-              <bdi dir="ltr">{latin}</bdi>
-            </p>
-          )}
-
-          <div className="flex min-w-0 items-start gap-2">
-            <h3
-              className={`min-w-0 truncate text-sm font-extrabold leading-tight sm:text-base ${
-                sold ? 'text-muted' : 'text-ink'
-              }`}
-            >
-              {part ? (
-                title
-              ) : (
-                <>
-                  <bdi>{vehicleTitle(listing)}</bdi>{' '}
-                  {listing.year > 0 && <span className="font-bold">{listing.year}</span>}
-                </>
+        <div className="flex min-h-24 min-w-0 flex-1 flex-col justify-between gap-1 pe-16">
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {sold && <SoldBadge />}
+              {stateBadge && (
+                <span
+                  className="rounded-[var(--radius-pill)] border px-2 py-0.5 text-xs font-bold"
+                  style={{
+                    background: stateBadge.background,
+                    color: stateBadge.foreground,
+                    borderColor: stateBadge.border,
+                  }}
+                >
+                  {t(stateBadge.label)}
+                </span>
               )}
-            </h3>
-            <span className="flex shrink-0 flex-col items-start gap-0.5 pt-0.5 text-[11px] font-bold leading-4 text-muted">
-              <span className="inline-flex items-center gap-0.5">
-                <Icon name="pin" size={12} />
-                {t(CITY_LABELS[listing.city] ?? listing.city)}
-              </span>
-              <time
-                dateTime={listing.publishedAt ?? undefined}
-                className="text-[10px] font-bold text-faint"
+              {listing.showroomVerified && (
+                <VerifiedPill label={t(part ? 'تعمیرگاه معتبر' : 'نمایشگاه معتبر')} />
+              )}
+            </div>
+
+            {!part && latin && (
+              <p className="max-w-full truncate text-[10px] font-extrabold uppercase tracking-[0.08em] text-muted">
+                <bdi dir="ltr">{latin}</bdi>
+              </p>
+            )}
+
+            <div className="flex min-w-0 items-start gap-2">
+              <h3
+                className={`min-w-0 truncate text-sm font-extrabold leading-tight sm:text-base ${
+                  sold ? 'text-muted' : 'text-ink'
+                }`}
               >
-                {lang === 'en'
-                  ? postingAgeEnglish(listing.publishedAt ?? Date.now())
-                  : postingAgeLabel(listing.publishedAt ?? Date.now())}
-              </time>
-            </span>
+                {part ? (
+                  title
+                ) : (
+                  <>
+                    <bdi>{vehicleTitle(listing)}</bdi>{' '}
+                    {listing.year > 0 && <span className="font-bold">{listing.year}</span>}
+                  </>
+                )}
+              </h3>
+            </div>
           </div>
 
-          <div className="mt-auto flex items-end justify-between gap-2">
-            <PriceText irr={listing.priceIRR} sold={sold} hideAed={listing.hideAed} />
+          <div className="flex w-full min-w-0 items-end justify-between gap-2">
+            <div className="min-w-0 flex-1 overflow-hidden">
+              <PriceText irr={listing.priceIRR} sold={sold} hideAed={listing.hideAed} />
+            </div>
+            <time
+              dateTime={listing.publishedAt ?? undefined}
+              className="shrink-0 pb-0.5 text-[10px] font-bold tabular-nums text-faint"
+            >
+              {lang === 'en'
+                ? postingAgeEnglish(listing.publishedAt ?? Date.now())
+                : postingAgeLabel(listing.publishedAt ?? Date.now())}
+            </time>
           </div>
         </div>
       </Link>

@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRef, useState, type MouseEvent, type TouchEvent } from 'react';
 import { badgeFor, type BadgeKey } from '@studio/design';
-import { CITY_LABELS, PART_CONDITION_LABELS, postingAgeLabel } from '@alisales/schemas';
+import { PART_CONDITION_LABELS, postingAgeLabel } from '@alisales/schemas';
 import type { ListingCardData } from '@/lib/data/listings';
 import { brandLatinFor, vehicleTitle } from '@/lib/listing-text';
 import { useI18n } from '@/lib/i18n';
@@ -139,7 +139,7 @@ export function ListingCard({
 
   return (
     <li
-      className="catalog-item group relative h-full min-w-0 touch-pan-y overflow-hidden rounded-card border border-line bg-card transition hover:border-line-strong hover:shadow-lg active:scale-[0.98]"
+      className="catalog-item group relative h-full min-w-0 touch-pan-y overflow-hidden rounded-card border border-[#111144]/10 bg-card transition duration-200 hover:border-[#111144]/25 hover:shadow-sm active:scale-[0.98] dark:border-white/10 dark:hover:border-white/20"
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
@@ -221,16 +221,13 @@ export function ListingCard({
         </div>
 
         {part ? (
-          <div className="flex w-full min-w-0 items-start gap-1.5">
-            <h3
-              className={`min-w-0 line-clamp-2 text-sm font-extrabold leading-tight sm:text-base ${
-                sold ? 'text-muted' : 'text-ink'
-              }`}
-            >
-              {title}
-            </h3>
-            <CityMeta listing={listing} lang={lang} />
-          </div>
+          <h3
+            className={`min-w-0 line-clamp-2 text-sm font-extrabold leading-tight sm:text-base ${
+              sold ? 'text-muted' : 'text-ink'
+            }`}
+          >
+            {title}
+          </h3>
         ) : (
           <div className="flex w-full min-w-0 flex-col items-start text-right">
             {/* Latin marque first, on the same start edge as the model: the
@@ -241,17 +238,14 @@ export function ListingCard({
                 <bdi dir="ltr">{latin}</bdi>
               </p>
             )}
-            <div className="flex w-full min-w-0 items-start gap-1.5">
-              <h3
-                className={`min-w-0 line-clamp-2 text-sm font-extrabold leading-tight sm:text-base ${
-                  sold ? 'text-muted' : 'text-ink'
-                }`}
-              >
-                <bdi>{title}</bdi>{' '}
-                {listing.year > 0 && <span className="font-bold">{listing.year}</span>}
-              </h3>
-              <CityMeta listing={listing} lang={lang} />
-            </div>
+            <h3
+              className={`min-w-0 line-clamp-2 text-sm font-extrabold leading-tight sm:text-base ${
+                sold ? 'text-muted' : 'text-ink'
+              }`}
+            >
+              <bdi>{title}</bdi>{' '}
+              {listing.year > 0 && <span className="font-bold">{listing.year}</span>}
+            </h3>
           </div>
         )}
 
@@ -260,8 +254,18 @@ export function ListingCard({
             sits one `mt-1.5` (6px) step below whatever the title needs — that
             step is the card's own 6px flex rhythm, so it is never doubled —
             and a one-line model leaves no empty spacer above the figure. */}
-        <div className="w-full min-w-0 overflow-hidden">
-          <PriceText irr={listing.priceIRR} sold={sold} hideAed={listing.hideAed} />
+        <div className="flex w-full min-w-0 items-end justify-between gap-2">
+          <div className="min-w-0 flex-1 overflow-hidden">
+            <PriceText irr={listing.priceIRR} sold={sold} hideAed={listing.hideAed} />
+          </div>
+          <time
+            dateTime={listing.publishedAt ?? undefined}
+            className="shrink-0 pb-0.5 text-[10px] font-bold tabular-nums text-faint"
+          >
+            {lang === 'en'
+              ? postingAgeEnglish(listing.publishedAt ?? Date.now())
+              : postingAgeLabel(listing.publishedAt ?? Date.now())}
+          </time>
         </div>
 
         {/* Fixed seller slot from `sm` up: the verified pill, a seller name or
@@ -304,29 +308,6 @@ export function ListingCard({
   );
 }
 
-/**
- * City and posting age on the title row — one inline metadata block, never a
- * separate footer row under the price.
- */
-function CityMeta({ listing, lang }: { listing: ListingCardData; lang: 'fa' | 'en' }) {
-  const { t } = useI18n();
-  return (
-    <span className="flex shrink-0 flex-col items-start gap-0.5 pt-0.5 text-[11px] font-bold leading-4 text-muted">
-      <span className="inline-flex items-center gap-0.5">
-        <Icon name="pin" size={12} />
-        {t(CITY_LABELS[listing.city] ?? listing.city)}
-      </span>
-      <time
-        dateTime={listing.publishedAt ?? undefined}
-        className="hidden text-[10px] font-bold text-faint sm:inline"
-      >
-        {lang === 'en'
-          ? postingAgeEnglish(listing.publishedAt ?? Date.now())
-          : postingAgeLabel(listing.publishedAt ?? Date.now())}
-      </time>
-    </span>
-  );
-}
 
 /**
  * A listing without a photo shows the neutral «No image» artwork — never a

@@ -7,40 +7,29 @@ import type { IconName } from '@studio/design';
 import { onAccountChanged } from '@/lib/auth/account-events';
 import { useI18n } from '@/lib/i18n';
 import { MENU_CATEGORY } from '@/lib/categories';
-import { NAV_ITEMS, type NavItem } from '@/lib/nav';
 import { BrandLockup } from './BrandLockup';
 import { CitySelect } from './CitySelect';
 import { Icon } from './Icon';
 import { LogoutButton } from './LogoutButton';
 import { NotificationBell } from './NotificationBell';
 import { ThemeToggle } from './ThemeToggle';
-import { useActivePath } from './useActivePath';
 import { useModalFocus } from '@/lib/useModalFocus';
 
 /**
  * App header + the standard drawer.
  *
- * Start edge (right in RTL): hamburger, theme toggle and the account action,
- * grouped together. End edge: the full «A ALI SALES» lockup as the home link.
- * The city lives in the sub-bar's `CitySelect`, not in this row.
+ * One clean row at every width. Start edge (right in RTL): hamburger, theme
+ * toggle, notifications and the account action. End edge: the full
+ * «A ALI SALES» lockup as the home link. Navigation, city and the post action
+ * live inside the drawer instead of a second stacked sub-bar.
  *
- * There is no rental pill in the header any more: the rental portal has its
- * own bridge inside the drawer, so the lockup keeps its full size on a phone.
+ * There is no rental pill in the header: the rental portal has its own bridge
+ * inside the drawer, so the lockup keeps its full size on a phone.
  *
  * The drawer follows one exact order (my ads → categories → city → support →
  * about → spacer → rental portal → language circle → logout). Saved ads and the
  * theme switch were duplicates of the bottom bar/header and were removed.
  */
-const DESTINATIONS: readonly NavItem[] = NAV_ITEMS.filter((item) => !item.primary);
-const POST_ITEM = NAV_ITEMS.find((item) => item.primary);
-
-const EN_NAV: Record<string, string> = {
-  home: 'Home',
-  chats: 'Chats',
-  post: 'Post ad',
-  favorites: 'Saved',
-  profile: 'Profile',
-};
 
 function DrawerLink({
   href,
@@ -152,7 +141,6 @@ type AccountState =
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
-  const isActive = useActivePath();
   const { lang, t, toggleLanguage } = useI18n();
   const [rentalSoon, setRentalSoon] = useState(false);
 
@@ -241,7 +229,7 @@ export function Header() {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50 w-full border-b border-slate-200/80 bg-white/95 pt-[env(safe-area-inset-top)] shadow-xs backdrop-blur-md dark:border-white/10 dark:bg-[#111144]/95">
+      <header className="fixed inset-x-0 top-0 z-50 w-full border-b border-[#111144]/10 bg-[#F4F1EC]/90 pt-[env(safe-area-inset-top)] backdrop-blur-md dark:border-white/10 dark:bg-[#0c0f1c]/90">
         <div className="mx-auto flex h-16 w-full max-w-[var(--content-max)] items-center gap-2 px-4 sm:px-6">
           <div className="flex items-center gap-2">
             <button
@@ -250,7 +238,7 @@ export function Header() {
               aria-expanded={menuOpen}
               aria-controls="site-menu"
               aria-label={menuOpen ? t('بستن منو', 'Close menu') : t('باز کردن منو', 'Open menu')}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-card text-ink transition hover:border-line-strong"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#111144]/10 bg-transparent text-ink transition duration-200 hover:border-[#111144]/25 dark:border-white/10 dark:hover:border-white/20"
             >
               <Icon name={menuOpen ? 'close' : 'menu'} size={22} />
             </button>
@@ -266,12 +254,12 @@ export function Header() {
             ) : authed ? (
               <Link
                 href="/profile"
-                className="hidden max-w-40 truncate rounded-[var(--radius-pill)] border border-line bg-card px-3 py-1.5 text-xs font-bold text-ink md:inline-flex min-h-11 min-w-11"
+                className="hidden min-h-11 min-w-11 max-w-40 truncate rounded-[var(--radius-pill)] border border-[#111144]/10 bg-transparent px-3 py-1.5 text-xs font-bold text-ink transition duration-200 hover:border-[#111144]/25 dark:border-white/10 dark:hover:border-white/20 md:inline-flex"
               >
                 {displayName ?? t('پروفایل', 'Profile')}
               </Link>
             ) : (
-              <Link href="/login" className="btn-ghost whitespace-nowrap px-3 py-1.5 text-sm min-h-11 min-w-11">
+              <Link href="/login" className="btn-ghost min-h-11 min-w-11 whitespace-nowrap px-3 py-1.5 text-sm">
                 {t('ورود', 'Sign in')}
               </Link>
             )}
@@ -287,40 +275,6 @@ export function Header() {
             </Link>
           </div>
         </div>
-
-        {/* Tablet/desktop: destinations on the start edge, city + CTA on the end edge. */}
-        <nav aria-label={t('ناوبری اصلی', 'Main navigation')} className="hidden border-t border-line md:block">
-          <ul className="mx-auto flex w-full max-w-[var(--content-max)] items-center gap-1 px-6 py-1.5">
-            {DESTINATIONS.map((item) => {
-              const active = isActive(item.href);
-              return (
-                <li key={item.key}>
-                  <Link
-                    href={item.href}
-                    prefetch
-                    aria-current={active ? 'page' : undefined}
-                    className={`inline-flex min-h-11 min-w-11 items-center rounded-[var(--radius-pill)] px-3 text-sm font-semibold transition ${
-                      active
-                        ? 'bg-cta-soft font-extrabold text-ink dark:bg-white/10 dark:text-[#F4F1EC]'
-                        : 'text-muted hover:text-ink'
-                    }`}
-                  >
-                    {t(item.label, EN_NAV[item.key] ?? item.label)}
-                  </Link>
-                </li>
-              );
-            })}
-            <li className="ms-auto flex items-center gap-2">
-              <CitySelect />
-              {POST_ITEM && (
-                <Link href={POST_ITEM.href} prefetch className="btn-cta text-sm min-h-11 min-w-11">
-                  <Icon name="plus" size={18} />
-                  {t(POST_ITEM.label, 'Post ad')}
-                </Link>
-              )}
-            </li>
-          </ul>
-        </nav>
       </header>
 
       {menuOpen && (
@@ -337,7 +291,7 @@ export function Header() {
             aria-modal="true"
             aria-label={t('منوی اصلی', 'Main menu')}
             tabIndex={-1}
-            className="absolute inset-y-0 start-0 flex w-80 max-w-[85vw] flex-col border-e border-line bg-card shadow-2xl focus:outline-none"
+            className="absolute inset-y-0 start-0 flex w-80 max-w-[85vw] flex-col bg-card shadow-2xl focus:outline-none"
           >
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 pb-3 pt-[max(1.25rem,env(safe-area-inset-top))]">
               <span className="text-sm font-extrabold leading-none text-ink">{t('منو', 'Menu')}</span>

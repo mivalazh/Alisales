@@ -179,7 +179,7 @@ export function Catalog({
       type="button"
       onClick={() => setPanelOpen((v) => !v)}
       aria-expanded={panelOpen}
-      className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[#111144]/12 bg-transparent px-2.5 py-1.5 text-[11px] font-extrabold text-ink transition hover:border-[#111144]/25 dark:border-white/10 dark:hover:border-white/20 sm:px-3 sm:py-2 sm:text-xs"
+      className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[#111144]/10 bg-transparent px-2.5 py-1.5 text-[11px] font-extrabold text-ink transition duration-200 hover:border-[#111144]/25 dark:border-white/10 dark:hover:border-white/20 sm:px-3 sm:py-2 sm:text-xs"
     >
       <Icon name="sliders" size={15} />
       {t('فیلترها', 'Filters')}
@@ -196,7 +196,7 @@ export function Catalog({
       type="button"
       onClick={() => setSheetOpen(true)}
       aria-expanded={sheetOpen}
-      className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[#111144]/12 bg-transparent px-2.5 py-1.5 text-[11px] font-extrabold text-ink transition hover:border-[#111144]/25 dark:border-white/10 dark:hover:border-white/20 sm:px-3 sm:py-2 sm:text-xs"
+      className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[#111144]/10 bg-transparent px-2.5 py-1.5 text-[11px] font-extrabold text-ink transition duration-200 hover:border-[#111144]/25 dark:border-white/10 dark:hover:border-white/20 sm:px-3 sm:py-2 sm:text-xs"
     >
       <Icon name="sliders" size={15} />
       {t('فیلترها', 'Filters')}
@@ -251,8 +251,8 @@ export function Catalog({
 
         <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
           <SaveSearchButton defaultName={filters.q ?? filters.model ?? filters.brand[0] ?? undefined} />
-          <SortControl value={sort} onChange={(key) => commit(filters, key)} />
           <ViewModeToggle value={view} onChange={changeView} />
+          <SortControl value={sort} onChange={(key) => commit(filters, key)} />
         </div>
       </div>
 

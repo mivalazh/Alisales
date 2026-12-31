@@ -216,7 +216,7 @@ export function NotificationBell({ authed }: { authed: boolean }) {
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={t('اعلان‌ها', 'Notifications')}
-        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-card text-ink transition hover:border-line-strong"
+        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#111144]/10 bg-transparent text-ink transition duration-200 hover:border-[#111144]/25 dark:border-white/10 dark:hover:border-white/20"
       >
         <Icon name="bell" size={20} />
         {unread > 0 && (
