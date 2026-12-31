@@ -334,16 +334,21 @@ Set these in the admin Vercel project. Never prefix a secret with
 | `SMS_IR_OWNER_TEMPLATE_ID`, `SMS_IR_BOOKING_TEMPLATE_ID` | For SMS retries | Owner alert and booking-confirmation templates. |
 | `SMS_API_KEY`, `SMS_API_URL`, `SMS_SENDER` | If used | Generic SMS gateway for retries. |
 | `MONITORING_WEBHOOK_URL`, `MONITORING_UPTIME_URL` | Optional | Shown on the monitoring page. |
+| `STOREFRONT_URL` | Optional | Storefront origin for the monitoring health and monitor links. Falls back to `NEXT_PUBLIC_SITE_URL`, then `https://alisales.ir`. |
 
 `ADMIN_PHONES` is a server-side gate. Never add it to a client component, a
 `NEXT_PUBLIC_*` variable or the browser bundle.
 
 ### Supabase tables used by the admin flows
 
-No schema or migration change is needed for this split. The existing tables are:
+Apply migrations `0047_admin_audit_log.sql` and `0048_admin_access_state.sql`
+before deploying the admin app. Without `0048`, admin login fails closed because
+the access state cannot be read.
 
 | Flow | Table |
 | --- | --- |
+| Admin mutation audit | `admin_audit_log` (migration 0047) |
+| Admin session access generation | `admin_access_state` (migration 0048) |
 | Support tickets (envelope, status, contact) | `support_requests` |
 | Support replies and thread messages | `support_ticket_messages` |
 | Inspection bookings queue and status updates | `inspection_bookings` |
