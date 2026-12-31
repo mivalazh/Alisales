@@ -13,7 +13,7 @@ vi.mock('@/lib/data/s2-store', async () => {
 
 import { POST } from '../apps/admin/app/api/admin/route';
 import { ADMIN_MUTATION_LIMIT } from '../apps/admin/lib/mutation-guard';
-import { resetSocialDb, socialTables } from './helpers/fake-supabase';
+import { fakeFailures, resetSocialDb, socialTables } from './helpers/fake-supabase';
 
 const ACTOR = {
   sub: 'admin-1',
@@ -107,5 +107,21 @@ describe('POST /api/admin', () => {
     mocks.adminSession.mockResolvedValue({ ...ACTOR, sub: `${account}-other` });
     const other = await POST(adminRequest({ action: 'unknown-action', id: 'x' }));
     expect(other.status).toBe(400);
+  });
+
+  it('returns 503 and does not act when shared rate-limit storage is unavailable', async () => {
+    fakeFailures.rpc = {
+      message: 'storage unavailable',
+    };
+
+    const response = await POST(
+      adminRequest({ action: 'story-submission-approve', id: 'story-1' }),
+    );
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      error: expect.stringContaining('در دسترس نیست'),
+    });
+    expect(socialTables.admin_audit_log).toHaveLength(0);
   });
 });

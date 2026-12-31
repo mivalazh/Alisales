@@ -87,6 +87,7 @@ export const fakeFailures: {
   insertTable: { table: keyof FakeDatabase; message: string } | null;
   deleteTable: { table: keyof FakeDatabase; message: string } | null;
   deleteUser: { message: string } | null;
+  rpc: { message: string } | null;
 } = {
   listStorage: null,
   removeStorage: null,
@@ -94,6 +95,7 @@ export const fakeFailures: {
   insertTable: null,
   deleteTable: null,
   deleteUser: null,
+  rpc: null,
 };
 
 export function resetSocialDb(): void {
@@ -107,6 +109,7 @@ export function resetSocialDb(): void {
   fakeFailures.insertTable = null;
   fakeFailures.deleteTable = null;
   fakeFailures.deleteUser = null;
+  fakeFailures.rpc = null;
 }
 
 type Filter = [column: string, value: unknown, kind: 'eq' | 'in' | 'gte' | 'lte' | 'lt' | 'like'];
@@ -561,6 +564,10 @@ export function fakeAdmin(): {
       },
     },
     rpc: async (name, params) => {
+      const rpcFailure = fakeFailures.rpc;
+      if (rpcFailure) {
+        return { data: null, error: { message: rpcFailure.message } };
+      }
       if (name === 'claim_account_media_cleanup') {
         const limit = Math.max(1, Math.min(Number(params?.p_limit ?? 100), 500));
         const nowIso = typeof params?.p_now === 'string' ? params.p_now : new Date().toISOString();

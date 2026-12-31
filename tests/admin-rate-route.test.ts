@@ -20,7 +20,7 @@ vi.mock('../apps/web/lib/data/s2-store', async () => {
 
 import { POST } from '../apps/admin/app/api/admin/rate/route';
 import { ADMIN_MUTATION_LIMIT } from '../apps/admin/lib/mutation-guard';
-import { resetSocialDb } from './helpers/fake-supabase';
+import { fakeFailures, resetSocialDb } from './helpers/fake-supabase';
 
 const ADMIN = {
   sub: 'admin-1',
@@ -121,5 +121,17 @@ describe('POST /api/admin/rate', () => {
     const other = await POST(rateRequest());
     expect(other.status).toBe(200);
     expect(mocks.setAedRate).toHaveBeenCalledTimes(ADMIN_MUTATION_LIMIT + 1);
+  });
+
+  it('returns 503 and does not save when shared rate-limit storage is unavailable', async () => {
+    fakeFailures.rpc = { message: 'storage unavailable' };
+
+    const response = await POST(rateRequest());
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      error: expect.stringContaining('در دسترس نیست'),
+    });
+    expect(mocks.setAedRate).not.toHaveBeenCalled();
   });
 });
