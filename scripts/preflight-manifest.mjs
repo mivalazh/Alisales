@@ -59,6 +59,7 @@ export const MIGRATION_FILES = [
   '0046_booking_confirmation_failures.sql',
   '0047_admin_audit_log.sql',
   '0048_admin_access_state.sql',
+  '0049_admin_mutation_rate_limits.sql',
 ];
 
 /** Rows in `public` that the app reads or writes directly. */
@@ -101,6 +102,7 @@ export const TABLES = [
   { name: 'account_deletion_audit', migration: '0036_account_deletion_audit.sql' },
   { name: 'admin_audit_log', migration: '0047_admin_audit_log.sql' },
   { name: 'admin_access_state', migration: '0048_admin_access_state.sql' },
+  { name: 'admin_mutation_rate_limits', migration: '0049_admin_mutation_rate_limits.sql' },
   { name: 'push_subscriptions', migration: '0025_push_subscriptions.sql' },
   { name: 'saved_searches', migration: '0039_saved_searches.sql' },
   { name: 'saved_search_matches', migration: '0042_saved_search_alerts.sql' },
@@ -130,6 +132,10 @@ export const RPCS = [
   {
     name: 'publish_listing',
     migration: '0041_publish_listing_transaction.sql',
+  },
+  {
+    name: 'check_admin_mutation_rate_limit',
+    migration: '0049_admin_mutation_rate_limits.sql',
   },
 ];
 

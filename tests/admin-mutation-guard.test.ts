@@ -19,8 +19,8 @@ function sameOriginRequest(account: string): Request {
   });
 }
 
-function mutationAllowed(request: Request, account: string): boolean {
-  return checkAdminMutation(request, { sub: account, phone: '09120000001' }).ok;
+async function mutationAllowed(request: Request, account: string): Promise<boolean> {
+  return (await checkAdminMutation(request, { sub: account, phone: '09120000001' })).ok;
 }
 
 describe('admin mutation same-origin verification', () => {
@@ -60,10 +60,10 @@ describe('admin mutation per-account rate limit', () => {
   it('limits one account after the window cap and leaves another account free', async () => {
     const account = `rate-${Date.now()}-${Math.random()}`;
     for (let i = 0; i < ADMIN_MUTATION_LIMIT; i++) {
-      expect(mutationAllowed(sameOriginRequest(account), account)).toBe(true);
+      expect(await mutationAllowed(sameOriginRequest(account), account)).toBe(true);
     }
 
-    const blocked = checkAdminMutation(sameOriginRequest(account), {
+    const blocked = await checkAdminMutation(sameOriginRequest(account), {
       sub: account,
       phone: '09120000001',
     });
@@ -76,6 +76,6 @@ describe('admin mutation per-account rate limit', () => {
       });
     }
 
-    expect(mutationAllowed(sameOriginRequest(`${account}-other`), `${account}-other`)).toBe(true);
+    expect(await mutationAllowed(sameOriginRequest(`${account}-other`), `${account}-other`)).toBe(true);
   });
 });

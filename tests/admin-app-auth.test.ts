@@ -39,6 +39,9 @@ vi.mock('../apps/admin/components/AdminDashboard', () => ({
 }));
 
 vi.mock('@/lib/data/rate-store', () => ({ getAedRate: vi.fn() }));
+vi.mock('@/lib/data/admin-mutation-rate-limit', () => ({
+  enforceAdminMutationRateLimit: vi.fn(async () => ({ ok: true, retryAfterSeconds: 0 })),
+}));
 vi.mock('@/lib/monitoring/store', () => ({ monitorSnapshot: vi.fn() }));
 vi.mock('@/lib/data/daily-events', () => ({ dailyEventCount: vi.fn() }));
 vi.mock('@/lib/data/search-misses', () => ({ listSearchMisses: vi.fn(() => []) }));

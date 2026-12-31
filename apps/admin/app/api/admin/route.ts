@@ -109,7 +109,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   const session = await adminSession();
   if (!session) return NextResponse.json({ error: 'دسترسی ندارید.' }, { status: 403 });
 
-  const mutation = checkAdminMutation(request, session);
+  const mutation = await checkAdminMutation(request, session);
   if (!mutation.ok) return mutation.response;
 
   let raw: unknown;

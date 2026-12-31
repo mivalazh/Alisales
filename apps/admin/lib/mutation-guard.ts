@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { rateLimit } from '@/lib/security/rate-limit';
+import { enforceAdminMutationRateLimit } from '@/lib/data/admin-mutation-rate-limit';
 import type { SessionUser } from '@/lib/auth/session';
 
 /** Per-account cap for all admin mutations in one window. */
@@ -72,10 +72,10 @@ export type AdminMutationCheck =
  * The key is the admin account id (never an IP address), so one account cannot
  * evade the cap by changing address and other accounts keep their own budget.
  */
-export function checkAdminMutation(
+export async function checkAdminMutation(
   request: Request,
   session: Pick<SessionUser, 'sub' | 'phone'>,
-): AdminMutationCheck {
+): Promise<AdminMutationCheck> {
   if (!isSameOriginAdminMutation(request)) {
     return {
       ok: false,
@@ -94,13 +94,28 @@ export function checkAdminMutation(
     };
   }
 
-  const limit = rateLimit({
-    request,
-    bucket: ADMIN_MUTATION_BUCKET,
-    limit: ADMIN_MUTATION_LIMIT,
-    windowMs: ADMIN_MUTATION_WINDOW_MS,
-    key: accountKey,
-  });
+  let limit: { ok: boolean; retryAfterSeconds: number };
+  try {
+    limit = await enforceAdminMutationRateLimit({
+      request,
+      bucket: ADMIN_MUTATION_BUCKET,
+      accountKey,
+      limit: ADMIN_MUTATION_LIMIT,
+      windowMs: ADMIN_MUTATION_WINDOW_MS,
+    });
+  } catch (error) {
+    console.warn(
+      '[alisales] admin mutation rate limit failed:',
+      error instanceof Error ? error.message : 'unknown',
+    );
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: 'بررسی محدودیت درخواست در دسترس نیست؛ کمی بعد دوباره تلاش کنید.' },
+        { status: 503 },
+      ),
+    };
+  }
   if (!limit.ok) {
     return {
       ok: false,

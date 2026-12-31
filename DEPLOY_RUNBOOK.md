@@ -341,14 +341,17 @@ Set these in the admin Vercel project. Never prefix a secret with
 
 ### Supabase tables used by the admin flows
 
-Apply migrations `0047_admin_audit_log.sql` and `0048_admin_access_state.sql`
-before deploying the admin app. Without `0048`, admin login fails closed because
-the access state cannot be read.
+Apply migrations `0047_admin_audit_log.sql`, `0048_admin_access_state.sql`, and
+`0049_admin_mutation_rate_limits.sql` before deploying the admin app. Without
+`0048`, admin login fails closed because the access state cannot be read.
+Without `0049`, admin mutations fail closed because the shared rate limit is
+unavailable.
 
 | Flow | Table |
 | --- | --- |
 | Admin mutation audit | `admin_audit_log` (migration 0047) |
 | Admin session access generation | `admin_access_state` (migration 0048) |
+| Shared admin mutation rate limit | `admin_mutation_rate_limits` (migration 0049) |
 | Support tickets (envelope, status, contact) | `support_requests` |
 | Support replies and thread messages | `support_ticket_messages` |
 | Inspection bookings queue and status updates | `inspection_bookings` |

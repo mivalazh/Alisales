@@ -39,6 +39,7 @@ interface FakeDatabase {
   account_deletion_audit: Row[];
   admin_audit_log: Row[];
   admin_access_state: Row[];
+  admin_mutation_rate_limits: Row[];
 }
 
 export const socialTables: FakeDatabase = {
@@ -68,6 +69,7 @@ export const socialTables: FakeDatabase = {
   account_deletion_audit: [],
   admin_audit_log: [],
   admin_access_state: [],
+  admin_mutation_rate_limits: [],
 };
 
 /** In-memory object storage keyed by bucket then object path. */
@@ -588,6 +590,46 @@ export function fakeAdmin(): {
             path: row.path,
             attempts: row.attempts ?? 0,
           })),
+          error: null,
+        };
+      }
+      if (name === 'check_admin_mutation_rate_limit') {
+        const bucket = String(params?.p_bucket ?? '');
+        const accountKey = String(params?.p_account_key ?? '');
+        const limit = Math.max(1, Number(params?.p_limit ?? 60));
+        const windowMs = Math.max(1, Number(params?.p_window_ms ?? 60_000));
+        if (!bucket || !accountKey) {
+          return { data: null, error: { message: 'bucket and account key required' } };
+        }
+        const now = Date.now();
+        const rows = socialTables.admin_mutation_rate_limits;
+        let row = rows.find(
+          (entry) => entry.bucket === bucket && entry.account_key === accountKey,
+        );
+        if (!row) {
+          row = {
+            bucket,
+            account_key: accountKey,
+            request_count: 1,
+            reset_at: new Date(now + windowMs).toISOString(),
+          };
+          rows.push(row);
+        } else if (Date.parse(String(row.reset_at)) <= now) {
+          row.request_count = 1;
+          row.reset_at = new Date(now + windowMs).toISOString();
+        } else {
+          row.request_count = Number(row.request_count) + 1;
+        }
+        const allowed = Number(row.request_count) <= limit;
+        return {
+          data: [
+            {
+              allowed,
+              retry_after_seconds: allowed
+                ? 0
+                : Math.max(1, Math.ceil((Date.parse(String(row.reset_at)) - now) / 1000)),
+            },
+          ],
           error: null,
         };
       }

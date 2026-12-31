@@ -13,8 +13,14 @@ vi.mock('@/lib/data/rate-store', () => ({
   refreshAedRate: mocks.refreshAedRate,
 }));
 
+vi.mock('../apps/web/lib/data/s2-store', async () => {
+  const { fakeAdmin } = await import('./helpers/fake-supabase');
+  return { admin: fakeAdmin };
+});
+
 import { POST } from '../apps/admin/app/api/admin/rate/route';
 import { ADMIN_MUTATION_LIMIT } from '../apps/admin/lib/mutation-guard';
+import { resetSocialDb } from './helpers/fake-supabase';
 
 const ADMIN = {
   sub: 'admin-1',
@@ -24,21 +30,22 @@ const ADMIN = {
 };
 
 function rateRequest(
-  account: string,
   headers: Record<string, string> = {
     'content-type': 'application/json',
     origin: 'https://admin.alisales.ir',
     'sec-fetch-site': 'same-origin',
   },
+  body: unknown = { toman: 27200 },
 ): Request {
   return new Request('https://admin.alisales.ir/api/admin/rate', {
     method: 'POST',
     headers,
-    body: JSON.stringify({ toman: 27200 }),
+    body: JSON.stringify(body),
   });
 }
 
 beforeEach(() => {
+  resetSocialDb();
   mocks.adminSession.mockReset().mockResolvedValue(ADMIN);
   mocks.setAedRate.mockReset().mockResolvedValue({
     aedToIrr: 272000,
@@ -51,7 +58,7 @@ beforeEach(() => {
 describe('POST /api/admin/rate', () => {
   it('rejects a cross-origin request even with a valid admin session', async () => {
     const response = await POST(
-      rateRequest('admin-1', {
+      rateRequest({
         'content-type': 'application/json',
         origin: 'https://evil.example',
         'sec-fetch-site': 'cross-site',
@@ -66,7 +73,7 @@ describe('POST /api/admin/rate', () => {
   });
 
   it('accepts a same-origin request and saves the rate', async () => {
-    const response = await POST(rateRequest('admin-1'));
+    const response = await POST(rateRequest());
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
@@ -76,16 +83,26 @@ describe('POST /api/admin/rate', () => {
     expect(mocks.setAedRate).toHaveBeenCalledWith(27200, 'admin');
   });
 
+  it('rejects invalid input before saving the rate', async () => {
+    for (const body of [{ toman: 'abc' }, { toman: 1000 }, { toman: 100000 }, {}]) {
+      const response = await POST(rateRequest(undefined, body));
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toHaveProperty('error');
+    }
+
+    expect(mocks.setAedRate).not.toHaveBeenCalled();
+  });
+
   it('rate limits one account and leaves another account free', async () => {
     const account = `rate-route-${Date.now()}-${Math.random()}`;
     mocks.adminSession.mockResolvedValue({ ...ADMIN, sub: account });
 
     for (let i = 0; i < ADMIN_MUTATION_LIMIT; i++) {
-      const response = await POST(rateRequest(account));
+      const response = await POST(rateRequest());
       expect(response.status).toBe(200);
     }
 
-    const blocked = await POST(rateRequest(account));
+    const blocked = await POST(rateRequest());
     expect(blocked.status).toBe(429);
     expect(blocked.headers.get('Retry-After')).toBeTruthy();
     await expect(blocked.json()).resolves.toMatchObject({
@@ -93,7 +110,7 @@ describe('POST /api/admin/rate', () => {
     });
 
     mocks.adminSession.mockResolvedValue({ ...ADMIN, sub: `${account}-other` });
-    const other = await POST(rateRequest(`${account}-other`));
+    const other = await POST(rateRequest());
     expect(other.status).toBe(200);
   });
 });
