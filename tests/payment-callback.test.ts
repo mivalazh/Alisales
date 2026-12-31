@@ -47,9 +47,12 @@ describe('payment callback idempotency (apply_payment_result)', () => {
     );
     expect(status.rows[0]?.status).toBe('active');
 
-    const after = await periodEnd();
-    const months = (Date.parse(after) - Date.parse(before)) / (30 * 24 * 3600 * 1000);
-    expect(months).toBeCloseTo(1, 1);
+    const check = await db.query<{ matches: boolean }>(
+      `select period_end = ($1::timestamptz + interval '1 month') as matches
+         from public.subscriptions where id = $2`,
+      [before, DAVE_SUB],
+    );
+    expect(check.rows[0]?.matches).toBe(true);
   });
 
   it('replaying the same callback is a no-op (single extension, single ledger row)', async () => {
