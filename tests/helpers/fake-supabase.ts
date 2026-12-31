@@ -38,6 +38,7 @@ interface FakeDatabase {
   account_media_cleanup: Row[];
   account_deletion_audit: Row[];
   admin_audit_log: Row[];
+  admin_access_state: Row[];
 }
 
 export const socialTables: FakeDatabase = {
@@ -66,6 +67,7 @@ export const socialTables: FakeDatabase = {
   account_media_cleanup: [],
   account_deletion_audit: [],
   admin_audit_log: [],
+  admin_access_state: [],
 };
 
 /** In-memory object storage keyed by bucket then object path. */

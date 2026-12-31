@@ -25,6 +25,11 @@ vi.mock('@/app/api/auth/verify/route', () => ({
   POST: mocks.storefrontVerify,
 }));
 
+vi.mock('@/lib/data/s2-store', async () => {
+  const { fakeAdmin } = await import('./helpers/fake-supabase');
+  return { admin: fakeAdmin };
+});
+
 const {
   ADMIN_BINDING_COOKIE,
   clearAdminBinding,
@@ -35,8 +40,10 @@ const { SESSION_COOKIE, createSessionToken, verifySessionToken } = await import(
   '../apps/web/lib/auth/session'
 );
 const { POST: adminVerify } = await import('../apps/admin/app/api/auth/verify/route');
+const { resetSocialDb } = await import('./helpers/fake-supabase');
 
 beforeEach(() => {
+  resetSocialDb();
   cookieStore.clear();
   mocks.storefrontVerify.mockReset();
   vi.stubEnv('AUTH_SECRET', '0123456789abcdef0123456789abcdef');
@@ -62,15 +69,31 @@ async function setSession(phone: string): Promise<{ token: string; session: NonN
 }
 
 describe('admin session access binding', () => {
-  it('invalidates an old admin binding when the allow-list changes', async () => {
+  it('requires a fresh login after an admin is removed and later re-added', async () => {
     const { token, session } = await setSession('09120000001');
     expect(await issueAdminBinding(session, token)).toBe(true);
     expect(await hasValidAdminBinding(session)).toBe(true);
 
     vi.stubEnv('ADMIN_PHONES', '09120000002');
     expect(await hasValidAdminBinding(session)).toBe(false);
+    expect(await issueAdminBinding(session, token)).toBe(false);
 
-    // A fresh login binding for the old session can no longer use the old list.
+    vi.stubEnv('ADMIN_PHONES', '09120000001');
+    expect(await hasValidAdminBinding(session)).toBe(false);
+
+    expect(await issueAdminBinding(session, token)).toBe(true);
+    expect(await hasValidAdminBinding(session)).toBe(true);
+  });
+
+  it('invalidates an old admin binding on a new deployment', async () => {
+    vi.stubEnv('VERCEL_DEPLOYMENT_ID', 'deployment-one');
+    const { token, session } = await setSession('09120000001');
+    expect(await issueAdminBinding(session, token)).toBe(true);
+    expect(await hasValidAdminBinding(session)).toBe(true);
+
+    vi.stubEnv('VERCEL_DEPLOYMENT_ID', 'deployment-two');
+    expect(await hasValidAdminBinding(session)).toBe(false);
+
     expect(await issueAdminBinding(session, token)).toBe(true);
     expect(await hasValidAdminBinding(session)).toBe(true);
   });

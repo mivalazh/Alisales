@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   }),
   adminCenterData: vi.fn(),
   hasValidAdminBinding: vi.fn(),
+  observeAdminAccess: vi.fn(),
 }));
 
 vi.mock('@/lib/auth/session', () => ({
@@ -28,6 +29,7 @@ vi.mock('../apps/admin/lib/admin-center', () => ({
 
 vi.mock('../apps/admin/lib/admin-session', () => ({
   hasValidAdminBinding: mocks.hasValidAdminBinding,
+  observeAdminAccess: mocks.observeAdminAccess,
 }));
 
 vi.mock('../apps/admin/components/AdminDashboard', () => ({
@@ -72,6 +74,7 @@ beforeEach(() => {
   mocks.notFound.mockClear();
   mocks.adminCenterData.mockReset();
   mocks.hasValidAdminBinding.mockReset().mockResolvedValue(true);
+  mocks.observeAdminAccess.mockReset().mockResolvedValue(undefined);
   vi.stubEnv('ADMIN_PHONES', '09120000001');
   vi.stubEnv('REQUIRE_HOSTED_SERVICES', 'true');
 });
@@ -103,6 +106,7 @@ describe('standalone admin app access control', () => {
     expect(mocks.notFound).toHaveBeenCalledTimes(PAGES.length);
     expect(mocks.redirect).not.toHaveBeenCalled();
     expect(mocks.adminCenterData).not.toHaveBeenCalled();
+    expect(mocks.observeAdminAccess).toHaveBeenCalledTimes(PAGES.length);
   });
 
   it('returns 403 from POST /api/admin for a signed-in non-admin', async () => {

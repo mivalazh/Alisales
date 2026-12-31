@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { ADMIN_PHONES_ENV, adminAccess, parseAdminPhones, type AdminAccess } from '@/lib/admin/rules';
 import { fixtureMode } from '@/lib/config/mode';
+import { syncAdminAccessState } from '@/lib/data/admin-access-state';
 import {
   authSecret,
   hmacSha256,
@@ -21,13 +22,16 @@ import {
  *  - A normal session that existed before its phone was added to
  *    `ADMIN_PHONES` has no matching binding, so it cannot become an admin
  *    session without a fresh OTP verification.
- *  - Removing a phone or changing the allow-list changes the fingerprint, so
- *    old admin sessions stop working.
+ *  - Removing a phone or changing the allow-list advances a durable access
+ *    generation, so old admin sessions stop working. The generation does not
+ *    go back when the same phone is added again; a fresh login is required.
+ *  - A new deployment also invalidates old bindings, covering a removal and
+ *    re-add that happened without any request in between.
  *  - Every successful admin login rotates the binding (new nonce) and the
  *    underlying storefront session token, as before.
  */
 export const ADMIN_BINDING_COOKIE = 'alisales_admin_binding';
-const BINDING_VERSION = 1;
+const BINDING_VERSION = 2;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -62,10 +66,39 @@ function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-async function accessFingerprint(secret: string): Promise<string> {
+async function allowlistFingerprint(secret: string): Promise<string> {
   const phones = parseAdminPhones(process.env[ADMIN_PHONES_ENV]).join(',');
   const mode = fixtureMode() ? 'fixture' : 'hosted';
-  return hmacSha256(secret, `admin-access:v${BINDING_VERSION}:${mode}:${phones}`);
+  return hmacSha256(secret, `admin-access-list:v${BINDING_VERSION}:${mode}:${phones}`);
+}
+
+async function accessFingerprint(secret: string): Promise<string> {
+  const listKey = await allowlistFingerprint(secret);
+  const state = await syncAdminAccessState(listKey);
+  const deployment = process.env.VERCEL_DEPLOYMENT_ID?.trim() ?? '';
+  return hmacSha256(
+    secret,
+    `admin-access:v${BINDING_VERSION}:${listKey}:${state.generation}:${deployment}`,
+  );
+}
+
+async function tryAccessFingerprint(secret: string): Promise<string | null> {
+  try {
+    return await accessFingerprint(secret);
+  } catch (error) {
+    console.warn(
+      '[alisales] admin access state sync failed:',
+      error instanceof Error ? error.message : 'unknown',
+    );
+    return null;
+  }
+}
+
+/** Record the current allow-list even when the visitor is not an admin. */
+export async function observeAdminAccess(): Promise<void> {
+  const secret = authSecret();
+  if (!secret) return;
+  await tryAccessFingerprint(secret);
 }
 
 async function sessionDigest(secret: string, token: string): Promise<string> {
@@ -84,13 +117,17 @@ export async function issueAdminBinding(
 ): Promise<boolean> {
   const secret = authSecret();
   if (!secret || !session.exp || session.exp <= now) return false;
+  if (adminAccessForPhone(session.phone) !== 'admin') return false;
+
+  const fingerprint = await tryAccessFingerprint(secret);
+  if (!fingerprint) return false;
 
   const payload: AdminBinding = {
     v: BINDING_VERSION,
     sub: session.sub,
     phone: session.phone,
     sid: await sessionDigest(secret, sessionToken),
-    fp: await accessFingerprint(secret),
+    fp: fingerprint,
     nonce: crypto.randomUUID(),
     exp: session.exp,
   };
@@ -162,13 +199,12 @@ export async function hasValidAdminBinding(session: SessionUser): Promise<boolea
     return false;
   }
 
+  const fingerprint = await tryAccessFingerprint(secret);
+  if (!fingerprint) return false;
+
   const binding = await readAdminBinding(jar.get(ADMIN_BINDING_COOKIE)?.value, secret);
   if (!binding) return false;
-
-  const [digest, fingerprint] = await Promise.all([
-    sessionDigest(secret, sessionToken),
-    accessFingerprint(secret),
-  ]);
+  const digest = await sessionDigest(secret, sessionToken);
   return (
     binding.sub === session.sub &&
     binding.phone === session.phone &&

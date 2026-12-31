@@ -58,6 +58,7 @@ export const MIGRATION_FILES = [
   '0045_inspection_booking_reference.sql',
   '0046_booking_confirmation_failures.sql',
   '0047_admin_audit_log.sql',
+  '0048_admin_access_state.sql',
 ];
 
 /** Rows in `public` that the app reads or writes directly. */
@@ -99,6 +100,7 @@ export const TABLES = [
   { name: 'account_media_cleanup', migration: '0034_account_media_cleanup.sql' },
   { name: 'account_deletion_audit', migration: '0036_account_deletion_audit.sql' },
   { name: 'admin_audit_log', migration: '0047_admin_audit_log.sql' },
+  { name: 'admin_access_state', migration: '0048_admin_access_state.sql' },
   { name: 'push_subscriptions', migration: '0025_push_subscriptions.sql' },
   { name: 'saved_searches', migration: '0039_saved_searches.sql' },
   { name: 'saved_search_matches', migration: '0042_saved_search_alerts.sql' },

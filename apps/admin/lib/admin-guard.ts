@@ -1,5 +1,5 @@
 import { adminGate as sharedAdminGate } from '@/lib/admin/guard';
-import { hasValidAdminBinding } from './admin-session';
+import { hasValidAdminBinding, observeAdminAccess } from './admin-session';
 
 /**
  * Admin-app gate on top of the shared storefront access rules.
@@ -12,7 +12,10 @@ import { hasValidAdminBinding } from './admin-session';
  */
 export async function adminGate() {
   const gate = await sharedAdminGate();
-  if (gate.access !== 'admin' || !gate.session) return gate;
+  if (gate.access !== 'admin' || !gate.session) {
+    if (gate.access === 'forbidden') await observeAdminAccess();
+    return gate;
+  }
   if (!(await hasValidAdminBinding(gate.session))) {
     return { session: null, access: 'guest' as const };
   }
