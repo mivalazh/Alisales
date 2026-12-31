@@ -223,7 +223,7 @@ async function main() {
       console.log('[preflight] Fix before releasing:');
       console.log('  1. link Supabase CLI to the project and apply migrations:');
       console.log('       supabase link --project-ref <ref>');
-      console.log('       supabase db push');
+      console.log('       supabase db push --remote');
       console.log('  2. create any missing buckets (see supabase/migrations/0004_storage.sql');
       console.log('     and 0011_profile_story_media.sql, or DEPLOY_RUNBOOK.md).');
       console.log('  3. re-run this preflight, then deploy the app.');

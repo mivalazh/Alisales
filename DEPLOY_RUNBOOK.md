@@ -69,13 +69,17 @@ available on the project:
    migration ran: enable it, then re-run `supabase db push --remote` (the
    migration is idempotent and re-registers the job).
 
-## 1b. Admin audit log and access state migrations (0047 and 0048)
+## 1b. Admin audit log, access state, and rate-limit migrations (0047, 0048, and 0049)
 
 `0047_admin_audit_log.sql` creates `public.admin_audit_log` for admin action
 audit rows. `0048_admin_access_state.sql` creates `public.admin_access_state`
-for the admin allow-list generation. Both are additive and service-role only.
+for the admin allow-list generation. `0049_admin_mutation_rate_limits.sql`
+creates `public.admin_mutation_rate_limits` and the
+`check_admin_mutation_rate_limit` RPC for shared per-account rate limiting.
+All are additive and service-role only.
 Apply them before deploying the admin app. Without `0048`, admin login fails
-closed because the access state cannot be read.
+closed because the access state cannot be read. Without `0049`, admin
+mutations fail closed because the shared rate limit is unavailable.
 
 1. Check whether they are applied:
 
@@ -83,8 +87,8 @@ closed because the access state cannot be read.
    supabase migration list --remote
    ```
 
-   `0047` and `0048` must appear in both the Local and Remote columns. If either
-   is only in Local, continue with the next step. If both are already in
+   `0047`, `0048`, and `0049` must appear in both the Local and Remote columns.
+   If any is only in Local, continue with the next step. If all are already in
    Remote, skip the push and go to verification.
 2. Apply only pending migrations, after reviewing the dry run:
 
@@ -94,8 +98,8 @@ closed because the access state cannot be read.
    supabase migration list --remote
    ```
 
-   Confirm `0047` and `0048` are now in Remote. Do not edit an applied migration
-   or run the file by hand outside the migration history.
+   Confirm `0047`, `0048`, and `0049` are now in Remote. Do not edit an applied
+   migration or run the file by hand outside the migration history.
 3. Verify the tables, RLS and grants in the Supabase SQL editor. These queries
    are read-only and use no new secrets:
 
@@ -103,19 +107,22 @@ closed because the access state cannot be read.
    select column_name
      from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'admin_access_state'
+      and table_name in ('admin_audit_log', 'admin_access_state',
+                        'admin_mutation_rate_limits')
     order by ordinal_position;
 
    select relname, relrowsecurity
      from pg_class
     where relnamespace = 'public'::regnamespace
-      and relname in ('admin_audit_log', 'admin_access_state')
+      and relname in ('admin_audit_log', 'admin_access_state',
+                      'admin_mutation_rate_limits')
     order by relname;
 
    select table_name, grantee, privilege_type
      from information_schema.role_table_grants
     where table_schema = 'public'
-      and table_name in ('admin_audit_log', 'admin_access_state')
+      and table_name in ('admin_audit_log', 'admin_access_state',
+                         'admin_mutation_rate_limits')
     order by table_name, grantee, privilege_type;
    ```
 
@@ -123,6 +130,15 @@ closed because the access state cannot be read.
    `generation`; RLS `true` on both tables; only `service_role` grants; and no
    rows for `anon` or `authenticated`. `admin_audit_log` has `INSERT` and
    `SELECT`; `admin_access_state` has `INSERT`, `SELECT`, and `UPDATE`.
+
+   Expect `admin_mutation_rate_limits` columns `bucket`, `account_key`,
+   `request_count`, and `reset_at`; RLS `true`; only `service_role` grants;
+   no rows for `anon` or `authenticated`.
+
+   The `check_admin_mutation_rate_limit` RPC returns `{allowed, retry_after_seconds}`
+   based on the shared counter in `admin_mutation_rate_limits`. Its logic is
+   additive: counters only increment; a reset happens only when the window
+   expires (`reset_at` past now).
 
 ## 2. Storage buckets
 
